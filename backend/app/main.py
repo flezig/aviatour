@@ -5,7 +5,7 @@ import math
 import re
 from urllib.parse import urlencode
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import httpx
@@ -104,14 +104,15 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             return app.state.upstream.search_region(broad) if request.region in REGION_CITIES and not request.destination else app.state.upstream.search(broad)
         return await cache.get_or_create(key, load, refresh=request.force_refresh)
 
-    async def search(request: SearchRequest, check=None, pool=None):
+    async def search(request: SearchRequest, check=None, pool=None, *, weekend_only=False, friday=None):
         result = await source(request, check)
         if pool is not None:
             # Unfiltered trips of this search (any budget, length or transfers), for hints beyond the visitor's filters.
             pool.extend(result.offers)
         # A valid cached response can become stale before TTL expires.
         offers = []
-        for offer in result.offers:
+        candidates_for_dates = showcase.weekend_trips(result.offers, friday) if weekend_only or friday else result.offers
+        for offer in candidates_for_dates:
             if not matches(offer, request, now()):
                 continue
             candidates = app.state.rating_data.get(offer.city_code, [])
@@ -155,20 +156,56 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     async def search_endpoint(request: SearchRequest):
         return await search(request, limiter.check)
 
+    async def search_weekend(request, friday):
+        """В месячной выдаче и в поиске по датам встречаются разные рейсы. Используем тот же кеш, что и на главной."""
+        if request.departure_date or friday.weekday() != 4 or friday.isoformat()[:7] != request.month:
+            raise SearchError('validation', 'Выберите пятницу в месяце поиска.', 422)
+        queries = [request]
+        # Поиск по региону сам опрашивает несколько десятков городов. Для него оставляем один запрос.
+        if request.destination or request.region not in REGION_CITIES:
+            for start, end in showcase.weekend_pairs(friday):
+                queries.append(request.model_copy(update={
+                    'month': start.isoformat()[:7], 'departure_date': start.isoformat(), 'return_date': end.isoformat(),
+                }))
+        async def fetch(query):
+            try:
+                return await search(query, limiter.check, friday=friday)
+            except SearchError as error:
+                return error
+
+        results = await asyncio.gather(*(fetch(query) for query in queries))
+        found = [result for result in results if isinstance(result, SearchResponse)]
+        if not found:
+            raise results[0]
+        by_id = {}
+        for result in found:
+            for offer in result.offers:
+                if offer.id not in by_id or offer.price_minor < by_id[offer.id].price_minor:
+                    by_id[offer.id] = offer
+        warnings = list(dict.fromkeys(warning for result in found for warning in result.warnings))
+        if len(found) < len(results):
+            warnings.append('Удалось проверить только часть рейсов на эти выходные.')
+        return SearchResponse(offers=list(by_id.values()), received_at=min(result.received_at for result in found),
+                              incomplete=len(found) < len(results) or any(result.incomplete for result in found), warnings=warnings)
+
     @app.get('/api/v1/search/web')
     async def web_search_endpoint(budget: int | None = None, month: str = '', dep: str | None = None, ret: str | None = None, region: str = 'any',
                                   weekend: str = '1', direct: str = '0', fc: str | None = None, to: str | None = None, tc: str | None = None,
-                                  origin: str = Query(alias='from')):
+                                  origin: str = Query(alias='from'), friday: date | None = None):
         # The site's search: the page's own URL parameters, a GET so the CDN shares one answer per query among visitors,
         # and only the rating fields the page shows (the full rating is ~80% of an offer).
         try:
             request = SearchRequest(origin=origin, origin_city_code=fc, destination=to, destination_city_code=tc, region=region,
                 month=dep[:7] if dep else month, departure_date=dep, return_date=ret, max_budget_minor=budget * 100 if budget is not None else None,
-                weekend_only=weekend != '0', direct_only=direct == '1')
+                weekend_only=False, direct_only=direct == '1')
         except ValidationError:
             raise SearchError('validation', 'Проверьте аэропорты, даты и бюджет.', 422) from None
         pool = []
-        result = await search(request, limiter.check, pool)
+        # У сайта и главной одно правило по прилёту домой. Мобильное API сохраняет фильтр по датам вылетов.
+        if friday:
+            result = await search_weekend(request, friday)
+        else:
+            result = await search(request, limiter.check, pool, weekend_only=not dep and weekend != '0')
         compact = {'outbound_segments', 'inbound_segments'}
         body = result.model_dump(mode='json', exclude={'offers': {'__all__': compact}})
         for offer in body['offers']:
@@ -281,8 +318,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         rows, notes = [], {}
         for number, friday in enumerate(fridays):
             title = ('На эти выходные' if today.weekday() < 5 else 'На ближайшие выходные') if number == 0 else 'На следующие выходные'
-            rows.append(dict(key=f'weekend{number + 1}', title=title, hint=f'{showcase.date_span(friday, friday + timedelta(days=2))}',
-                             items=showcase.one_per_city(showcase.weekend_trips(offers, friday, calendar))))
+            rows.append(dict(key=f'weekend{number + 1}', title=title, friday=friday.isoformat(), hint=f'{showcase.date_span(friday, friday + timedelta(days=2))}',
+                             items=showcase.one_per_city(showcase.weekend_trips(offers, friday))))
         if window:
             trips = showcase.window_trips(offers, window, calendar)
             leave = {offer.id: days for offer, days in trips}
@@ -320,7 +357,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         body = {
             'origin': city_pages.origin_public(origin), 'today': today.isoformat(), 'complete': not late and not late_routes,
             'received_at': min(received).isoformat(),
-            'rows': [{'key': row['key'], 'title': row['title'], 'hint': row['hint'], 'kind': row.get('kind', 'stamp'),
+            'rows': [{'key': row['key'], 'title': row['title'], 'hint': row['hint'], 'kind': row.get('kind', 'stamp'), 'friday': row.get('friday'),
                       'items': [offer.id for offer in row['items'][:showcase.ROW_MAX]]} for row in rows],
             'offers': {offer_id: offer.model_dump(mode='json', exclude=compact) | {'q': web_query(origin, origin_of[offer_id], offer.price_minor)} for offer_id, offer in shown.items()},
             'notes': {offer_id: note for offer_id, note in notes.items() if offer_id in shown},

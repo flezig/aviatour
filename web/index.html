@@ -33,7 +33,9 @@
   <link rel="modulepreload" href="/js/lib/levels.js">
   <link rel="modulepreload" href="/js/lib/art.js">
   <link rel="modulepreload" href="/js/lib/stickers.js">
-<link rel="stylesheet" href="/flight-calendar.css"><link rel="stylesheet" href="/stay-calendar.css"></head>
+<link rel="stylesheet" href="/flight-calendar.css"><link rel="stylesheet" href="/stay-calendar.css">
+  <link rel="stylesheet" href="/results.css">
+</head>
 <body class="has-hero">
 <!-- icons:start -->
 <svg class="symbol-bank" id="home-icons" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -116,10 +118,11 @@
     </section>
 
     <section role="tabpanel" id="flight-service" aria-labelledby="tab-flights"><form class="search search--collapsed" id="search" novalidate aria-label="Поиск поездок">
-      <button type="button" class="search-summary" id="searchSummary" aria-controls="searchFields" aria-expanded="false">
+      <button type="button" class="search-summary" id="searchSummary" aria-controls="searchLine" aria-expanded="false">
         <b class="code" id="summaryCode"></b>
         <span class="pick-text"><span class="pick-value" id="summaryRoute"></span><span class="caption" id="summaryDetails"></span><span class="caption" id="summaryPassengers">1 взрослый</span></span>
-        <span class="search-summary-edit">Изменить</span>
+        <span class="sr-only">Изменить поиск и показать меню</span>
+        <svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg>
       </button>
       <div class="search-line" id="searchLine">
         <button type="button" class="line-field" data-field="origin" aria-haspopup="dialog" aria-controls="picker"><span class="label">Откуда</span><span class="line-value"><b class="code" id="lineCode">MOW</b> <span id="lineOrigin">Москва</span></span></button>
@@ -182,6 +185,8 @@
         <input type="number" id="budget" min="5000" max="500000" inputmode="numeric" placeholder="Без лимита">
         <p class="caption" id="budgetUnit" hidden>На одного взрослого туда и обратно.</p>
         <div class="budget-presets" role="group" aria-label="Готовые суммы">
+          <button type="button" class="chip" data-budget="5000">5 000 ₽</button>
+          <button type="button" class="chip" data-budget="7000">7 000 ₽</button>
           <button type="button" class="chip" data-budget="10000">10 000 ₽</button>
           <button type="button" class="chip" data-budget="20000">20 000 ₽</button>
           <button type="button" class="chip" data-budget="50000">50 000 ₽</button>
