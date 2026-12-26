@@ -38,7 +38,9 @@ def applicable(record, month, year, today):
         return False
     dates = record.get("weekend_dates")
     if dates is not None:
-        return any(d.startswith(f"{year:04}-{month:02}-") and d >= today.isoformat() for d in dates)
+        first = max(today, start, date(year, month, 1))
+        end = min(last, until)
+        return any(first <= day <= end and day.weekday() >= 5 for day in map(date.fromisoformat, dates))
     return last <= until
 
 
@@ -81,8 +83,9 @@ def activities(code, evidence, month, year, today):
     links = [dict(source(i["name"], i["url"]), note=i.get("note", "")) for i in items]
     links.extend(source(a["source"], a["url"]) for a in audits)
     if items or audits:
-        checked = min(i["checked"] for i in items + audits)
-        detail = f"Подтверждено занятий: {len(items)}. По одному баллу за место, до двух в каждой из пяти категорий. Проверка расписаний от {checked}."
+        checks = sorted({i["checked"] for i in items + audits})
+        checked = checks[0] if len(checks) == 1 else f"с {checks[0]} по {checks[-1]}"
+        detail = f"Подтверждено занятий: {len(items)}. По одному баллу за место, до двух в каждой из пяти категорий. Расписания проверены {checked}."
     else:
         guide = GUIDES.get("GYD" if code == "BAK" else code, {})
         places = guide.get("places", [])
@@ -104,27 +107,38 @@ def rubles(amount):
     return f"{amount:,.2f}".replace(",", " ").replace(".", ",").removesuffix(",00") + " ₽"
 
 
-def survey_cost(city, year, month, today):
-    if city not in SURVEY_RATES or not (PRICES["checked"] <= today.isoformat() <= PRICES["review_by"]):
-        return None
-    observed = date.fromisoformat(PRICES["observed"])
+def price_snapshot(year, month, today):
+    # По дате проверки восстанавливаем известные на тот день данные.
+    # Отсутствующие строки новой недели нельзя заменять старыми по одному городу.
+    period = f"{year:04}-{month:02}"
+    return next((s for s in PRICE_SNAPSHOTS
+                 if s["checked"] <= today.isoformat() and s["observed"][:7] <= period), None)
+
+
+def survey_current(snapshot, year, month, today):
+    observed = date.fromisoformat(snapshot["observed"])
     age = 12 * (year - observed.year) + month - observed.month
-    if not 0 <= age <= 3 or date(year, month, 1) > date.fromisoformat(PRICES["review_by"]):
+    return 0 <= age <= 3 and max(today, date(year, month, 1)) <= date.fromisoformat(snapshot["review_by"])
+
+
+def survey_cost(city, year, month, today):
+    snapshot = price_snapshot(year, month, today) if city else None
+    if not snapshot or city not in snapshot["rates"] or not survey_current(snapshot, year, month, today):
         return None
-    period = observed.strftime("%d.%m.%Y")
-    rates = SURVEY_RATES[city]
+    period = date.fromisoformat(snapshot["observed"]).strftime("%d.%m.%Y")
+    rates = snapshot["rates"][city]
     units = {"hotel": "ночь в гостинице 3★ на человека", "meal": "обед в столовой или кафе", "bus": "поездка на городском автобусе"}
     if any(key not in rates for key in units):
         details = ", ".join(f"{label} — {rubles(rates[key])}" for key, label in units.items() if key in rates)
         absent = ", ".join(label for key, label in units.items() if key not in rates)
         missing = f"Нет цены в обследовании: {absent}."
         part = result("cost", detail=f"Средние цены Росстата на {period}: {details}.",
-                      missing=[missing], sources=[source("Росстат (ЕМИСС)", PRICES["source"])])
+                      missing=[missing], sources=[source("Росстат (ЕМИСС)", snapshot["source"])])
         part["gap"] = missing
         return part
     rows = []
-    for name in dict.fromkeys((*PRICES["cities"], city)):
-        prices = SURVEY_RATES[name]
+    for name in dict.fromkeys((*snapshot["cities"], city)):
+        prices = snapshot["rates"][name]
         amounts = [prices.get(key) for key in ("hotel", "meal", "bus")]
         if any(rate is None or rate <= 0 for rate in amounts):
             return None  # Never silently change the fixed peer group.
@@ -141,13 +155,13 @@ def survey_cost(city, year, month, today):
               f'и четыре поездки на автобусе по {rubles(rates["bus"])}. Корзина — {rubles(basket)}, '
               f'медиана группы сравнения — {rubles(reference)} (других городов: {len(peers)}). '
               'На уровне медианы расходы получают 5/10, вдвое дешевле — 10/10, вдвое дороже — 0/10.')
-    part = result("cost", score, detail, sources=[source("Росстат (ЕМИСС)", PRICES["source"])])
+    part = result("cost", score, detail, sources=[source("Росстат (ЕМИСС)", snapshot["source"])])
     part["budget_label"] = f"{rubles(basket)} по данным Росстата на {period}"
     part["fact"] = f"{rubles(basket)} на человека за две ночи, четыре обеда и проезд. Росстат, {period}."
     part["comparison_period"] = period
     part["comparison"] = []
     for name, total in sorted(rows, key=lambda row: row[1]):
-        prices = SURVEY_RATES[name]
+        prices = snapshot["rates"][name]
         part["comparison"].append(dict(city=name, total=round(total, 2), hotel=round(2 * prices["hotel"], 2),
                                        meals=round(4 * prices["meal"], 2), bus=round(4 * prices["bus"], 2)))
     return part
@@ -215,6 +229,14 @@ def costs(evidence, month, year, today, survey_city, world_prices):
             survey["trip_detail"] = detail + (" Включение всех обязательных сборов продавец отдельно не подтвердил." if dates and sample.get("fees_confirmed") is False else "")
         survey["sources"].extend(links)
         return survey
+    if survey_city and score is None and not sample:
+        snapshot = price_snapshot(year, month, today)
+        if snapshot and survey_city in snapshot["rates"] and not survey_current(snapshot, year, month, today):
+            period = date.fromisoformat(snapshot["observed"]).strftime("%d.%m.%Y")
+            part["gap"] = f"Цены Росстата на {period} устарели для выбранного месяца."
+            part["detail"] = part["gap"] + (f" {detail}" if fare_current else "")
+            part["missing"] = ["Для сравнения нужны данные за одну неделю о стоимости ночи в гостинице 3★, цене обеда и тарифе на автобус."]
+            part["sources"].append(source("Росстат (ЕМИСС)", snapshot["source"]))
     if world_prices and score is None and applicable(world_prices, month, year, today):
         observations = world_prices["observations"]
         kinds = {obs["kind"] for obs in observations}
@@ -262,7 +284,7 @@ def mobility(routes, month, year, today):
                     checks.append(ride <= 30)
     count = sum(checks)
     areas = " и ".join(p["area"] for p in routes["starts"])
-    detail = (f'Районы исторического центра: {areas}. Из двух отелей до пяти мест за 30 минут '
+    detail = (f'Точки проживания — {areas}. Из двух отелей до пяти мест за 30 минут '
               f'можно добраться в {count} из 20 случаев. Модель на субботу в 10:00 и 15:00, '
               f'при открытом проходе, без учёта погоды. Проверено {routes["checked"]}.')
     times = [t for row in routes["walk_minutes"] for t in row if t is not None]
@@ -516,8 +538,15 @@ ROUTES = load_snapshot("city_rating_routes.json")
 PRICES = load_snapshot("city_rating_prices.json")
 WORLD_PRICES = load_snapshot("city_rating_world_prices.json")
 WORLD_PRICE_VALIDITY = {key: WORLD_PRICES[key] for key in ("checked", "valid_from", "valid_until")}
-SURVEY_RATES = {**PRICES["partial_cities"], **PRICES["additional_cities"], **PRICES["cities"]}
+
+
+def price_series(latest):
+    return [{**s, "rates": {**s["partial_cities"], **s["additional_cities"], **s["cities"]}}
+            for s in (latest, *reversed(latest.get("history", [])))]
+
+
+PRICE_SNAPSHOTS = price_series(PRICES)
 SURVEY_CITIES = {
     code: city["city"] for code, city in season.CITIES.items()
-    if city["country_code"] == "RU" and city["city"] in SURVEY_RATES
+    if city["country_code"] == "RU" and any(city["city"] in s["rates"] for s in PRICE_SNAPSHOTS)
 }
