@@ -75,10 +75,14 @@ function amount({ price, quote }, count) {
   return `${old}<span class="stay-amount"${estimate}>${label}<strong>${moneyHtml(price)}</strong> <span>за ${nightsLabel(count)}</span></span>`;
 }
 
+const ratingStar = `<svg class="stay-rating-star" aria-hidden="true" focusable="false" viewBox="0 0 16 16">
+  <path d="M7.05 1.65a1.05 1.05 0 0 1 1.9 0l1.72 3.48 3.84.56a1.05 1.05 0 0 1 .58 1.79l-2.78 2.71.66 3.83a1.05 1.05 0 0 1-1.52 1.1L8 13.31l-3.45 1.81a1.05 1.05 0 0 1-1.52-1.1l.66-3.83L.91 7.48a1.05 1.05 0 0 1 .58-1.79l3.84-.56Z"/>
+</svg>`;
+
 function hotelCard(row, stay, nearby) {
   const { hotel, distance: meters, quote } = row;
   const rating = hotel.reviews && hotel.score > 0
-    ? `<p class="stay-score"><b><span class="sr-only">Оценка гостей&nbsp;</span>${number.format(hotel.score / 2)}<small> из 5</small></b>
+    ? `<p class="stay-score"><b><span class="sr-only">Оценка гостей&nbsp;</span>${ratingStar}${number.format(hotel.score / 2)}<span class="sr-only"> из 5</span></b>
         <span>(${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')})</span></p>`
     : '<p class="caption">Пока нет оценок</p>';
   const station = hotel.station ? `Метро «${esc(hotel.station)}», ${distance(hotel.metroM)}` : '';
@@ -213,13 +217,24 @@ export function createStayFeed() {
   let refreshAt = Infinity;
   let retry;
 
-  function arrows() {
+  function pointFilterArrow() {
+    const arrow = $('stayNext');
+    if (!arrow?.offsetWidth) return;
     const strip = $('stayQuickFilters');
-    if (!strip) return;
-    $('stayPrevious').disabled = strip.scrollLeft < 1;
-    $('stayNext').disabled = strip.scrollWidth - strip.clientWidth - strip.scrollLeft < 2;
+    const back = strip.scrollLeft > 0 && strip.scrollWidth - strip.clientWidth - strip.scrollLeft < 2;
+    if (arrow.hasAttribute('data-back') === back) return;
+    arrow.toggleAttribute('data-back', back);
+    arrow.setAttribute('aria-label', back ? 'К началу фильтров' : 'Следующие фильтры');
   }
-  const sizes = new ResizeObserver(arrows);
+  function fitFilterArrow() {
+    const strip = $('stayQuickFilters');
+    if (!strip?.clientWidth) return;
+    // Считаем всю ширину до правого края, включая место самой кнопки.
+    const width = $('stayToolbar').getBoundingClientRect().right - strip.getBoundingClientRect().left;
+    $('stayNext').hidden = strip.scrollWidth <= Math.ceil(width);
+    pointFilterArrow();
+  }
+  const sizes = new ResizeObserver(fitFilterArrow);
 
   function showRows(stay, nearby) {
     const rows = selectStays(variants, filters, order);
@@ -261,21 +276,21 @@ export function createStayFeed() {
     root.innerHTML = `${note ? `<p class="stay-notice">${note}</p>` : ''}
       <div id="stayToolbar" role="group" aria-label="Фильтры отелей">
         <button type="button" id="stayReset" data-reset-stays hidden></button>
-        <button type="button" id="stayPrevious" aria-controls="stayQuickFilters" aria-label="Предыдущие фильтры">${icon('arrow-left')}</button>
         <div id="stayQuickFilters">
           ${chips.map(toggle).join('')}
           <span class="ai-hint">Умный фильтр с ИИ <small>Скоро</small></span>
         </div>
-        <button type="button" id="stayNext" aria-controls="stayQuickFilters" aria-label="Следующие фильтры">${icon('arrow-right')}</button>
+        <button type="button" id="stayNext" aria-controls="stayQuickFilters" aria-label="Следующие фильтры" hidden>${icon('arrow-right')}</button>
       </div>
       <div id="stayCards"></div>${credits}`;
     load.hidden = true;
     root.hidden = false;
     const strip = $('stayQuickFilters');
-    strip.onscroll = arrows;
+    strip.onscroll = pointFilterArrow;
     sizes.disconnect();
-    sizes.observe(strip);
-    document.fonts?.ready.then(arrows);
+    sizes.observe($('stayToolbar'));
+    sizes.observe($('stayReset'));
+    document.fonts?.ready.then(fitFilterArrow);
     const orderSelect = $('stayOrder');
     const priceSort = orderSelect.querySelector('[value=price]');
     priceSort.hidden = priceSort.disabled = !costs;
@@ -307,9 +322,9 @@ export function createStayFeed() {
         if (hotel?.photo) openPhoto(hotel, button);
         return;
       }
-      if (button.id === 'stayPrevious' || button.id === 'stayNext') {
-        const direction = button.id === 'stayNext' ? 1 : -1;
-        strip.scrollBy({ left: direction * strip.clientWidth * .78, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      if (button.id === 'stayNext') {
+        const left = button.hasAttribute('data-back') ? 0 : strip.scrollLeft + strip.clientWidth * .78;
+        strip.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         return;
       }
       if (button.hasAttribute('data-reset-stays')) {
@@ -330,7 +345,7 @@ export function createStayFeed() {
     };
     showRows(stay, nearby);
     strip.scrollLeft = scroll;
-    arrows();
+    fitFilterArrow();
     if (hadFocus) strip.querySelector('button')?.focus({ preventScroll: true });
   }
 

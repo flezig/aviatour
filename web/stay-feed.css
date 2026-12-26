@@ -80,8 +80,16 @@
 #stayQuickFilters .ai-hint {font-weight:500;scroll-snap-align:end}
 #stayToolbar [data-stay-filter] {background:var(--card);scroll-snap-align:start}
 #stayToolbar [aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
-#stayToolbar :is(#stayPrevious,#stayNext) {padding:0;width:44px}
-#stayToolbar :disabled {opacity:.33;cursor:default}
+#stayToolbar #stayNext {padding:0;width:44px}
+#stayNext[data-back] .icon {transform:rotate(180deg)}
+@media (min-width:700px) and (hover:hover) {
+  #stayQuickFilters:has(+ #stayNext:not([hidden])) {mask-image:linear-gradient(to var(--filter-edge,left),transparent 9px,#000 32px)}
+  #stayQuickFilters:has(+ #stayNext[data-back]) {--filter-edge:right}
+  #stayToolbar #stayQuickFilters:has(:focus-visible) {mask-image:none}
+}
+@media (max-width:699px), (hover:none) and (pointer:coarse) {
+  #stayToolbar #stayNext {display:none}
+}
 #stayToolbar #stayReset {color:var(--ink);padding-inline:6px}
 #stayCards {display:grid;gap:14px;scroll-margin-top:68px}
 .stay-card, .stay-empty {background:var(--card);border-radius:var(--r-pass);box-shadow:var(--sh-pass)}
@@ -135,7 +143,7 @@
 .stay-description h3 {font-size:20px;line-height:1.24;text-wrap:pretty}
 .stay-score {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;color:var(--ink-2);font-size:var(--fs-cap);margin-block:8px}
 .stay-score b {font-size:var(--fs-small);font-weight:600;color:var(--ink);white-space:nowrap}
-.stay-score small {font-size:var(--fs-cap);font-weight:500;color:var(--ink-2)}
+.stay-rating-star {width:1em;height:1em;margin-inline-end:.23em;vertical-align:-.115em;fill:#bc7f26}
 .stay-address, .stay-distance {font-size:var(--fs-small);line-height:1.35}
 .stay-address {display:inline-flex;align-items:flex-start;gap:4px;color:var(--ink-2);text-decoration:none}
 .stay-map-icon {width:16px;height:16px;flex:none;margin-top:1px}
@@ -212,7 +220,6 @@ a.stay-address:hover {color:var(--ink)}
   #stayInfo {font-size:13px}
   .stay-sort {font-size:14px;padding-inline:11px;gap:6px;max-width:44vw}
   #stayToolbar {padding:4px 0 10px;margin-right:calc(-1 * max(var(--gutter),var(--inset-right)))}
-  #stayToolbar :is(#stayPrevious,#stayNext) {display:none}
   #stayToolbar button {font-size:14px;padding:0 12px}
   #stayToolbar #stayReset {font-size:13px;padding:0 2px}
   #stayQuickFilters {padding-right:var(--gutter)}
@@ -229,7 +236,6 @@ a.stay-address:hover {color:var(--ink)}
   .stay-description {padding:0}
   .stay-score {margin-block:6px;gap:4px 6px}
   .stay-score b {font-size:14px}
-  .stay-score small {font-size:12px}
   .stay-address, .stay-distance {font-size:13px}
   .stay-feature {padding:6px 8px;gap:5px}
   .stay-cost {flex-direction:row;align-items:center;justify-content:space-between;gap:6px}

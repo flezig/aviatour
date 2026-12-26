@@ -163,8 +163,11 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     const card = page.locator('[data-hotel=kzn6]');
     assert.equal(await page.locator('#stayCards .stay-card').count(), 12);
     const rating = card.locator('.stay-score');
-    assert.match((await rating.innerText()).replace(/\s+/g,' '), /4,55 из 5 \(1 346 отзывов\)/);
-    assert.equal(await rating.locator('svg,img').count(), 0);
+    assert.match((await rating.textContent()).replace(/\s+/g,' '), /Оценка гостей 4,55 из 5 \(1 346 отзывов\)/);
+    assert.equal(await rating.locator('svg,img').count(), 1);
+    const star = rating.locator('svg.stay-rating-star[aria-hidden=true]');
+    assert.ok(await star.isVisible());
+    assert.ok(await star.evaluate(el => getComputedStyle(el).fill !== getComputedStyle(el.parentElement).color));
     assert.doesNotMatch(await rating.innerText(), /[★☆⭐]/);
     const text = (await card.innerText()).replace(/\s+/g,' ');
     assert.match(text, /10 900 ₽ за 2 ночи/);
@@ -209,6 +212,8 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     await page.locator('#stayCalendar').waitFor({ state: 'hidden' });
     assert.ok(await period.evaluate(el => el === document.activeElement));
     assert.ok(await page.locator('#stayQuickFilters').evaluate(el => el.scrollWidth > el.clientWidth));
+    const arrow = page.locator('#stayToolbar [aria-controls=stayQuickFilters]');
+    assert.equal(await arrow.count(), 1);
     if (width < 700) {
       for (const w of [320, 375, 390, 430]) {
         await page.setViewportSize({ width: w, height: 812 });
@@ -222,11 +227,20 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
           };
         });
         assert.deepEqual(layout, { peek: true, lines: 1, width: w, slider: false, singlePeriod: true });
+        assert.ok(await arrow.isHidden());
       }
-    } else {
-      await page.locator('#stayNext').click();
+      await page.setViewportSize({ width: 844, height: 390 });
+      assert.ok(await arrow.isHidden());
+      await page.setViewportSize({ width, height: 812 });
+      await page.locator('#stayQuickFilters').evaluate(el => { el.scrollLeft = el.scrollWidth; });
       await page.waitForFunction(() => document.getElementById('stayQuickFilters').scrollLeft > 0);
-      await page.locator('#stayPrevious').click();
+      assert.ok(await arrow.isHidden());
+    } else {
+      assert.ok(await arrow.evaluate(el => el.getBoundingClientRect().left >= document.getElementById('stayQuickFilters').getBoundingClientRect().right));
+      await page.getByRole('button', { name: 'Следующие фильтры' }).click();
+      await page.getByRole('button', { name: 'К началу фильтров' }).click();
+      await page.waitForFunction(() => document.getElementById('stayQuickFilters').scrollLeft < 1);
+      assert.ok(await page.getByRole('button', { name: 'Следующие фильтры' }).isVisible());
     }
     await filter(page,'rating').click();
     assert.equal(await filter(page,'rating').getAttribute('aria-pressed'), 'true');
@@ -285,6 +299,21 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.match(await page.locator('.stay-check').first().getAttribute('href'), /adults=3/);
   });
 }
+
+test('без отзывов нет звезды, короткой строке фильтров не нужна стрелка', async t => {
+  const page = await setup(t, chromium, 1280);
+  const catalog = require('../../web/data/stay-catalog.json');
+  const hotel = catalog.hotels.find(h => h.id === 'kzn6');
+  await page.route('**/data/stay-catalog.json', route => route.fulfill({
+    json: { ...catalog, hotels: [{ ...hotel, reviews: 0 }] }
+  }));
+  await page.goto(base + path);
+  await page.getByText('Пока нет оценок').waitFor();
+  assert.equal(await page.locator('.stay-rating-star').count(), 0);
+  assert.equal(await filter(page, 'rating').count(), 0);
+  assert.ok(await page.locator('#stayQuickFilters').evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await page.locator('#stayNext').isHidden());
+});
 
 test('при экономии трафика карта по адресу доступна без тяжёлого виджета', async t => {
   const page = await setup(t, chromium, 390);
