@@ -482,7 +482,7 @@ select:not([multiple]) {
 .portrait[data-city-code="IST"] { --photo-focus: 46% center; }
 .portrait[data-city-code="AYT"] { --photo-focus: 55% center; }
 /* Keep the landmark in view when a landscape photo fills the narrow city card. */
-.portrait[data-city-code="KRO"], .portrait[data-city-code="NBC"] { --photo-focus: 78% center; }
+.portrait[data-city-code="KRO"], .portrait[data-city-code="NBC"], .portrait[data-city-code="GDX"] { --photo-focus: 78% center; }
 .portrait[data-city-code="KWI"] { --photo-focus: 96% center; }
 .portrait[data-city-code="SYD"], .portrait[data-city-code="ZRH"] { --photo-focus: 21% center; }
 .portrait[data-city-code="SFO"] { --photo-focus: 28% center; }

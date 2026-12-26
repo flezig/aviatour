@@ -291,6 +291,19 @@ Minareya Çarling Amed 2010.JPG:MikaelF; [CC BY 3.0](https://creativecommons.org
 - **MSQ**: [File:Minsk. A view of Svislach river.jpg](https://commons.wikimedia.org/wiki/File:Minsk._A_view_of_Svislach_river.jpg) — Vadim Sazanovich; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Фото масштабировано, отображается с кадрированием.
 - **SFO**: [File:Golden Gate Bridge, North view.jpg](https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge,_North_view.jpg) — Radomianin; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Фото масштабировано, отображается с кадрированием.
 
+## Новые фотографии на сайте
+
+Добавлено 26.12.2026. Снимки с Wikimedia Commons уменьшены для сайта и показываются с кадрированием. Для каждой копии действует лицензия оригинала.
+
+- **GDX**: [File:The Bay of Nagaev, Magadan.jpg](https://commons.wikimedia.org/wiki/File:The_Bay_of_Nagaev%2C_Magadan.jpg) — Евгений Пиманов, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **BZK**: [File:Trinity Cathedral Bryansk.JPG](https://commons.wikimedia.org/wiki/File:Trinity_Cathedral_Bryansk.JPG) — Олег Р. Вязьмитин, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- **ВЛМ**: [File:Владимир, вид на Успенский собор.JPG](https://commons.wikimedia.org/wiki/File:%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80%2C_%D0%B2%D0%B8%D0%B4_%D0%BD%D0%B0_%D0%A3%D1%81%D0%BF%D0%B5%D0%BD%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.JPG) — Vladimir-city, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- **VGD**: [File:Ансамбль Вологодского Кремля. Панорама.jpg](https://commons.wikimedia.org/wiki/File:%D0%90%D0%BD%D1%81%D0%B0%D0%BC%D0%B1%D0%BB%D1%8C_%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%BE%D0%B4%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%9A%D1%80%D0%B5%D0%BC%D0%BB%D1%8F._%D0%9F%D0%B0%D0%BD%D0%BE%D1%80%D0%B0%D0%BC%D0%B0.jpg) — Сергей Свердлов, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- **VOZ**: [File:Voronezh city view.jpg](https://commons.wikimedia.org/wiki/File:Voronezh_city_view.jpg) — Сергей Золотых, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- **KLF**: [File:Калуга. Музей истории космонавтики.jpg](https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B0%D0%BB%D1%83%D0%B3%D0%B0._%D0%9C%D1%83%D0%B7%D0%B5%D0%B9_%D0%B8%D1%81%D1%82%D0%BE%D1%80%D0%B8%D0%B8_%D0%BA%D0%BE%D1%81%D0%BC%D0%BE%D0%BD%D0%B0%D0%B2%D1%82%D0%B8%D0%BA%D0%B8.jpg) — Sergey Sebelev, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **KMW**: [File:Пожарная каланча, Сусанинская площадь, Кострома.jpg](https://commons.wikimedia.org/wiki/File:%D0%9F%D0%BE%D0%B6%D0%B0%D1%80%D0%BD%D0%B0%D1%8F_%D0%BA%D0%B0%D0%BB%D0%B0%D0%BD%D1%87%D0%B0%2C_%D0%A1%D1%83%D1%81%D0%B0%D0%BD%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F_%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D1%8C%2C_%D0%9A%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%BC%D0%B0.jpg) — Леонид Гольденберг, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **URS**: [File:City center of Kursk.jpg](https://commons.wikimedia.org/wiki/File:City_center_of_Kursk.jpg) — [bkdrf.ru](https://bkdrf.ru/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Дополнительные фотографии в подборках
 
 Один город может попадать в несколько подборок. Снимки с Wikimedia Commons уменьшены и сохранены в WebP. В карточке видна часть кадра. Для каждой копии действует лицензия исходного снимка.
