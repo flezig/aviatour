@@ -109,5 +109,6 @@ test('Из билета в жильё передаются местная дат
   assert.equal(await page.locator('#stayQuick').isVisible(), false);
   await page.goBack();
   await page.locator('#detail[open]').waitFor();
-  assert.equal(await page.locator('#detailTitle').innerText(), 'Казань');
+  assert.equal(await page.locator('#detailCity').innerText(), 'Казань');
+  assert.ok(await page.getByRole('dialog', { name: 'Билет Казань' }).isVisible());
 });

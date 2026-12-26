@@ -4,34 +4,52 @@ import { fmtTime, formatter } from './format.js';
 let photos;
 
 const views = new Map([
-  ['SKX', ['square', 'winter', 'theatre']],
-  ['KZN', ['palace', 'tower', 'center']],
+  ['AER', ['garden']],
+  ['CSY', ['trinity']],
+  ['EVN', ['square']],
+  ['GOJ', ['kremlin', 'stairs']],
+  ['KUF', ['iveron']],
+  ['KVX', ['rotunda']],
+  ['KZN', ['palace', 'tower', 'center', 'kaban', 'quay']],
+  ['LED', ['palace', 'square', 'bridge']],
+  ['NBC', ['cathedral']],
+  ['PEE', ['kama']],
   ['PKV', ['river', 'hill']],
+  ['RTW', ['bridge']],
+  ['SKX', ['square', 'winter', 'theatre']],
+  ['SUI', ['quay']],
+  ['SVX', ['church']],
+  ['UFA', ['tulip']],
+  ['ULY', ['cathedral']],
+  ['VOG', ['station']],
 ]);
 
 // Состояние принадлежит конкретной подборке. При переключении выходных
 // резервируем фотографии тех рядов, которые остаются на экране.
 export function portraitGroup(existing = []) {
   const taken = new Set(existing);
-  return (code, name, options = {}) => {
+  return (offer, options = {}) => {
+    const { city_code: code, city: name } = offer;
     let view;
     if (taken.has(code)) {
       const suffix = views.get(code)?.find(key => !taken.has(code + '-' + key));
       if (suffix) view = code + '-' + suffix;
-      else if (options.repeat) return options.repeat();
+      else return options.hideRepeat ? '' : departureMark(offer, options);
     }
     taken.add(view ?? code);
     return portrait(code, name, { ...options, view });
   };
 }
 
-// Два сохранённых билета в один город различаются датой и временем. Если
-// ракурсы кончились, показываем вылет и оставляем доступ ко всем вариантам.
-export function departureMark(offer, showName = false) {
+// Если снимки закончились, оставляем вылет и ссылку на рейтинг.
+// У марки есть название города, у талона оно уже стоит рядом.
+function departureMark(offer, { showName = false, action = '' }) {
   const date = new Date(offer.departure_at), zone = offer.origin_timezone;
   const day = formatter(zone, { day: 'numeric', month: 'short' }).format(date).replace(/\.$/, '');
-  return `<span class="portrait departure-mark" aria-hidden="true">
-    ${showName ? `<b>${esc(offer.city)}</b>` : ''}<span>${esc(day)}</span><strong>${esc(fmtTime(date, zone))}</strong>
+  return `<span class="portrait departure-mark">
+    <span class="departure-info" aria-hidden="true">
+      ${showName ? `<b>${esc(offer.city)}</b>` : ''}<span>${esc(day)}</span><strong>${esc(fmtTime(date, zone))}</strong>
+    </span>${action}
   </span>`;
 }
 

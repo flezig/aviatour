@@ -8,7 +8,7 @@
 #stayCalendar::backdrop { background: transparent; }
 .stay-cal-head, .stay-cal-month, .stay-cal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .stay-cal-head h2 { font-size: 20px; }
-.stay-cal-head button, .stay-cal-month button { width: 44px; height: 44px; border-radius: 8px; font-size: 24px; }
+.stay-cal-head button, .stay-cal-month button { width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center; }
 .stay-cal-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 6px 10px; }
 .stay-cal-range button { min-height: 48px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; text-align: left; }
 .stay-cal-range button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }

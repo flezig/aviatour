@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Aviator — куда улететь дешево</title>
   <meta name="description" content="Билеты туда и обратно на выходные и праздники. Сравните цены из кеша Aviasales и время на месте.">
-  <meta name="theme-color" content="#eef3f9">
+  <meta name="theme-color" content="#f8f7f5">
   <link rel="canonical" href="https://aviatour.vercel.app/">
   <!-- preview:start -->
   <meta property="og:type" content="website">
@@ -67,6 +67,7 @@
   <symbol id="ui-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 016.5 5H17v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1" fill="currentColor"/></g></symbol>
   <symbol id="ui-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v2.5a2.5 2.5 0 000 5V17a2 2 0 01-2 2H6a2 2 0 01-2-2v-2.5a2.5 2.5 0 000-5z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></g></symbol>
   <symbol id="ui-car" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 2-5a2 2 0 0 1 1.8-1h8.4A2 2 0 0 1 18 5l2 5M3 9h1m16 0h1M5 18v2m14-2v2"/><rect x="3" y="10" width="18" height="8" rx="2.5"/><path d="M6.5 14h1m9 0h1"/></g></symbol>
+  <symbol id="ui-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></symbol>
 </svg>
 <!-- icons:end -->
   <a class="skip" href="#search">К поиску</a>
@@ -363,7 +364,7 @@
     <div class="sheet-body" id="pairBody"></div>
   </dialog>
 
-  <dialog class="sheet sheet--trip" id="detail" aria-labelledby="detailTitle">
+  <dialog class="sheet sheet--trip" id="detail" aria-labelledby="detailTitle detailCity">
     <div class="sheet-bar">
       <h2 id="detailTitle">Поездка</h2>
       <span class="sheet-actions"><button class="sheet-done" type="button" id="share">Поделиться</button><button class="sheet-done" type="button" data-close>Готово</button></span>
@@ -374,6 +375,6 @@
   <script src="/config.js" defer></script>
   <script type="module" src="/js/search.js"></script>
 <script type="module" src="/js/origami.js"></script><script type="module" src="/js/stays.js"></script><dialog id="flightCalendar" aria-label="Даты поездки"><div class="cal-inner"><div class="cal-head">
-<div class="cal-modes"><button type="button" data-mode="exact">Точные даты</button><button type="button" data-mode="month">Весь месяц</button></div><button type="button" class="cal-x" data-close aria-label="Закрыть">×</button></div>
+<div class="cal-modes"><button type="button" data-mode="exact">Точные даты</button><button type="button" data-mode="month">Весь месяц</button></div><button type="button" class="cal-x" data-close aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#ui-close"></use></svg></button></div>
 <button type="button" id="calChangeStart" hidden>Изменить вылет</button><p id="calLegend" aria-live="polite"></p><div id="calBody"></div><button type="button" id="calCheaper" hidden></button><div class="cal-foot"><strong id="calStatus" aria-live="polite"></strong><button type="button" id="calApply" class="btn-primary">Готово</button></div></div></dialog></body>
 </html>

@@ -1,4 +1,4 @@
-import { esc } from './ui.js';
+import { esc, icon } from './ui.js';
 
 const badgeSelector = 'a.city-rating[data-rating-city][data-rating-month]';
 const cityCode = /^[A-ZА-ЯЁ0-9]{3}$/u;
@@ -116,7 +116,7 @@ const sheet = document.createElement('dialog');
 sheet.className = 'rating-sheet';
 sheet.setAttribute('aria-labelledby', 'city-rating-heading');
 const narrow = matchMedia('(max-width: 820px)');
-const closeButton = '<button type="button" class="rating-close" aria-label="Закрыть рейтинг">×</button>';
+const closeButton = '<button type="button" class="rating-close" aria-label="Закрыть рейтинг">' + icon('close') + '</button>';
 let active, pinned, timer, report, view, surface, restoring = false;
 
 function contains(target) {

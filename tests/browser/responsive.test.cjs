@@ -101,7 +101,10 @@ test('Шапка одинакова на страницах сайта, вкла
       }));
       assert.equal(new Set(tabPositions.map(([top]) => top)).size, 1);
       assert.ok(tabPositions.every(([, right]) => right <= width));
-      assert.equal(await tab.evaluate(el => getComputedStyle(el, '::after').height), '3px');
+      assert.deepEqual(await tab.evaluate(el => {
+        const line = getComputedStyle(el, '::after');
+        return [line.height, line.backgroundColor === getComputedStyle(el).color];
+      }), ['2px', true]);
       if (panel === '#panel-cars') {
         assert.equal(await tab.innerText(), 'Авто');
         assert.match(await page.locator('.intro-lead').innerText(), /бета-версии/);

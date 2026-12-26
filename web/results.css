@@ -10,17 +10,41 @@
 .route-list .offer { gap: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: stretch; }
 .pass-main .trip-timing { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap: var(--s-1) var(--s-3); }
 .pass-main .trip-timing strong { display: block; margin: 0; font-size: var(--fs-small); }
-.flight-periods { display: flex; gap: var(--s-0); margin-left: auto; background: var(--card);
-  border-radius: var(--r-chip); box-shadow: inset 0 0 0 1px var(--line); }
-.flight-periods .chip { font-size: var(--fs-cap); padding-inline: var(--s-2); }
-.flight-periods .chip[aria-pressed=false] { background: transparent; color: var(--ink-2); border-color: transparent; }
-.flight-periods .chip[aria-pressed=false]:hover { color: var(--ink); background: var(--fill); }
+.flight-periods { display: flex; margin-left: auto; gap: var(--s-2); }
+.flight-periods .chip {
+  position: relative; justify-content: center; padding-inline: var(--s-4); border: 0;
+  background: transparent; color: var(--ink-2); font-size: var(--fs-cap);
+}
+.flight-periods .chip[aria-pressed=true] { color: var(--ink); }
+.flight-periods .chip[aria-pressed=true]::after {
+  content: ""; position: absolute; inset: auto var(--s-3) 0; height: 2px;
+  background: currentColor; border-radius: var(--r-round);
+}
+.flight-periods .chip:hover { background: var(--fill); }
 .result-menus[data-pointer] select:focus { outline: none; }
 .result-menus .menu { font-size: var(--fs-cap); }
-.more-filters[aria-expanded=true] .icon { transform: rotate(180deg); }
+.flight-results .results-head :is(.menu, .chip), .result-menus .menu { border: 0; background-color: transparent; }
+.flight-results .results-head .chip { padding-inline: var(--s-2); }
+.flight-results .results-head :is(.menu, .chip):hover, .result-menus .menu:hover,
+.flight-results .more-filters[aria-expanded=true] { background-color: var(--fill); }
+.more-filters { gap: 7px; font-size: 14px; }
+.more-filters .icon { width: 17px; height: 17px; }
+.filter-count {
+  min-width: 18px; padding: 0 5px; border-radius: var(--r-round); text-align: center;
+  font: 600 12px/18px var(--f-text); font-variant-numeric: tabular-nums; background: var(--ink); color: var(--card);
+}
+@media (min-width: 900px) {
+  .flight-results .results { padding-top: 18px; gap: var(--s-3); }
+  .flight-results .results-head :is(.menu, .chip) { font-size: 14px; }
+  .flight-results .results-head .sort-menus { gap: 0; }
+  .flight-results .sort-menus::after { content: ""; align-self: center; height: 18px; border-left: 1px solid var(--line); }
+  .flight-results .grid { padding-top: 0; }
+}
 .flight-results:not(.filters-open) #resultFilters { display: none; }
 .weekend-rule { flex-basis: 100%; }
 @media (min-width: 900px) and (max-width: 1199px) {
+  .flight-tools .flight-periods { gap: 0; }
+  .flight-tools .flight-periods .chip, .flight-tools .search-shortcuts .chip { padding-inline: var(--s-2); gap: var(--s-1); }
   .flight-results .results-head [data-action="favorites"] { display: none; }
   .flight-results .results-head { gap: var(--s-2); }
   .flight-results .results-head :is(.menu, .chip) { font-size: var(--fs-cap); }
@@ -29,10 +53,12 @@
 @media (max-width: 899px) {
   /* На телефоне оставляем в форме четыре поля, не повторяем кнопку поиска. */
   .flight-results #search.search--collapsed:has([data-field="returning"][hidden]) .search-go { display: none; }
-  .flight-results .flight-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); row-gap: 6px; }
-  .flight-periods { order: -1; grid-column: 1 / -1; margin: 0; }
+  .flight-results .flight-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); row-gap: 0; column-gap: var(--s-2); }
+  .flight-periods { order: -1; grid-column: 1 / -1; gap: 0; margin: 0; border-bottom: 1px solid var(--line); }
   .flight-periods .chip { flex: 1 1 auto; padding-inline: var(--s-1); justify-content: center; white-space: normal; }
   .flight-results .flight-budget summary { width: 100%; justify-content: space-between; white-space: normal; }
+  .result-menus { position: relative; }
+  .result-menus::before { content: ""; position: absolute; left: -4px; top: 12px; width: 1px; height: 20px; background: var(--line); }
   .result-menus .menu { width: 100%; text-overflow: ellipsis; }
   .flight-results:not(.filters-open) :is(#searchShortcuts, #length),
   .flight-results .results-head :is([data-action="showcase"], [data-action="favorites"]) { display: none; }
@@ -45,5 +71,5 @@
   .flight-results .flight-budget summary { padding-inline: var(--s-2); gap: var(--s-1); }
   .result-menus .menu { padding-inline: var(--s-2) 26px; background-position: right 4px center; }
   .flight-results .results-head { gap: var(--s-2); }
-  .more-filters { padding-inline: var(--s-2); gap: var(--s-1); font-size: var(--fs-cap); }
+  .more-filters { gap: var(--s-1); font-size: var(--fs-cap); }
 }

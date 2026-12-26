@@ -101,7 +101,9 @@ for (const mobile of [false, true]) {
         fits: value.right < photo.right && value.bottom < photo.bottom,
       };
     });
-    const expected = { corner: '0px', textDecoration: 'none', surface: 'rgb(245, 246, 248)', fits: true };
+    const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert.equal(surface, 'rgb(248, 247, 245)');
+    const expected = { corner: '0px', textDecoration: 'none', surface, fits: true };
     assert.deepEqual(await style(), expected);
     if (mobile) await resultBadge.tap(); else await resultBadge.hover();
     await panel.locator('tbody').waitFor();
@@ -149,7 +151,26 @@ test('широкая таблица маршрутов прокручивает�
   const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
   const url = new URL('/season/KGD?month=12&year=2026', base);
   await page.goto(url.href);
+  for (const width of [320, 390, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    const comparison = page.locator('#city-weekend-comparison table');
+    assert.ok(await comparison.evaluate(table => {
+      const months = [...table.querySelectorAll('thead th:not(:first-child)')];
+      return table.scrollWidth <= table.parentElement.clientWidth && months.length === 2 &&
+        months.every(th => {
+          const range = document.createRange();
+          range.selectNodeContents(th);
+          return range.getClientRects().length === 1;
+        });
+    }), 'Месяцы без разрыва слова при ширине ' + width);
+  }
   const evidence = page.locator('#city-rating .rating-evidence');
+  assert.ok(await page.locator('.season-method, #city-rating details').evaluateAll(nodes =>
+    nodes.length >= 2 && nodes.every(details => {
+      const trigger = details.querySelector('summary');
+      return getComputedStyle(trigger).listStyleType === 'none' &&
+        getComputedStyle(trigger, '::after').maskImage !== 'none';
+    })));
   await evidence.locator('summary').first().tap();
 
   // The layout also applies after the current route observations expire.

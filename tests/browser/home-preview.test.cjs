@@ -304,6 +304,54 @@ test('Фото городов не повторяются в соседних р
   assert.deepEqual(await check(), initial);
 });
 
+test('Возврат к первым выходным восстанавливает те же рейсы в том же порядке', async t => {
+  const page = await openPage(t, chromium, 1280, moscow, origin => {
+    const data = home(origin);
+    for (const row of data.rows) {
+      if (row.key.startsWith('weekend')) row.items = destinations.slice(3, 12);
+      else if (row.key === 'budget10000') row.items = destinations.slice(4, 11);
+      else row.items = destinations.slice(0, 3);
+    }
+    return data;
+  });
+  const tickets = page.locator('[data-feed^="weekend"] [data-open]');
+  await tickets.first().waitFor();
+  const ids = () => tickets.evaluateAll(nodes => nodes.map(node => node.dataset.open));
+  const initial = await ids();
+  assert.equal(initial.length, 6);
+  await page.locator('[data-weekend="weekend-2"]').click();
+  await page.locator('[data-weekend="weekend-1"]').click();
+  assert.deepEqual(await ids(), initial);
+});
+
+test('Когда фото закончились, все рейсы остаются на месте с временем вылета', async t => {
+  const page = await openPage(t, webkit, 375, moscow, origin => {
+    const data = home(origin);
+    for (const [i, row] of data.rows.entries()) {
+      const id = 'omsk-' + i;
+      data.offers[id] = { ...data.offers.OMS, city: 'Омск', id,
+        departure_at: month + '-10T1' + i + ':25:00+03:00' };
+      row.items = [id, 'OVB', 'PEE'];
+    }
+    return data;
+  });
+  const gallery = page.locator('#showcase .row');
+  await gallery.first().waitFor();
+  for (const [index, time] of [[1, '11:25'], [2, '12:25'], [1, '11:25']]) {
+    await page.locator('[data-weekend="weekend-' + index + '"]').click();
+    assert.equal(await gallery.locator('.tile').count(), 12);
+    assert.equal(await gallery.locator('.portrait[data-city-code="OMS"]').count(), 1);
+    const stamp = gallery.locator('[data-open="omsk-' + index + '"]');
+    const card = page.locator('.tile').filter({ has: page.locator('[data-open="omsk-' + index + '"]') });
+    assert.equal(await card.locator('.departure-info b').innerText(), 'Омск');
+    assert.equal(await card.locator('.departure-info strong').innerText(), time);
+    assert.ok(await stamp.isEnabled());
+  }
+  await gallery.locator('[data-open="omsk-1"]').click();
+  await page.locator('#detail[open]').waitFor();
+  assert.equal(await page.locator('#detailCity').innerText(), 'Омск');
+});
+
 test('Каникулы учитывают отпуск до цены только в своей подборке', async t => {
   const page = await openPage(t, chromium, 1280);
   const row = page.locator('[data-feed=holidays]');

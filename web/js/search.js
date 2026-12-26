@@ -8,7 +8,7 @@ import { cityRating } from './lib/city-rating.js';
 import { oneAdult, groupSize, passengerLabel, ticketAction, setPassengerParams, passengersFromParams } from './lib/passengers.js';
 import { passengerPicker } from './lib/passenger-picker.js';
 import { partnerLink, ticketLink } from './lib/links.js';
-import { departureMark, portrait, portraitGroup, loadPortraits, longPortraitName } from './lib/portrait.js';
+import { portrait, portraitGroup, loadPortraits, longPortraitName } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
 import { currentOrigin, saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
@@ -69,7 +69,8 @@ const state = {
   labels: { origin: 'Москва, все аэропорты', destination: null },
   performed: null, performedLabels: null, status: 'idle', error: '', result: null,
   filters: { cheap: false, direct: false, noLeave: false, comfy: false, near: false, russia: false }, length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
-  home: null, homeStatus: 'idle', recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
+  home: null, homeStatus: 'idle', weekendReservedCities: new Set(),
+  recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
   airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
 };
 const searchShortcuts = $('searchShortcuts') ?? document.createElement('div');
@@ -79,7 +80,7 @@ searchShortcuts.setAttribute('role', 'group');
 searchShortcuts.setAttribute('aria-label', 'Быстрый поиск по условию');
 searchShortcuts.hidden = true;
 searchShortcuts.innerHTML = QUICK_FILTERS.map(name =>
-  `<button type="button" class="chip" data-quick="${name}">${CHIPS[name]}</button>`).join('');
+  `<button type="button" class="chip" data-quick="${name}">${icon('check')}${CHIPS[name]}</button>`).join('');
 const flightTools = document.createElement('div');
 flightTools.className = 'flight-tools';
 const periods = document.createElement('div');
@@ -342,7 +343,7 @@ function offerCard(offer, holiday, photos) {
     </article>`;
   }
   return `<article class="offer">
-    ${photos(offer.city_code, offer.city, { action: offerRating(offer, true), repeat: () => departureMark(offer) })}
+    ${photos(offer, { action: offerRating(offer, true) })}
     <div class="offer-body">
       <div class="offer-head">
         <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}">${esc(offer.city)}</button></h3>
@@ -430,7 +431,7 @@ function compareTable(offers, distinguishFlights = false) {
     const long = longPortraitName(offer.city);
     const name = '<span class="compare-city-name">' + esc(offer.city) + '</span>';
     const picture = offers.every(o => o.city_code === offer.city_code) ? '' :
-      photos(offer.city_code, offer.city, { named: !long, repeat: () => '' });
+      photos(offer, { named: !long, hideRepeat: true });
     const city = picture + (long || !picture ? name : '');
     if (!distinguishFlights) return city;
     const dep = facts(offer).dep, zone = offer.origin_timezone;
@@ -493,7 +494,7 @@ function pager(pages) {
   if (pages <= 1) return '';
   const shown = [...new Set([1, state.page - 1, state.page, state.page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
   const button = (n, label = n, extra = '') => `<button type="button" data-page="${n}" ${n === state.page && label === n ? 'aria-current="page"' : ''} ${extra}>${label}</button>`;
-  return `<nav class="pager" aria-label="Страницы выдачи">${button(state.page - 1, '‹', `aria-label="Предыдущая страница" ${state.page === 1 ? 'disabled' : ''}`)}${shown.map((n, i) => (i && n - shown[i - 1] > 1 ? '<span class="gap">…</span>' : '') + button(n)).join('')}${button(state.page + 1, '›', `aria-label="Следующая страница" ${state.page === pages ? 'disabled' : ''}`)}</nav>`;
+  return `<nav class="pager" aria-label="Страницы выдачи">${button(state.page - 1, icon('chevron-down'), `aria-label="Предыдущая страница" ${state.page === 1 ? 'disabled' : ''}`)}${shown.map((n, i) => (i && n - shown[i - 1] > 1 ? '<span class="gap">…</span>' : '') + button(n)).join('')}${button(state.page + 1, icon('chevron-down'), `aria-label="Следующая страница" ${state.page === pages ? 'disabled' : ''}`)}</nav>`;
 }
 function statusPanel(symbol, title, message, extra = '') {
   return `<div class="status">${icon(symbol)}<h3>${esc(title)}</h3><p>${esc(message)}</p>${extra}</div>`;
@@ -602,7 +603,7 @@ function renderResults() {
         tools = '';
       }
       const applied = filters.filter(([name]) => selected(name)).length + Number(state.length !== null);
-      tools += `<button type="button" class="chip more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="searchShortcuts resultFilters length">Фильтры${applied ? ' (' + applied + ')' : ''} ${icon('chevron-down')}</button>`;
+      tools += `<button type="button" class="chip more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="searchShortcuts resultFilters length">${icon('sliders')}Фильтры${applied ? '<span class="filter-count">' + applied + '</span>' : ''}</button>`;
     }
     body = `
       <div class="chips" id="resultFilters" role="group" aria-label="Другие фильтры">${mobileLength}${chips}
@@ -700,10 +701,10 @@ function openDetail(offer, tripRow = null) {
     ? leaveLine(holiday.leave, holiday.trip) : holidayLabel(offer);
   if (!past) rememberTrip(offer);
   state.detail = offer; state.alike = new Map(alike.map((other) => [other.id, other]));
-  $('detailTitle').textContent = offer.city;
+  $('detailTitle').textContent = 'Билет';
   $('detailBody').innerHTML = `<div class="detail">
     <header class="detail-hero">${portrait(offer.city_code, offer.city, { action: favButton(offer), eager: true })}
-      <div class="detail-head"><h2>${esc(offer.city)}</h2><p class="caption">${esc(offer.country ?? '')}</p>${offerRating(offer)}</div></header>
+      <div class="detail-head"><h2 id="detailCity">${esc(offer.city)}</h2><p class="caption">${esc(offer.country ?? '')}</p>${offerRating(offer)}</div></header>
     ${past ? '<p class="caption">Даты прошли. Выполните новый поиск.</p>' : ''}
     <article class="pass">
       <div class="pass-main">
@@ -803,7 +804,7 @@ function passTile(offer, row, photos) {
   const x = facts(offer);
   return `<article class="tile tile--pass"><div class="pass">
     <div class="pass-main">
-      ${photos(offer.city_code, offer.city, { action: offerRating(offer, true) })}
+      ${photos(offer, { action: offerRating(offer, true) })}
       <div class="codes"><span>${esc(offer.origin_city_code ?? offer.origin_airport)}</span><span class="flight">${icon('plane')}</span><span>${esc(offer.city_code)}</span></div>
       <div class="cities"><span>${esc(offer.origin_city)}</span><span>${esc(offer.city)}</span></div>
     </div>
@@ -817,7 +818,7 @@ function passTile(offer, row, photos) {
 function stampTile(offer, row, note, photos) {
   const x = facts(offer);
   return `<article class="tile">
-    ${photos(offer.city_code, offer.city, row === 'recent' ? { repeat: () => departureMark(offer, true) } : {})}
+    ${photos(offer, { showName: true })}
     <div class="tile-body">
       <h3 class="tile-city sr-only">${esc(offer.city)}</h3>
       <b class="tile-price">от ${esc(fmtMoney(offer.price_minor))}</b>
@@ -922,7 +923,11 @@ function renderShowcase() {
     const offers = rowOffers(row);
     if (offers.length <= PREVIEW_SIZE) for (const offer of offers) shown.add(offer.city_code);
   }
-  const rows = visible.map(row => showcaseRow(row, row === weekend ? weekends : [], shown, photos)).join('');
+  const rows = visible.map(row => {
+    // При возврате к тем же датам нижние ряды не должны менять набор рейсов.
+    if (row === weekend) state.weekendReservedCities = new Set(shown);
+    return showcaseRow(row, row === weekend ? weekends : [], shown, photos);
+  }).join('');
   section.innerHTML = recent + (rows ? rows + (hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '') : statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.'))
     + directionList();
   $('resultsStatus').textContent = 'Подборки загружены';
@@ -1546,7 +1551,7 @@ function showWaiting(offer) {
   const plan = planFor(offer);
   $('detailTitle').textContent = 'Моя поездка';
   $('detailBody').innerHTML = `<div class="detail waiting" id="waiting">
-    <header class="plan-hero"><div><p class="label">Пока смотрите билет</p><h2>${esc(plan.city)}</h2>
+    <header class="plan-hero"><div><p class="label">Пока смотрите билет</p><h2 id="detailCity">${esc(plan.city)}</h2>
     <p>${esc(plan.from)} → ${esc(plan.city)}, ${esc(tripDates(plan).label)}</p></div>
     ${portrait(plan.cityCode, plan.city)}</header>
     <div id="returnPrompt"></div><div id="waitingOptions" class="plan-options"></div>
@@ -1710,7 +1715,7 @@ $('showcase').addEventListener('click', (event) => {
       const current = period.closest('.row');
       const other = Array.from($('showcase').querySelectorAll('.row .portrait[data-city-code]'))
         .filter(photo => !current.contains(photo));
-      const shown = new Set(other.map(photo => photo.dataset.cityCode));
+      const shown = new Set(state.weekendReservedCities);
       const photos = portraitGroup(other.map(photo => photo.dataset.view || photo.dataset.cityCode));
       current.outerHTML = showcaseRow(selected, weekends, shown, photos);
       $('showcase').querySelector('[data-weekend][aria-pressed="true"]').focus({ preventScroll: true });

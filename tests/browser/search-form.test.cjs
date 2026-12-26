@@ -242,6 +242,20 @@ for (const mobile of [false, true]) {
     await page.locator('[data-offer="fare-24"]').click();
     await page.locator('#detail[open]').waitFor();
     assert.equal(await page.locator('#detail .portrait[data-city-code="KZN"]').count(), 1);
+    assert.equal(await page.locator('#detail .detail-hero .portrait-name:visible').count(), 0);
+    assert.equal(await page.locator('#detailCity').innerText(), 'Казань');
+    assert.equal(await page.locator('#detailTitle').innerText(), 'Билет');
+    const breakdown = page.locator('#detail .fare-explanation');
+    const toggle = breakdown.locator('summary');
+    assert.ok(await toggle.evaluate(el => {
+      const arrow = getComputedStyle(el, '::after');
+      return getComputedStyle(el).listStyleType === 'none' && arrow.maskImage !== 'none'
+        && el.offsetHeight >= 44 && el.offsetWidth === el.parentElement.clientWidth;
+    }));
+    await toggle.press('Enter');
+    assert.ok(await breakdown.locator('p').first().isVisible());
+    await toggle.press('Space');
+    assert.ok(await breakdown.locator('p').first().isHidden());
     await page.goBack();
     await page.locator('#detail[open]').waitFor({ state: 'hidden' });
     assert.deepEqual(await visibleIds(page), ['fare-24']);
@@ -608,7 +622,7 @@ test('Сортировка после клавиатурного выбора с
     const style = getComputedStyle(el);
     return [style.outlineStyle, style.outlineColor, style.outlineOffset];
   });
-  assert.deepEqual(outline, ['solid', 'rgb(48, 52, 59)', '-3px']);
+  assert.deepEqual(outline, ['solid', 'rgb(55, 53, 54)', '-3px']);
   await sort.press('Tab');
   await page.locator('#length:focus-visible').waitFor();
 });
