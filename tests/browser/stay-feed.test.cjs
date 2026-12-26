@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
+const { join } = require('node:path');
 
 const base = process.env.AVIATOR_TEST_URL ?? 'http://127.0.0.1:8000';
 const when = '2026-12-26T14:00:00Z';
@@ -8,6 +9,8 @@ const path = '/?service=stays&stay-city=KZN&checkin=2027-01-15&checkout=2027-01-
 const ids = page => page.locator('#stayCards article').evaluateAll(cards => cards.map(c => c.dataset.hotel));
 const filter = (page, key) => page.locator('[data-stay-filter="' + key + '"]');
 const data = { latitude: 55.7864321, longitude: 49.1243443, accuracy: 18 };
+const mapRequest = '**/api/v1/stays/*/map.png';
+const testPng = { contentType: 'image/png', path: join(__dirname, '../../web/airlines/UT.png') };
 
 async function setup(t, engine, width, options = {}) {
   const browser = await engine.launch();
@@ -21,10 +24,66 @@ async function setup(t, engine, width, options = {}) {
   t.after(() => assert.deepEqual(errors, []));
   page.setDefaultTimeout(7500);
   await page.clock.setFixedTime(new Date(when));
+  // В CI запросы реального лимита Яндекса не расходуем.
+  await page.route(mapRequest, route => route.fulfill(testPng));
+  await page.route('https://yandex.ru/map-widget/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Тест</title>' }));
   return page;
 }
 
 for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
+  test('миниатюры Яндекса загружаются возле экрана, ссылка сохраняется при сбое — ' + engine.name(), async t => {
+    const page = await setup(t, engine, width);
+    const calls = [];
+    await page.route(mapRequest, route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      calls.push({ path: url.pathname, query: url.search, referrer: request.headers().referer });
+      return route.fulfill(testPng);
+    });
+    await page.goto(base + path.replace('KZN', 'MCX'));
+    const maps = page.locator('#stayCards .stay-map');
+    const first = maps.first();
+    const last = maps.last();
+    await first.locator(':scope > img').waitFor();
+    assert.equal(await maps.count(), 10);
+    assert.ok(calls.length > 0 && calls.length < 10);
+    assert.equal(await last.locator(':scope > img').count(), 0);
+    const card = page.locator('#stayCards article').first();
+    const id = await card.getAttribute('data-hotel');
+    assert.equal(await first.getAttribute('href'), await card.locator('.stay-address').getAttribute('href'));
+    assert.equal(await first.getAttribute('title'), 'Открыть в Картах');
+    assert.equal(await first.getAttribute('target'), '_blank');
+    assert.match(await first.getAttribute('rel'), /noreferrer/);
+    assert.ok(await first.locator(':scope > img').evaluate((img, id) => {
+      const box = img.getBoundingClientRect();
+      return img.naturalWidth > 0 && img.getAttribute('src') === '/api/v1/stays/' + id + '/map.png' &&
+        Math.abs(box.width - box.height) <= 1 && getComputedStyle(img).filter === 'none';
+    }, id));
+    assert.equal(await page.locator('img[src*="/maps/stays/"],img[src*="apikey="]').count(), 0);
+    assert.equal(await page.locator('#stayMetroCredit').isVisible(), false);
+    await page.route(mapRequest, route => route.fulfill({ status: 204 }));
+    const lastCard = page.locator('#stayCards article').last();
+    const lastLink = await last.getAttribute('href');
+    const failed = page.waitForResponse('**/api/v1/stays/' + await lastCard.getAttribute('data-hotel') + '/map.png');
+    await last.scrollIntoViewIfNeeded();
+    assert.equal((await failed).status(), 204);
+    await lastCard.scrollIntoViewIfNeeded();
+    const widget = lastCard.locator('iframe');
+    await widget.waitFor();
+    const url = new URL(await widget.getAttribute('src'));
+    const pt = new URL(lastLink).searchParams.get('pt');
+    assert.equal(url.origin + url.pathname, 'https://yandex.ru/map-widget/v1/');
+    assert.deepEqual(Object.fromEntries(url.searchParams), { ll: pt, pt, z: '16', l: 'map', lang: 'ru_RU' });
+    assert.equal(await widget.getAttribute('referrerpolicy'), 'no-referrer');
+    assert.match(await widget.getAttribute('allow'), /geolocation 'none'/);
+    assert.ok((await widget.getAttribute('title')).includes(await lastCard.locator('h3').innerText()));
+    assert.equal(await lastCard.locator('.stay-address').getAttribute('href'), lastLink);
+    assert.equal(await card.locator('iframe').count(), 0);
+    assert.equal(await page.locator('img[src*="/maps/stays/"]').count(), 0);
+    assert.ok(calls.every(q => /^\/api\/v1\/stays\/mcx\d+\/map\.png$/.test(q.path) && !q.query && !q.referrer));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  });
+
   test('из описания проекта можно открыть жильё на выходные для двоих — ' + engine.name(), async t => {
     const page = await setup(t, engine, width);
     // Ссылка на выходные использует текущее время сервера, а не дату фикстуры цен.
@@ -112,6 +171,7 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.equal(url.host, '101hotels.com');
     assert.deepEqual(Object.fromEntries(url.searchParams), { in: '2027-01-15', out: '2027-01-17', adults: '2' });
     await card.locator('.stay-photo').click();
+    assert.equal(await card.locator('.stay-map > img').count(), 0);
     await page.locator('#stayPhoto[open]').waitFor();
     assert.ok(await page.locator('#stayPhoto img').evaluate(async img => { await img.decode(); return img.naturalWidth >= 300; }));
     assert.equal(await page.locator('#stayPhoto p a').count(), 2);
@@ -206,6 +266,19 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.match(await page.locator('.stay-check').first().getAttribute('href'), /adults=3/);
   });
 }
+
+test('при экономии трафика карта по адресу доступна без тяжёлого виджета', async t => {
+  const page = await setup(t, chromium, 390);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+  await page.route(mapRequest, route => route.fulfill({ status: 204 }));
+  const first = page.waitForResponse('**/api/v1/stays/mcx0/map.png');
+  await page.goto(base + path.replace('KZN', 'MCX'));
+  assert.equal((await first).status(), 204);
+  const card = page.locator('[data-hotel=mcx0]');
+  assert.ok(await card.locator('.stay-map').getByText('На карте').isVisible());
+  assert.equal(await card.locator('.stay-map').getAttribute('href'), await card.locator('.stay-address').getAttribute('href'));
+  assert.equal(await page.locator('.stay-map-live, iframe').count(), 0);
+});
 
 test('даты двух месяцев, источник и сортировка помещаются без повторяющихся стрелок', async t => {
   const page = await setup(t, webkit, 320);
@@ -340,7 +413,8 @@ test('недоступный каталог можно загрузить пов
   const first = page.locator('[data-hotel=kzn6]');
   await first.locator('.stay-map').waitFor();
   assert.ok(await first.locator('.stay-photo').isHidden());
-  assert.ok(await first.locator('.stay-map img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+  assert.ok(await first.locator('.stay-map > img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+  assert.equal(await first.locator('.stay-map > img').getAttribute('src'), '/api/v1/stays/kzn6/map.png');
   assert.equal(await first.locator('.stay-map').getAttribute('href'), await first.locator('.stay-address').getAttribute('href'));
   assert.match(await first.locator('.stay-amount[title]').innerText(), /за 2 ночи/);
   assert.ok(await first.locator('.stay-check').isVisible());

@@ -90,20 +90,52 @@
   grid-template-areas:"map info cost" "map facts cost";grid-template-rows:auto 1fr;
   gap:10px 24px;padding:16px;scroll-margin-top:72px;
 }
-.stay-photo, .stay-map {
+.stay-photo {
   position:relative;grid-area:map;display:grid;place-items:center;isolation:isolate;
   border-radius:12px;overflow:hidden;background:var(--accent-soft);min-height:160px;color:var(--ink);text-decoration:none;
 }
-.stay-photo img,.stay-map img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.stay-photo img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
 /* На вертикальных снимках оставляем в кадре верх здания. */
 [data-hotel=kzn8] .stay-photo img, [data-hotel=ayt6] .stay-photo img {object-position:50% 15%}
 [data-hotel=kzn6] .stay-photo img {object-position:50% 32%}
-.stay-map img {filter:saturate(.55)}
-.stay-map::before {
-  content:"";width:13px;height:13px;border-radius:50%;background:var(--ink);
-  border:2px solid var(--card);box-shadow:0 0 0 5px var(--line);
+.stay-map {
+  grid-area:map;display:grid;place-items:center;place-self:center;
+  width:100%;max-width:180px;aspect-ratio:1;
+  /* На узких экранах нижнее скругление не должно задевать подпись Яндекса. */
+  border-radius:10px 10px 3% 3%;
+  color:var(--ink);background:var(--accent-soft);text-decoration:none;
 }
-.stay-map span {position:absolute;bottom:10px;border-radius:6px;padding:4px 9px;font-size:13px;font-weight:600;background:var(--card);color:var(--ink)}
+.stay-map span {display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600}
+.stay-map span .stay-map-icon {width:23px;height:23px}
+/* Сохраняем картинку Яндекса целиком, включая подписи и логотип. */
+.stay-map > img {display:block;width:100%;height:auto;border-radius:inherit}
+.stay-card:has(.stay-map-live) {grid-template-columns:360px minmax(0,1fr) auto}
+.stay-map-live {
+  position:relative;grid-area:map;display:grid;place-items:center;
+  min-width:0;min-height:168px;max-height:200px;background:var(--fill);container-type:inline-size;
+}
+.stay-map-live > .stay-map {grid-area:auto;aspect-ratio:auto;align-self:center;background:none}
+.stay-map-live iframe {position:absolute;inset:0;display:block;width:100%;height:100%;border:0;transform-origin:top left}
+@container (width < 356px) {
+  .stay-map-live iframe {width:111.11%;height:111.11%;transform:scale(.9)}
+}
+@container (width < 320px) {
+  .stay-map-live iframe {width:125%;height:125%;transform:scale(.8)}
+}
+@media(max-width:939px) {
+  .stay-card:has(.stay-map-live) {grid-template-columns:45% minmax(0,1fr);grid-template-areas:"map info" "facts cost";align-items:center}
+  .stay-card:has(.stay-map-live) .stay-cost {flex-direction:row;align-items:center;justify-content:space-between}
+  .stay-card:has(.stay-map-live) .stay-features {align-self:center}
+  .stay-card:has(.stay-map-live) .stay-amount {justify-content:start}
+  .stay-card:has(.stay-map-live) .stay-cost > div {justify-items:start}
+}
+@media(max-width:699px) {
+  .stay-card:has(.stay-map-live) {grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "map" "facts" "cost";grid-template-rows:auto auto auto auto}
+  .stay-map-live {margin-inline:-13px;min-height:150px}
+}
+@media(max-width:359px) {
+  .stay-map-live {margin-inline:-10px}
+}
 .stay-description {grid-area:info;align-self:start;min-width:0;overflow-wrap:anywhere;padding-top:5px}
 .stay-description h3 {font-size:20px;line-height:1.24;text-wrap:pretty}
 .stay-score {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;color:var(--ink-2);font-size:var(--fs-cap);margin-block:8px}
@@ -113,7 +145,7 @@
 .stay-address {display:inline-flex;align-items:flex-start;gap:4px;color:var(--ink-2);text-decoration:none}
 .stay-map-icon {width:16px;height:16px;flex:none;margin-top:1px}
 a.stay-address:hover {color:var(--ink)}
-.stay-photo:focus-visible {outline-offset:3px}
+.stay-photo:focus-visible, .stay-map:focus-visible {outline-offset:3px}
 #stayPhoto .sheet-body {padding:8px 16px max(16px, env(safe-area-inset-bottom))}
 #stayPhoto img {width:100%;height:auto;max-height:60dvh;object-fit:contain;display:block;margin:auto;border-radius:10px}
 #stayPhoto p {padding-top:10px;overflow-wrap:anywhere}
@@ -196,8 +228,9 @@ a.stay-address:hover {color:var(--ink)}
     padding:13px;gap:12px;grid-template-columns:clamp(90px,27vw,140px) minmax(0,1fr);
     grid-template-areas:"map info" "facts facts" "cost cost";grid-template-rows:auto auto auto;
   }
-  .stay-photo, .stay-map {min-height:106px}
-  .stay-map span {bottom:6px;font-size:12px;padding:3px 7px}
+  .stay-photo {min-height:106px}
+  .stay-map {align-self:start}
+  .stay-map span {font-size:12px}
   .stay-description {padding:0}
   .stay-score {margin-block:6px;gap:4px 6px}
   .stay-score b {font-size:14px}

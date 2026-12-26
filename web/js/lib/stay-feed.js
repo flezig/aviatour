@@ -26,7 +26,7 @@ function loadHotels() {
     for (const hotel of catalog.hotels) {
       if (photos?.[hotel.id]) hotel.photo = photos[hotel.id];
       const station = extra?.stations?.[hotel.id];
-      if (!hotel.station && station) Object.assign(hotel, { station: station.station, metroM: station.metroM });
+      if (!hotel.station && station) Object.assign(hotel, { station: station.station, metroM: station.metroM, stationFromOsm: true });
     }
     return catalog;
   }).catch(error => { catalogRequest = null; throw error; });
@@ -100,9 +100,8 @@ function hotelCard(row, stay, nearby) {
     </button>` : '';
   return `<article class="stay-card" data-hotel="${esc(hotel.id)}">
     ${photo}
-    ${map ? `<a class="stay-map" href="${esc(map)}" aria-label="Открыть в Яндекс Картах, ${esc(hotel.name)}" ${outside}${photo ? ' hidden' : ''}>
-      <img src="/maps/stays/${encodeURIComponent(hotel.id)}.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
-      <span>На карте</span>
+    ${map ? `<a class="stay-map" href="${esc(map)}" title="Открыть в Картах" aria-label="Открыть в Яндекс Картах, ${esc(hotel.name)}" ${outside}${photo ? ' hidden' : ''}>
+      <span>${mapIcon}На карте</span>
     </a>` : ''}
     <div class="stay-description">
       <h3>${esc(hotel.name)}</h3>
@@ -123,15 +122,75 @@ function information(observed, nearby) {
       <p>Расстояния указаны по прямой. «Рядом с метро» означает до ${METRO_METERS} м от станции.${nearby ? ' Поиск рядом охватывает ' + NEAR_METERS / 1000 + ' км. Координаты остаются на устройстве.' : ''}</p>`;
 }
 
-const credits = `<p class="stay-credits">Схемы и станции метро — <a href="https://openfreemap.org/" ${outside}>OpenFreeMap</a>,
-  <a href="https://www.openmaptiles.org/" ${outside}>© OpenMapTiles</a>,
-  <a href="https://www.openstreetmap.org/copyright" ${outside}>© OpenStreetMap</a></p>`;
+const credits = `<p class="stay-credits"><a href="https://yandex.ru/maps/" ${outside}>© Яндекс Карты</a>,
+  <a href="https://yandex.ru/legal/maps_termsofuse/" ${outside}>условия использования</a>.
+  <span id="stayMetroCredit" hidden>Станции метро — <a href="https://www.openstreetmap.org/copyright" ${outside}>© OpenStreetMap</a>.</span></p>`;
+
+// Миниатюра видимой карточки. На случай отказа Static API остаётся виджет той же точки.
+function loadMap(link, widgets) {
+  const id = link.closest('[data-hotel]').dataset.hotel;
+  const image = new Image(256, 256);
+  image.alt = '';
+  image.decoding = 'async';
+  image.referrerPolicy = 'no-referrer';
+  image.onload = () => link.replaceChildren(image);
+  image.onerror = () => {
+    if (!link.isConnected || link.hidden || !navigator.onLine || navigator.connection?.saveData) return;
+    const slot = document.createElement('div');
+    slot.className = 'stay-map-live';
+    slot.dataset.point = new URL(link.href).searchParams.get('pt');
+    link.replaceWith(slot);
+    slot.append(link);
+    widgets.observe(slot);
+  };
+  image.src = '/api/v1/stays/' + encodeURIComponent(id) + '/map.png';
+}
+
+// Пока человек быстро пролистывает выдачу, не создаём тяжёлые интерактивные карты.
+function showWidget(slot) {
+  if (!slot.isConnected || slot.querySelector('iframe')) return;
+  const { point } = slot.dataset;
+  const frame = document.createElement('iframe');
+  frame.title = 'Яндекс Карты, ' + slot.closest('article').querySelector('h3').textContent;
+  frame.referrerPolicy = 'no-referrer';
+  frame.loading = 'lazy';
+  if ('credentialless' in frame) frame.credentialless = true;
+  frame.allow = "geolocation 'none'; camera 'none'; microphone 'none'";
+  frame.src = 'https://yandex.ru/map-widget/v1/?' + new URLSearchParams({ ll: point, pt: point, z: '16', l: 'map', lang: 'ru_RU' });
+  slot.replaceChildren(frame);
+}
 
 export function createStayFeed() {
   const panel = $('stayResults');
   const root = $('stayFeed');
   const load = $('stayLoad');
   const filters = new Set();
+  const pending = new Map();
+  const widgets = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      clearTimeout(pending.get(target));
+      pending.delete(target);
+      if (!isIntersecting || !target.isConnected) continue;
+      pending.set(target, setTimeout(() => {
+        pending.delete(target);
+        widgets.unobserve(target);
+        showWidget(target);
+      }, 350));
+    }
+  });
+  const maps = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !target.isConnected || target.hidden) continue;
+      maps.unobserve(target);
+      loadMap(target, widgets);
+    }
+  }, { rootMargin: '60px 0px' });
+  function resetMaps() {
+    maps.disconnect();
+    widgets.disconnect();
+    for (const timer of pending.values()) clearTimeout(timer);
+    pending.clear();
+  }
   const photoDialog = $('stayPhoto');
   const explanation = $('stayExplanation');
   const info = $('stayInfo');
@@ -184,9 +243,12 @@ export function createStayFeed() {
     for (const button of root.querySelectorAll('[data-stay-filter]')) {
       button.setAttribute('aria-pressed', String(filters.has(button.dataset.stayFilter)));
     }
+    resetMaps();
+    $('stayMetroCredit').hidden = !rows.some(row => row.hotel.stationFromOsm);
     $('stayCards').innerHTML = rows.length ? rows.map(row => hotelCard(row, stay, nearby)).join('') :
       `<div class="stay-empty"><h3>${filters.size ? 'Нет совпадений' : 'На эти даты нет вариантов в подборке'}</h3>
         ${filters.size ? '<p>Попробуйте убрать одно из условий.</p><button type="button" class="btn-primary" data-reset-stays>Сбросить фильтры</button>' : '<p>Выберите другие даты или проверьте весь город на Авиасейлс.</p>'}</div>`;
+    for (const link of root.querySelectorAll('.stay-map')) maps.observe(link);
   }
 
   function build(catalog, quotes, stay, point) {
@@ -299,6 +361,7 @@ export function createStayFeed() {
     info.setAttribute('aria-expanded', 'false');
     explanation.hidden = true;
     sizes.disconnect();
+    resetMaps();
     root.replaceChildren();
     root.onclick = null;
     retry = null;

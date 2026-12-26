@@ -4,7 +4,7 @@ import json
 import math
 import re
 from urllib.parse import urlencode
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -13,7 +13,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from .catalog import AIRPORTS, BY_IATA
 from .errors import SearchError
@@ -27,6 +27,7 @@ from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
 from .rating_sources import RatingSources, load_reviewed_data
 from .hotel_source import AmadeusHotels
+from .stay_maps import StayMaps, MapUnavailable
 from .social_preview import city_metadata
 from .trip_weather import TripWeather
 from .city_insights import CityInsights, InsightRequest
@@ -41,7 +42,11 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     catalog, pages_limiter = city_pages.load(), RateLimiter(120)
     @asynccontextmanager
     async def lifespan(app):
-        async with httpx.AsyncClient(transport=transport, follow_redirects=False, timeout=5, headers={'Accept-Encoding': 'gzip, deflate'}) as client:
+        maps_transport = httpx.AsyncHTTPTransport() if settings.static_maps_key and transport is None else nullcontext(transport)
+        async with (httpx.AsyncClient(transport=transport, follow_redirects=False, timeout=5, headers={'Accept-Encoding': 'gzip, deflate'}) as client,
+                    maps_transport as maps_client):
+            app.state.stay_maps = StayMaps(data_file('stay-catalog.json', {}).get('hotels', []), settings,
+                                           maps_client, now)
             app.state.upstream = Travelpayouts(client, settings, now)
             app.state.hotel_source = AmadeusHotels(client, settings.amadeus_client_id, settings.amadeus_client_secret)
             app.state.rating_sources = RatingSources(client, settings.gpm_key)
@@ -569,6 +574,20 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             return HTMLResponse(city_pages.page(catalog, city), headers={'Cache-Control': page_cache})
         parts, cache_control = await city_fares(city, origin)
         return HTMLResponse(city_pages.page(catalog, city, origin, parts), headers={'Cache-Control': cache_control})
+
+    @app.get('/api/v1/stays/{hotel_id}/map.png')
+    async def stay_map(hotel_id: str, request: Request):
+        maps = app.state.stay_maps
+        if hotel_id not in maps.points or request.url.query or request.headers.get('sec-fetch-site') == 'cross-site':
+            return Response(status_code=404, headers={'Cache-Control': 'no-store'})
+        try:
+            image = await maps.thumbnail(hotel_id)
+        except MapUnavailable:
+            return Response(status_code=204, headers={'Cache-Control': 'no-store'})
+        return Response(image, media_type='image/png', headers={
+            'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+            'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff',
+        })
 
     @app.get('/stays/{name}/weekend')
     async def weekend_stays(name: str):

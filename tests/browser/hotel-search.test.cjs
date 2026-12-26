@@ -7,6 +7,7 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     const browser = await engine.launch();
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 2 });
+    await page.route('https://yandex.ru/map-widget/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
     await page.goto((process.env.AVIATOR_TEST_URL ?? 'http://localhost:8000') + '/?service=stays');
     const form = page.locator('#hotelSearch');
     const icons = page.locator('.service-tabs svg');
