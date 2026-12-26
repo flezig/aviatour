@@ -1,13 +1,15 @@
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
+import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
+import { carrierChoices, DEPARTURES, STAYS, fitsFlightOptions, readFlightOptions, setFlightOptions } from './lib/flight-filters.js';
 // Поиск поездок (главная). Правила повторяют приложение iOS (Aviator/Utilities/SearchRules.swift); источник истины — сервер.
 import { $, esc, icon, adMark } from './lib/ui.js';
-import { DEFAULT_ZONE, localZone, zoned, fmtDate, fmtDay, fmtTime, fmtMoney, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
+import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
 import { snapshot, tripPath, savedTrips, firstPrompt, saveTrip, tripDates } from './lib/trip.js';
 import { cityRating } from './lib/city-rating.js';
 import { oneAdult, groupSize, passengerLabel, ticketAction, setPassengerParams, passengersFromParams } from './lib/passengers.js';
 import { passengerPicker } from './lib/passenger-picker.js';
 import { partnerLink, ticketLink } from './lib/links.js';
-import { portrait, loadPortraits, longPortraitName } from './lib/portrait.js';
+import { portrait, portraitGroup, loadPortraits, longPortraitName } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
 import { currentOrigin, saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
@@ -34,9 +36,9 @@ const COUNTRIES_ON_INPUT = {
 // в поиске он срезал половину городов (из Москвы на декабрь — 11 вместо 25).
 const LENGTHS = { any: '1–14 ночей', short: '1–2 ночи', mid: '3–4 ночи', week: '5–7 ночей', long: '8–14 ночей', more: 'Больше 14 ночей', day: 'В тот же день', all: 'Любая длина' };
 const FITS = { any: (d) => d >= 1 && d <= 14, short: (d) => d >= 1 && d <= 2, mid: (d) => d >= 3 && d <= 4, week: (d) => d >= 5 && d <= 7, long: (d) => d >= 8 && d <= 14, more: (d) => d > 14, day: (d) => d === 0, all: () => true };
-const SORTS = { price: 'Сначала дешевле', priceDescending: 'Сначала дороже', departure: 'Ближайший вылет', duration: 'Меньше времени в пути', stay: 'Больше времени на месте', value: 'Выгоднее час поездки', flightRating: 'По оценке перелёта' };
-const QUICK_FILTERS = ['direct', 'noLeave', 'near'];
-const CHIPS = { direct: 'Без пересадок', noLeave: 'На выходные', near: 'В пути до 3 ч', cheap: 'До 20 000 ₽', comfy: 'Удобное время вылета', russia: 'Россия' };
+const SORTS = { price: 'Сначала дешевле', stay: 'Дольше на месте', home: 'Раньше дома', departure: 'Ближайший вылет', priceDescending: 'Сначала дороже', duration: 'Меньше времени в пути', value: 'Выгоднее час поездки', flightRating: 'По оценке перелёта' };
+const QUICK_FILTERS = ['direct', 'noLeave', 'near', 'russia'];
+const CHIPS = { direct: 'Без пересадок', noLeave: 'На выходные', near: 'В пути до 3 ч', russia: 'По России', cheap: 'До 20 000 ₽' };
 const TAGS = { sea: 'Море', culture: 'Музеи и культура', food: 'Гастрономия', architecture: 'Архитектура', nature: 'Природа', nightlife: 'Вечерняя жизнь' };
 const POPULAR = ['MOW', 'LED', 'SVX', 'OVB', 'KZN', 'GOJ', 'KUF', 'UFA', 'AER', 'KGD'];
 // «Куда улететь из …»: родительный падеж для частых городов вылета; для остальных — «Вылет: город».
@@ -64,11 +66,13 @@ if (config.experiments?.afterTicket) goal('trip_variant', { variant: afterTicket
 
 // --- состояние ---
 const state = {
-  query: { passengers: oneAdult(), origin: 'SVO', originCity: 'MOW', destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, weekend: false, budget: null, direct: false },
+  query: { passengers: oneAdult(), origin: 'SVO', originCity: 'MOW', destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
   labels: { origin: 'Москва, все аэропорты', destination: null },
   performed: null, performedLabels: null, status: 'idle', error: '', result: null,
-  filters: { cheap: false, direct: false, noLeave: false, comfy: false, near: false, russia: false }, length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
-  home: null, homeStatus: 'idle', recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
+  filters: { cheap: false, direct: false, noLeave: false, near: false, russia: false }, flightOptions: readFlightOptions(),
+  length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
+  home: null, homeStatus: 'idle', weekendReservedCities: new Set(),
+  recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
   airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
 };
 const searchShortcuts = $('searchShortcuts') ?? document.createElement('div');
@@ -78,14 +82,30 @@ searchShortcuts.setAttribute('role', 'group');
 searchShortcuts.setAttribute('aria-label', 'Быстрый поиск по условию');
 searchShortcuts.hidden = true;
 searchShortcuts.innerHTML = QUICK_FILTERS.map(name =>
-  `<button type="button" class="chip" data-quick="${name}">${CHIPS[name]}</button>`).join('');
+  `<button type="button" class="chip" data-quick="${name}"><span>${CHIPS[name]}</span></button>`).join('');
 const flightTools = document.createElement('div');
 flightTools.className = 'flight-tools';
+const periods = document.createElement('div');
+periods.className = 'flight-periods';
+periods.setAttribute('role', 'group');
+periods.setAttribute('aria-label', 'Даты поездки');
+periods.hidden = true;
 $('search').after(flightTools);
 const flightBudget = document.querySelector('.flight-budget');
 const budgetForm = $('budgetForm');
 const budgetInput = $('budget');
-flightTools.append(flightBudget, searchShortcuts);
+const resultMenus = document.createElement('div');
+resultMenus.className = 'result-menus';
+resultMenus.hidden = true;
+const mobileResults = matchMedia('(max-width: 899px)');
+mobileResults.addEventListener('change', () => {
+  if ((state.view === 'results' && state.status === 'done') || state.view === 'collection') {
+    const focus = document.activeElement?.id;
+    renderResults();
+    if (focus === 'sort' || focus === 'length' || Object.hasOwn(state.flightOptions, focus)) $(focus)?.focus({ preventScroll: true });
+  }
+});
+flightTools.append(flightBudget, resultMenus, searchShortcuts, periods);
 let request = null;
 let budgetPool = null;
 // «Продолжить планирование»: последние открытые поездки — только в этом браузере, до восьми.
@@ -133,25 +153,6 @@ function pairLabel(key) {
 }
 
 // --- варианты ---
-const factCache = new WeakMap();
-function facts(offer) {
-  if (factCache.has(offer)) return factCache.get(offer);
-  const dep = new Date(offer.departure_at), ret = new Date(offer.return_at);
-  // Прилёт рассчитан по длительности перелёта; неизвестная или нулевая длительность — прилёт неизвестен.
-  const arr = offer.duration_to > 0 ? new Date(dep.getTime() + offer.duration_to * 60000) : null;
-  const home = offer.duration_back > 0 ? new Date(ret.getTime() + offer.duration_back * 60000) : null;
-  const stay = arr && ret > arr ? (ret - arr) / 3600000 : null;
-  const value = {
-    dep, ret, arr, home, stay, cost: stay ? Math.ceil(offer.price_minor / stay) : null,
-    out: zoned(dep, offer.origin_timezone), homeZone: home ? zoned(home, offer.origin_timezone) : null,
-    direct: offer.transfers === 0 && offer.return_transfers === 0,
-    flight: offer.duration_to > 0 && offer.duration_back > 0 ? offer.duration_to + offer.duration_back : Infinity,
-  };
-  value.back = zoned(ret, offer.destination_timezone);
-  value.days = Math.round((Date.parse(value.back.key) - Date.parse(value.out.key)) / 86400000);
-  factCache.set(offer, value);
-  return value;
-}
 function effectiveLength() {
   const specific = state.view === 'results' && (state.performed?.exact || state.performed?.destination);
   return state.length ?? (specific ? 'all' : 'any');
@@ -163,15 +164,11 @@ function accepts(offer) {
   if (state.view === 'collection' && f.direct && !x.direct) return false;
   if (f.cheap && offer.price_minor > 2000000) return false;
   if (f.russia && (state.view === 'collection' || state.performed?.region === 'any') && offer.country_code !== 'RU') return false;
-  // Удобное время: оба вылета с 06:00 до 22:59 местного. В пути до 3 ч: каждое плечо известно и не дольше трёх часов.
-  if (f.comfy && (x.out.hour < 6 || x.out.hour > 22 || x.back.hour < 6 || x.back.hour > 22)) return false;
+  if (!fitsFlightOptions(offer, x, state.flightOptions)) return false;
   if (f.near && !(offer.duration_to > 0 && offer.duration_to <= 180 && offer.duration_back > 0 && offer.duration_back <= 180)) return false;
   if (!FITS[effectiveLength()](x.days)) return false;
-  if (f.noLeave) {
-    const departureOK = (x.out.weekday === 6 && x.out.hour >= 18) || x.out.weekday === 7;
-    const returnOK = x.homeZone && (x.homeZone.weekday === 1 || (x.homeZone.weekday === 2 && x.homeZone.hour < 9));
-    if (!departureOK || !returnOK) return false;
-  }
+  const friday = state.view === 'results' ? state.performed?.friday : null;
+  if ((friday || f.noLeave) && !fitsWeekend(x, friday)) return false;
   return true;
 }
 function holidayLeave(offer) {
@@ -189,6 +186,7 @@ function sortKey(offer, sort) {
     case 'leave': return holidayLeave(offer);
     case 'priceDescending': return -offer.price_minor;
     case 'departure': return x.dep.getTime();
+    case 'home': return x.home?.getTime() ?? Infinity;
     case 'duration': return x.flight;
     case 'stay': return x.stay == null ? Infinity : -x.stay;
     case 'value': return x.stay == null ? Infinity : offer.price_minor / x.stay;
@@ -197,15 +195,24 @@ function sortKey(offer, sort) {
   }
 }
 // Предложения вокруг открытой поездки: выдача поиска или подборки главной.
-const contextOffers = () => state.view === 'results' ? state.result?.offers ?? [] : [...(state.home?.offers.values() ?? [])];
+function contextOffers(rowKey) {
+  if (state.view === 'results') return state.result?.offers ?? [];
+  const row = homeRow(rowKey ?? (state.view === 'collection' ? state.collection : null));
+  if (row?.key.startsWith('weekend')) return rowOffers(row);
+  return [...(state.home?.offers.values() ?? [])];
+}
 function resetResultFilters() {
   for (const name of Object.keys(state.filters)) state.filters[name] = false;
+  state.flightOptions = readFlightOptions();
   state.length = null;
 }
 function compareOffers(a, b, sort) {
   const av = sortKey(a, sort), bv = sortKey(b, sort);
   if (av !== bv) return av < bv ? -1 : 1;
   if (a.price_minor !== b.price_minor) return a.price_minor - b.price_minor;
+  if (state.view === 'results' && sort === 'price' && facts(a).stay !== facts(b).stay) {
+    return (facts(b).stay ?? 0) - (facts(a).stay ?? 0);
+  }
   if (a.city_code !== b.city_code) return a.city_code < b.city_code ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
@@ -237,7 +244,7 @@ const stayLabel = (offer) => { const days = facts(offer).days; return days > 0 ?
 // Подаётся как факт с оговоркой: жильё на лишние ночи в цену не входит.
 function longer(offer) {
   const trip = state.result?.longer?.[offer.id];
-  if (!trip) return null;
+  if (!trip || state.view !== 'results' || state.performed?.friday || state.filters.noLeave) return null;
   const x = facts(offer), y = facts(trip), zone = offer.destination_timezone;
   const days = Math.round((Date.parse(zoned(y.ret, zone).key) - Date.parse(zoned(x.ret, zone).key)) / 86400000);
   return { trip, days, saving: offer.price_minor - trip.price_minor, sameFlight: y.dep.getTime() === x.dep.getTime() };
@@ -257,10 +264,11 @@ function lodging(offer, block) {
 }
 // «Дешевле в соседние дни»: тот же город и длина поездки, вылет на 1–3 дня раньше или позже,
 // дешевле минимум на 5 % и 300 ₽, пересадок не больше. Из уже найденных вариантов.
-function shifted(offer) {
+function shifted(offer, rowKey) {
   const x = facts(offer), fewer = (a, b) => b == null || (a != null && a <= b);
   let best = null;
-  for (const other of contextOffers()) {
+  for (const other of contextOffers(rowKey)) {
+    if (!accepts(other)) continue;
     const y = facts(other), shift = Math.round((Date.parse(y.out.key) - Date.parse(x.out.key)) / 86400000);
     if (other.city_code !== offer.city_code || y.days !== x.days || !shift || Math.abs(shift) > 3 || y.dep <= Date.now()) continue;
     if (offer.price_minor - other.price_minor < Math.max(30000, offer.price_minor * 0.05)) continue;
@@ -270,9 +278,9 @@ function shifted(offer) {
   return best;
 }
 // «За эти же деньги»: до трёх других городов, чей лучший видимый вариант в пределах 15 % от этой цены.
-function similar(offer) {
+function similar(offer, rowKey) {
   const seen = new Set([offer.city_code]);
-  return contextOffers().filter(accepts)
+  return contextOffers(rowKey).filter(accepts)
     .filter((other) => Math.abs(other.price_minor - offer.price_minor) <= offer.price_minor * 0.15)
     .sort((a, b) => a.price_minor - b.price_minor)
     .filter((other) => !seen.has(other.city_code) && seen.add(other.city_code)).slice(0, 3);
@@ -284,27 +292,70 @@ const handoff = (offer) => ticketLink(offer, currentPassengers(), { city: offer.
 const hourCost = (x) => fmtMoney(Math.round(x.cost / 100) * 100);
 
 const favButton = (offer) => `<button type="button" class="fav" data-fav="${esc(offer.id)}" aria-pressed="${state.favs.has(offer.id)}" aria-label="В избранное: ${esc(offer.city)}">${icon('heart')}</button>`;
-// Карточка отвечает на три вопроса: куда, сколько, когда. Время рейсов и подробности — в карточке поездки.
+// Фотография с рейтингом и билет используют одну разметку в подборках и поиске.
 function offerRating(offer, onPhoto = false) {
   const x = facts(offer), date = zoned(x.arr ?? x.dep, offer.destination_timezone);
   const query = state.view === 'results' && state.performed ? state.performed : state.query;
   const all = query.originCity === offer.origin_city_code ? query.originCity : null;
   return cityRating(offer.city_code, date, offer.origin_airport, offer.city, all, { onPhoto });
 }
-function offerCard(offer, holiday = false) {
+const arrivals = { MOW: 'в Москву', LED: 'в Петербург', KZN: 'в Казань', UFA: 'в Уфу', AER: 'в Сочи' };
+function tripTiming(offer, compact = false) {
+  const x = facts(offer);
+  const where = arrivals[offer.origin_city_code] ?? 'домой';
+  return `<div class="trip-timing">
+    <span>На месте <strong>${esc(stayTime(x))}</strong></span>
+    <span>${compact ? 'Дома' : 'Прилёт ' + where} <strong>${esc(arrivalLabel(offer))}</strong></span>
+  </div>`;
+}
+
+function otherDates(offer) {
+  if (state.view !== 'results') return '';
+  const q = state.performed;
+  if (q.destination && !q.friday && !q.exact && !state.filters.noLeave) return '';
+  const month = facts(offer).out.key.slice(0, 7);
+  const name = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'][Number(month.slice(5)) - 1];
+  const params = new URLSearchParams(searchAddress({
+    ...q, destination: offer.destination_airport, destinationCity: offer.city_code,
+    exact: false, friday: null, month,
+  }));
+  params.delete('filter', 'noLeave');
+  return `<a class="btn-inline other-dates" href="/?${esc(params.toString())}">Другие даты в ${name} ${icon('arrow-right')}</a>`;
+}
+
+function offerCard(offer, holiday, photos) {
   const x = facts(offer), leave = holiday ? holidayLabel(offer) : '';
+  const searchResult = state.view === 'results';
+  const timing = searchResult || state.view === 'collection' && state.collection?.startsWith('weekend');
+  const departure = fmtTime(x.dep, offer.origin_timezone);
+  const dates = shortRange(x.out.key, x.back.key);
+  const label = `${offer.city}, ${dates}, вылет в ${departure}, ${fmtMoney(offer.price_minor)}. Открыть билет`;
+  const price = `<span class="offer-price">от ${esc(fmtMoney(offer.price_minor))}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
+  if (searchResult && state.performed.destination) {
+    // У одного направления различаются даты и рейсы. Используем талон из карточки поездки.
+    return `<article class="offer pass">
+      <div class="pass-main">
+        <h3>${esc(dates)}, ${esc(stayLabel(offer))}</h3>
+        <p class="offer-meta flight-route">Туда ${departure}, ${esc(offer.origin_airport)} → ${esc(offer.destination_airport)}</p>
+        <p class="offer-meta">Обратно ${esc(fmtTime(x.ret, offer.destination_timezone))}, ${esc(offer.destination_airport)} → ${esc(offer.origin_airport)}</p>
+        ${tripTiming(offer)}
+      </div>
+      <div class="pass-stub">${price}${flightMeta(offer)}</div>
+      <button type="button" class="tile-open offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}"></button>
+    </article>`;
+  }
   return `<article class="offer">
-    ${portrait(offer.city_code, offer.city, { action: offerRating(offer, true) })}
+    ${photos(offer, { action: offerRating(offer, true) })}
     <div class="offer-body">
       <div class="offer-head">
-        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}">${esc(offer.city)}</button></h3>
-        <span class="offer-price">от ${esc(fmtMoney(offer.price_minor))}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>
+        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}">${esc(offer.city)}</button></h3>
+        ${price}
       </div>
       <div>
         <p class="offer-dates">${esc(fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone))}, ${esc(stayLabel(offer))}</p>
         ${leave ? `<p class="offer-meta">${esc(leave)}</p>` : ''}
       </div>
-      ${flightMeta(offer)}
+      ${timing ? `<div>${flightMeta(offer)}${tripTiming(offer, true)}</div>` : flightMeta(offer)}
     </div>
   </article>`;
 }
@@ -369,6 +420,7 @@ function refreshFavorites(changedId) {
   else if ($('favCount')) $('favCount').textContent = state.favs.size;
 }
 function compareTable(offers, distinguishFlights = false) {
+  const photos = portraitGroup();
   const prices = offers.map(offer => offer.price_minor);
   const lowest = Math.min(...prices), highest = Math.max(...prices);
   const priceCell = offer => {
@@ -379,7 +431,10 @@ function compareTable(offers, distinguishFlights = false) {
   };
   const heading = (offer) => {
     const long = longPortraitName(offer.city);
-    const city = portrait(offer.city_code, offer.city, { named: !long }) + (long ? '<span class="compare-city-name">' + esc(offer.city) + '</span>' : '');
+    const name = '<span class="compare-city-name">' + esc(offer.city) + '</span>';
+    const picture = offers.every(o => o.city_code === offer.city_code) ? '' :
+      photos(offer, { named: !long, hideRepeat: true });
+    const city = picture + (long || !picture ? name : '');
     if (!distinguishFlights) return city;
     const dep = facts(offer).dep, zone = offer.origin_timezone;
     const flight = [`${fmtDay(dep, zone)}, ${fmtTime(dep, zone)}`, `${offer.origin_airport} → ${offer.destination_airport}`, offer.flight_number].filter(Boolean);
@@ -441,7 +496,7 @@ function pager(pages) {
   if (pages <= 1) return '';
   const shown = [...new Set([1, state.page - 1, state.page, state.page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
   const button = (n, label = n, extra = '') => `<button type="button" data-page="${n}" ${n === state.page && label === n ? 'aria-current="page"' : ''} ${extra}>${label}</button>`;
-  return `<nav class="pager" aria-label="Страницы выдачи">${button(state.page - 1, '‹', `aria-label="Предыдущая страница" ${state.page === 1 ? 'disabled' : ''}`)}${shown.map((n, i) => (i && n - shown[i - 1] > 1 ? '<span class="gap">…</span>' : '') + button(n)).join('')}${button(state.page + 1, '›', `aria-label="Следующая страница" ${state.page === pages ? 'disabled' : ''}`)}</nav>`;
+  return `<nav class="pager" aria-label="Страницы выдачи">${button(state.page - 1, icon('chevron-down'), `aria-label="Предыдущая страница" ${state.page === 1 ? 'disabled' : ''}`)}${shown.map((n, i) => (i && n - shown[i - 1] > 1 ? '<span class="gap">…</span>' : '') + button(n)).join('')}${button(state.page + 1, icon('chevron-down'), `aria-label="Следующая страница" ${state.page === pages ? 'disabled' : ''}`)}</nav>`;
 }
 function statusPanel(symbol, title, message, extra = '') {
   return `<div class="status">${icon(symbol)}<h3>${esc(title)}</h3><p>${esc(message)}</p>${extra}</div>`;
@@ -485,11 +540,28 @@ async function updateBudgetHint() {
   const dates = fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone);
   const note = budgetPool.incomplete && !state.result.incomplete ? 'Проверена часть предложений.' : '';
   const priceBasis = groupSize(q.passengers) > 1 ? 'туда и обратно за одного взрослого' : 'туда и обратно';
-  slot.innerHTML = `<h3>Ближайший билет по цене</h3>
+  slot.innerHTML = `<h3>В пределах бюджета билетов нет</h3>
     <p><strong>${esc(offer.origin_city)} → ${esc(offer.city)}</strong><br>${esc(dates)}, ${esc(stayLabel(offer))}</p>
     <p><b class="offer-price">${esc(fmtMoney(offer.price_minor))}</b> ${priceBasis}<br>На ${esc(fmtMoney(offer.price_minor - q.budget * 100))} выше бюджета</p>
     ${note ? `<span class="caption">${esc(note)}</span>` : ''}
-    <button type="button" class="btn-primary" data-action="budgetTicket" data-ticket="${esc(offer.id)}">Открыть билет</button>`;
+    <button type="button" class="btn-inline" data-action="budgetTicket" data-ticket="${esc(offer.id)}">Открыть билет</button>`;
+}
+
+function flightOptionFields(list) {
+  const { outboundTime, minStay, airline } = state.flightOptions;
+  const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
+  const airlines = carrierChoices(list, airline, airlineLabel);
+  const timed = Object.entries(DEPARTURES).map(([id, label]) => option(id, label, outboundTime)).join('');
+  const field = (id, label, choices) => `<label class="filter-field"><span>${label}</span>
+    <select id="${id}" class="menu">${choices}</select></label>`;
+  const hours = STAYS.map(n => option(n, 'От ' + n + ' ч', minStay)).join('');
+  const timeLabel = !outboundTime ? 'Время вылета' : outboundTime === 'comfy' ? 'Оба вылета' : 'Вылет туда';
+  return field('minStay', 'На месте', '<option value="0">Без лимита</option>' + hours)
+    + field('outboundTime', timeLabel, `<option value="">Любое</option>
+      <optgroup label="Вылет туда">${timed}</optgroup>
+      <optgroup label="Туда и обратно">${option('comfy', 'С 06 до 23', outboundTime)}</optgroup>`)
+    + (airlines.length > 1 || airline ? field('airline', 'Авиакомпания',
+      '<option value="">Любая</option>' + airlines.map(([code, label]) => option(code, label, airline)).join('')) : '');
 }
 
 function renderResults() {
@@ -499,11 +571,13 @@ function renderResults() {
   // «Все» в подборке — та же выдача с фильтрами и сортировками, но из поездок подборки.
   const collection = state.view === 'collection' ? homeRow(state.collection) : null;
   const section = $('results'), q = collection ? { region: 'any' } : state.performed, status = collection ? 'done' : state.status;
+  resultMenus.replaceChildren();
+  resultMenus.hidden = Boolean(collection) || !mobileResults.matches || status !== 'done';
   section.hidden = status === 'idle';
   $('searchButton').disabled = state.status === 'loading';
   // Первый экран не загрузился сам — выдачи нет, остаётся форма.
   if (!q || status === 'idle') return;
-  let body = '', title = 'Варианты', tools = '';
+  let body = '', title = 'Варианты', tools = '', mobileLength = '';
   const announce = (text) => { $('resultsStatus').textContent = text; };
   if (status === 'loading') {
     // Заготовки карточек: страница держит форму, пока грузятся цены.
@@ -518,56 +592,84 @@ function renderResults() {
   } else {
     const holiday = collection?.key === 'holidays';
     const sort = holiday ? state.holidaySort : state.sort;
-    const sorts = holiday ? { leave: 'Меньше дней отпуска', ...SORTS } : SORTS;
+    const sorts = { ...(holiday ? { leave: 'Меньше дней отпуска' } : {}), ...SORTS };
+    if (q.originCity === 'MOW' || state.byIata.get(q.origin)?.city_code === 'MOW') sorts.home = 'Раньше в Москве';
     const list = collection ? rowOffers(collection) : state.result.offers;
     const offers = list.filter(accepts).sort((a, b) => compareOffers(a, b, sort));
-    const seen = new Set();
-    const cities = offers.filter(offer => !seen.has(offer.city_code) && seen.add(offer.city_code));
-    const filters = Object.entries(CHIPS).filter(([name]) => name !== 'russia' || q.region === 'any');
+    const specific = Boolean(q.destination);
+    const rows = visibleOffers(offers, specific || Boolean(collection));
+    const filters = Object.entries(CHIPS).filter(([name]) =>
+      (name !== 'russia' || q.region === 'any' && !specific) && (name !== 'cheap' || collection));
     const selected = name => name === 'direct' && !collection ? q.direct : state.filters[name];
-    const active = filters.some(([name]) => selected(name)) || state.length !== null;
-    const hiding = filters.some(([name]) => state.filters[name]) || state.length !== null;
-    state.shown = new Map(cities.map(offer => [offer.id, offer]));
-    const cityCount = `${cities.length} ${plural(cities.length, 'город', 'города', 'городов')}`;
-    const count = cities.length ? cityCount : countLabel(0);
+    const extra = Object.values(state.flightOptions).filter(Boolean).length + Number(state.length !== null);
+    const applied = filters.filter(([name]) => selected(name)).length + extra;
+    const hiding = filters.some(([name]) => state.filters[name]) || extra > 0;
+    state.shown = new Map(rows.map(offer => [offer.id, offer]));
+    const count = specific || !rows.length || (collection && new Set(rows.map(o => o.city_code)).size < rows.length) ? countLabel(rows.length)
+      : `${rows.length} ${plural(rows.length, 'город', 'города', 'городов')}`;
     title = collection ? `${collection.title} (${count})` : count;
     announce(offers.length ? `Найдено: ${count}` : 'Подходящих вариантов нет');
-    const chips = `<button type="button" class="chip" data-chip="all" aria-pressed="${!active}">Все</button>` + filters
-      .filter(([name]) => collection || !QUICK_FILTERS.includes(name))
-      .map(([name, title]) => `<button type="button" class="chip" data-chip="${name}" aria-pressed="${Boolean(selected(name))}">${title}</button>`).join('');
+    const chips = filters.filter(([name]) => collection || (!mobileResults.matches && name === 'russia'))
+      .map(([name, title]) => `<button type="button" class="chip" data-chip="${name}" aria-pressed="${Boolean(selected(name))}"><span>${title}</span></button>`).join('');
     const menu = (id, label, options, value) => `<select class="menu menu--plain" id="${id}" aria-label="${label}">${Object.entries(options).map(([name, title]) => `<option value="${name}" ${value === name ? 'selected' : ''}>${title}</option>`).join('')}</select>`;
-    tools = `<div class="sort-menus">${menu('sort', 'Сортировка', sorts, sort)}${menu('length', 'Длительность поездки', LENGTHS, effectiveLength())}</div>`;
+    const sortMenu = menu('sort', 'Сортировка', sorts, sort);
+    const lengthMenu = menu('length', 'Длительность поездки', LENGTHS, effectiveLength());
+    tools = `<div class="sort-menus">${sortMenu}${lengthMenu}</div>`;
+    if (mobileResults.matches) {
+      if (!collection) resultMenus.innerHTML = sortMenu;
+      mobileLength = `<label class="filter-field"><span>Длительность</span>${lengthMenu}</label>`;
+      tools = collection ? `<div class="sort-menus">${sortMenu}</div>` : '';
+    }
+    tools += `<button type="button" class="chip more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="resultFilters">${icon('sliders')}Фильтры${applied ? '<span class="filter-count">' + applied + '</span>' : ''}</button>`;
     body = `
-      <div class="chips" role="group" aria-label="Быстрые фильтры">${chips}</div>
+      <div class="result-filters" id="resultFilters" role="group" aria-label="Фильтры билетов">
+        ${chips ? `<div class="filter-switches">${chips}</div>` : ''}
+        <div class="filter-fields">${mobileLength}${flightOptionFields(list)}</div>
+        ${q.friday || state.filters.noLeave ? '<p class="caption weekend-rule">Вылет в пятницу с 18:00 или в субботу. Дома в воскресенье или в понедельник до 09:00.</p>' : ''}
+        <div class="filter-actions">
+          <button type="button" data-chip="all" aria-label="Сбросить фильтры">Сбросить</button>
+          <button type="button" class="filter-done" data-action="showMatches">${rows.length ? 'Показать ' + esc(count) : 'Закрыть фильтры'}</button>
+        </div>
+      </div>
       ${sort === 'flightRating' ? '<p class="caption">Оценка перелёта — цена и дорога, 0–100. Варианты без оценки идут в конце.</p>' : ''}
       ${sort === 'stay' || sort === 'value' ? '<p class="caption">Время на месте — от расчётного прилёта до обратного вылета, включая ночи.</p>' : ''}
       ${!collection && state.result.incomplete ? (state.result.warnings?.length ? state.result.warnings : ['Удалось проверить только часть вариантов.']).map(text => `<p class="caption">${esc(text)}</p>`).join('') : ''}`;
     if (!offers.length) {
-      const hint = !collection && q.budget !== null && !(state.filters.cheap && q.budget >= 20000)
-        ? '<div id="budgetHint" class="budget-hint" aria-live="polite"></div>' : '';
+      const hint = !collection && q.budget !== null
+        ? '<div id="budgetHint" class="budget-hint" aria-live="polite"></div>' + action('unlimit', 'Снять лимит на эти даты') : '';
       if (collection || (hiding && state.result.offers.length)) {
         body += statusPanel('send', 'Пока без вариантов', 'Фильтры скрыли все найденные варианты.', hint)
-          + `<div class="status-actions">${action('resetFilters', 'Сбросить фильтры')}</div>`;
+          + `<div class="status-actions">${action('resetFilters', 'Сбросить фильтры', !hint)}</div>`;
       } else {
         const message = state.result.offers.length ? 'Попробуйте изменить длительность поездки.'
           : q.budget !== null ? 'Среди проверенных билетов нет подходящих в пределах бюджета.' : 'Среди проверенных городов предложений не найдено';
         body += statusPanel('send', 'Пока без вариантов', message, hint)
           + `<div class="status-actions">
             ${(state.result?.offers ?? []).some((offer) => facts(offer).dep > Date.now() && !FITS.any(facts(offer).days)) ? action('allLengths', 'Показать поездки любой длины') : ''}
-            ${!q.exact && q.weekend ? action('allTrips', 'Показать не только короткие выходные') : ''}
-            ${q.direct ? action('allowTransfers', 'Разрешить пересадки') : ''}
-            ${action('edit', 'Изменить даты и направление', false)}
+            ${!hint && q.direct ? action('allowTransfers', 'Разрешить пересадки') : ''}
+            ${!hint ? action('edit', 'Изменить даты и направление', false) : ''}
           </div>`;
       }
     } else {
-      const pages = Math.ceil(cities.length / PAGE);
+      const pages = Math.ceil(rows.length / PAGE);
       state.page = Math.min(Math.max(1, state.page), pages);
-      body += `<div class="grid">${cities.slice((state.page - 1) * PAGE, state.page * PAGE).map(offer => offerCard(offer, holiday)).join('')}</div>${pager(pages)}`;
+      const page = rows.slice((state.page - 1) * PAGE, state.page * PAGE);
+      const photos = portraitGroup();
+      body += `<div class="${specific && !collection ? 'route-list' : 'grid'}">${page.map(offer => offerCard(offer, holiday, photos)).join('')}</div>${pager(pages)}`;
+      if (!collection) body += '<p class="source">Цены из кеша Aviasales за одного взрослого туда и обратно. Время местное. Прилёт рассчитан по длительности рейса.</p>';
     }
     if (collection?.hint) body += `<p class="caption">${esc(collection.hint)}.</p>`;
   }
   const back = homeVariant === 'B' ? `<button type="button" class="chip" data-action="showcase">${icon('arrow-left')}Подборки</button>` : '';
-  section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button></div>${body}`;
+  const links = `${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button>`;
+  const focused = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
+  section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${links}</div>${body}`;
+  // На телефоне условия открываются под кнопкой. Переносим те же элементы вместе с обработчиками.
+  if (!collection && mobileResults.matches) {
+    if ($('resultFilters')) $('resultFilters').prepend(searchShortcuts);
+    else searchShortcuts.remove();
+  } else if (!flightTools.contains(searchShortcuts)) periods.before(searchShortcuts);
+  if (focused && focused !== document.activeElement) focused.focus({ preventScroll: true });
   if ($('budgetHint')) updateBudgetHint();
 }
 
@@ -585,7 +687,7 @@ function routeCard(offer, outbound) {
     ${outbound
       ? endpoint(x.dep, false, offer.origin_timezone, from, offer.origin_name, offer.origin_airport) + endpoint(x.arr, true, offer.destination_timezone, to, offer.destination_name, offer.destination_airport)
       : endpoint(x.ret, false, offer.destination_timezone, from, offer.destination_name, offer.destination_airport) + endpoint(x.home, true, offer.origin_timezone, to, offer.origin_name, offer.origin_airport)}
-    <p class="route-note">${icon(transfers === 0 ? 'check' : 'swap')}<span>${transfers == null ? 'Пересадки неизвестны' : transfers === 0 ? 'Без пересадок' : `Пересадок: ${esc(transfers)}. Где и сколько ждать, смотрите на Aviasales`}${outbound ? `, ${carrier(offer)}${offer.flight_number ? `, рейс ${esc(offer.flight_number)}` : ''}` : ''}</span></p>
+    <p class="route-note">${transfers > 0 ? icon('swap') : ''}<span>${transfers == null ? 'Пересадки неизвестны' : transfers === 0 ? 'Без пересадок' : `Пересадок: ${esc(transfers)}. Где и сколько ждать, смотрите на Aviasales`}${outbound ? `, ${carrier(offer)}${offer.flight_number ? `, рейс ${esc(offer.flight_number)}` : ''}` : ''}</span></p>
   </section>`;
 }
 // Редакционные заметки о городах из приложения (backend/app/city_guides.json); только где они есть.
@@ -617,16 +719,16 @@ function hotelBlock(offer, hotel) {
 function openDetail(offer, tripRow = null) {
   state.backFrom = null;
   const x = facts(offer), past = x.dep <= Date.now(), link = past ? null : handoff(offer), hint = past ? null : longer(offer), hotel = lodging(offer, 'hotel');
-  const alike = past ? [] : similar(offer), nearby = past ? null : shifted(offer);
+  const alike = past ? [] : similar(offer, tripRow), nearby = past ? null : shifted(offer, tripRow);
   const holiday = state.home?.notes?.[offer.id];
   const holidayDetails = holiday && Number.isFinite(holidayLeave(offer)) && Number.isInteger(holiday.trip)
     ? leaveLine(holiday.leave, holiday.trip) : holidayLabel(offer);
   if (!past) rememberTrip(offer);
   state.detail = offer; state.alike = new Map(alike.map((other) => [other.id, other]));
-  $('detailTitle').textContent = offer.city;
+  $('detailTitle').textContent = 'Билет';
   $('detailBody').innerHTML = `<div class="detail">
     <header class="detail-hero">${portrait(offer.city_code, offer.city, { action: favButton(offer), eager: true })}
-      <div class="detail-head"><h2>${esc(offer.city)}</h2><p class="caption">${esc(offer.country ?? '')}</p>${offerRating(offer)}</div></header>
+      <div class="detail-head"><h2 id="detailCity">${esc(offer.city)}</h2><p class="caption">${esc(offer.country ?? '')}</p>${offerRating(offer)}</div></header>
     ${past ? '<p class="caption">Даты прошли. Выполните новый поиск.</p>' : ''}
     <article class="pass">
       <div class="pass-main">
@@ -635,8 +737,9 @@ function openDetail(offer, tripRow = null) {
         <div class="legs">
           <span><small>Туда</small><b>${esc(fmtDay(x.dep, offer.origin_timezone, true))}</b><b>${esc(fmtTime(x.dep, offer.origin_timezone))}</b></span>
           <span><small>Обратно</small><b>${esc(fmtDay(x.ret, offer.destination_timezone, true))}</b><b>${esc(fmtTime(x.ret, offer.destination_timezone))}</b></span>
-          <span><small>На месте</small><b>${esc(stayLabel(offer))}</b></span>
+          <span><small>Длительность</small><b>${esc(stayLabel(offer))}</b></span>
         </div>
+        ${tripTiming(offer)}
         ${holidayDetails && (holiday || (state.view === 'collection' && state.collection === 'holidays')) ? `<p class="caption trip-leave">${esc(holidayDetails)}</p>` : ''}
       </div>
       <div class="pass-stub">
@@ -645,9 +748,11 @@ function openDetail(offer, tripRow = null) {
         <details class="fare-explanation">
           <summary>О цене и времени</summary>
           <p class="caption">Цена получена из кеша Aviasales и может измениться к покупке. Время прилёта рассчитывается по длительности перелёта и показывается в местном времени аэропорта.</p>
+          ${x.stay ? `<p class="caption">Время на месте включает ночи от прилёта до обратного вылета. Билеты стоят около ${esc(hourCost(x))} за час поездки.</p>` : ''}
         </details>
       </div>
     </article>
+    ${!past ? otherDates(offer) : ''}
     ${hotel ? hotelBlock(offer, hotel) : ''}
     ${hint ? `<section class="idea">
       <h3>Дольше — дешевле</h3>
@@ -663,11 +768,6 @@ function openDetail(offer, tripRow = null) {
     ${guideBlock(offer.city_code)}
     ${routeCard(offer, true)}
     ${routeCard(offer, false)}
-    ${x.stay ? `<section class="card stay">
-      <h3>${icon('sun')}Время на месте</h3>
-      <p><b>≈ ${Math.floor(x.stay)} ч</b>, ≈ ${esc(hourCost(x))} за час поездки</p>
-      <p class="caption">От расчётного прилёта до обратного вылета, включая ночи.</p>
-    </section>` : ''}
     ${alike.length ? `<section class="card alike">
       <h3>За эти же деньги</h3>
       ${alike.map((other) => `<button type="button" class="alike-row" data-similar="${esc(other.id)}">
@@ -685,7 +785,7 @@ function openDetail(offer, tripRow = null) {
   if (!$('detail').open) $('detail').showModal();
   // У поездки свой адрес: «Назад» закрывает карточку, а ссылкой можно поделиться.
   // Поездка из подборки знает свой поиск (q с сервера): по этой ссылке её найдёт и откроет любой браузер.
-  const params = new URLSearchParams(offer.q ?? toParams(state.performed ?? state.query));
+  const params = new URLSearchParams(offer.q ?? searchAddress(state.performed ?? state.query));
   setPassengerParams(params, currentPassengers());
   params.set('city', offer.city_code);
   params.set('trip', offer.id);
@@ -724,11 +824,11 @@ const tripLabel = offer => `${offer.city}: ${fmtMoney(offer.price_minor)}, ${fmt
 const openButton = (offer, row) => `<button type="button" class="tile-open" data-open="${esc(offer.id)}" data-row="${esc(row)}" aria-label="${esc(tripLabel(offer))}"></button>`;
 
 // Ближайшие вылеты показываем как посадочные талоны.
-function passTile(offer, row) {
+function passTile(offer, row, photos) {
   const x = facts(offer);
   return `<article class="tile tile--pass"><div class="pass">
     <div class="pass-main">
-      ${portrait(offer.city_code, offer.city, { action: offerRating(offer, true) })}
+      ${photos(offer, { action: offerRating(offer, true) })}
       <div class="codes"><span>${esc(offer.origin_city_code ?? offer.origin_airport)}</span><span class="flight">${icon('plane')}</span><span>${esc(offer.city_code)}</span></div>
       <div class="cities"><span>${esc(offer.origin_city)}</span><span>${esc(offer.city)}</span></div>
     </div>
@@ -739,10 +839,10 @@ function passTile(offer, row) {
     </div></div>${openButton(offer, row)}</article>`;
 }
 // Остальные подборки — марки: фото, город, цена, даты.
-function stampTile(offer, row, note = '') {
+function stampTile(offer, row, note, photos) {
   const x = facts(offer);
   return `<article class="tile">
-    ${portrait(offer.city_code, offer.city)}
+    ${photos(offer, { showName: true })}
     <div class="tile-body">
       <h3 class="tile-city sr-only">${esc(offer.city)}</h3>
       <b class="tile-price">от ${esc(fmtMoney(offer.price_minor))}</b>
@@ -769,25 +869,26 @@ function recentPriceNote(item, latest) {
       : change.kind === 'down' ? `<span class="down">подешевело на ${esc(fmtMoney(change.amount))}</span>`
       : change.kind === 'up' ? `подорожало на ${esc(fmtMoney(change.amount))}` : 'цена та же';
 }
-function recentRow() {
+function recentRow(photos = portraitGroup()) {
   const trips = state.recent.filter((item) => facts(item.offer).dep > Date.now());
-  if (!trips.length) return '';
   state.recentOffers = new Map();
+  if (!trips.length) return '';
   const tiles = trips.map((item) => {
     const now = state.recentPrices[item.offer.id];
     const offer = now ? { ...item.offer, price_minor: now.price_minor, received_at: now.received_at } : item.offer;
     state.recentOffers.set(offer.id, offer);
-    return stampTile(offer, 'recent', recentPriceNote(item, now));
+    return stampTile(offer, 'recent', recentPriceNote(item, now), photos);
   }).join('');
   return rowSection('recent', 'Продолжить планирование', '', tiles, '', false, 'recent');
 }
-function showcaseRow(row, weekends) {
+function showcaseRow(row, weekends, shown, photos) {
   const offers = rowOffers(row);
   if (row.key === 'holidays') offers.sort((a, b) => compareOffers(a, b, 'leave'));
-  const tiles = offers.slice(0, 6).map((offer) => {
-    if (row.kind === 'pass') return passTile(offer, row.key);
+  const tiles = previewOffers(offers, shown).map((offer) => {
+    shown.add(offer.city_code);
+    if (row.kind === 'pass') return passTile(offer, row.key, photos);
     const note = row.key === 'holidays' ? holidayLabel(offer) : '';
-    return stampTile(offer, row.key, esc(note));
+    return stampTile(offer, row.key, esc(note), photos);
   }).join('');
   const periods = weekends.map(period => {
     const date = period.hint || period.title;
@@ -838,8 +939,20 @@ function renderShowcase() {
   const ordered = [...first, ...available.filter(row => !first.includes(row) && !weekends.includes(row))];
   const visible = state.allRows ? ordered : ordered.slice(0, 4);
   const hidden = ordered.length - visible.length;
-  const rows = visible.map(row => showcaseRow(row, row === weekend ? weekends : [])).join('');
-  section.innerHTML = recentRow() + (rows ? rows + (hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '') : statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.'))
+  const photos = portraitGroup();
+  const recent = recentRow(photos);
+  const shown = new Set([...state.recentOffers.values()].map(offer => offer.city_code));
+  // В небольших подборках заменить фото нечем. Учитываем их при выборе соседних рядов.
+  for (const row of ordered.slice(0, 4)) {
+    const offers = rowOffers(row);
+    if (offers.length <= PREVIEW_SIZE) for (const offer of offers) shown.add(offer.city_code);
+  }
+  const rows = visible.map(row => {
+    // При возврате к тем же датам нижние ряды не должны менять набор рейсов.
+    if (row === weekend) state.weekendReservedCities = new Set(shown);
+    return showcaseRow(row, row === weekend ? weekends : [], shown, photos);
+  }).join('');
+  section.innerHTML = recent + (rows ? rows + (hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '') : statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.'))
     + directionList();
   $('resultsStatus').textContent = 'Подборки загружены';
 }
@@ -887,7 +1000,7 @@ async function loadHome() {
       }).catch(() => {});
   }
 }
-// Активная вкладка шапки: «Избранное» — когда показано избранное, иначе «Билеты».
+// Активная вкладка шапки: «Избранное» — когда показано избранное, иначе «Поиск».
 function markNav(view) {
   for (const link of document.querySelectorAll('.top .nav a')) {
     const href = link.getAttribute('href'), active = view === 'fav' ? href === '/#fav' : href === '/';
@@ -899,6 +1012,14 @@ function setView(view) {
   const fromFavorites = state.view === 'fav';
   if ($('favoritePicker').open) $('favoritePicker').close();
   state.view = view;
+  document.body.classList.toggle('flight-results', view === 'results');
+  if (view === 'results' && state.performed) renderPeriods(state.performed);
+  else {
+    document.body.classList.remove('filters-open');
+    periods.hidden = true;
+    resultMenus.hidden = true;
+    resultMenus.replaceChildren();
+  }
   document.body.classList.toggle('has-hero', view !== 'fav');
   document.body.classList.toggle('favorites-page', view === 'fav');
   document.querySelector('.skip').textContent = view === 'fav' ? 'К избранному' : 'К поиску';
@@ -908,6 +1029,7 @@ function setView(view) {
   }
   markNav(view);
   $('showcase').hidden = view !== 'showcase';
+  if (view !== 'results' && !flightTools.contains(searchShortcuts)) periods.before(searchShortcuts);
   searchShortcuts.hidden = view !== 'showcase' && view !== 'results';
   if (view === 'showcase') $('results').hidden = true;
 }
@@ -919,6 +1041,7 @@ function setHomeOrigin(origin) {
 }
 function showShowcase() {
   setView('showcase');
+  renderQuickFilters();
   collapseForm(true);
   const origin = state.home?.origin;
   if (state.homeStatus === 'done' && origin && origin.iata === state.query.origin && (origin.all ? origin.code : null) === state.query.originCity) renderShowcase();
@@ -956,9 +1079,40 @@ function renderQuickFilters() {
   const query = state.view === 'results' && state.performed ? state.performed : state.query;
   for (const button of searchShortcuts.children) {
     const name = button.dataset.quick;
+    button.hidden = (name === 'noLeave' && state.view === 'results' && Boolean(query.friday))
+      || (name === 'russia' && (!mobileResults.matches || state.view !== 'results' || query.region !== 'any' || Boolean(query.destination)));
     button.setAttribute('aria-pressed', String(name === 'direct' ? query.direct : state.filters[name]));
   }
 }
+function renderPeriods(q) {
+  const today = zoned(new Date(), originZone()).key;
+  const dates = weekendDates(today, q.month, q.friday);
+  const month = q.exact ? q.departure.slice(0, 7) : q.friday?.slice(0, 7) ?? q.month;
+  const label = formatter('UTC', { month: 'long' }).format(new Date(month + '-01'));
+  const options = q.exact ? [[q.departure, shortRange(q.departure, q.returning)]]
+    : dates.map(day => [day, shortRange(day, addDays(day, 2))]);
+  const key = q.exact ? q.departure : q.friday || month;
+  options.push([month, 'Весь ' + label]);
+  periods.hidden = false;
+  periods.innerHTML = options.map(([value, name]) =>
+    `<button type="button" class="chip" data-period="${esc(value)}" aria-pressed="${value === key}">${esc(name)}</button>`).join('');
+}
+function changePeriod(value) {
+  const friday = value.length === 10 ? value : null;
+  if (state.view === 'results' && state.performed) {
+    Object.assign(state.query, state.performed);
+    state.labels = { ...state.performedLabels };
+  }
+  Object.assign(state.query, { month: value.slice(0, 7), exact: false, friday });
+  state.filters.noLeave = false;
+  renderForm();
+  search({ scroll: false });
+  periods.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+periods.addEventListener('click', event => {
+  const period = event.target.closest('[data-period]');
+  if (period && period.getAttribute('aria-pressed') !== 'true') changePeriod(period.dataset.period);
+});
 function renderForm() {
   const q = state.query, zone = originZone(), list = months(zone), today = zoned(new Date(), zone).key;
   if (!q.exact && !list.includes(q.month)) q.month = list[0];
@@ -975,7 +1129,7 @@ function renderForm() {
   $('exactFields').hidden = !q.exact;
   $('month').innerHTML = list.map((month) => `<option value="${month}">${esc(monthLabel(month))}</option>`).join('');
   $('month').value = q.month;
-  $('weekendOnly').checked = q.weekend;
+  $('weekendOnly').checked = Boolean(q.friday || state.filters.noLeave);
   if (q.exact) {
     const last = addDays(list[5].slice(0, 7) + '-01', 31).slice(0, 7) + '-01';
     $('departureDate').min = today; $('departureDate').max = addDays(last, -1); $('departureDate').value = q.departure;
@@ -998,12 +1152,13 @@ function renderForm() {
   $('summaryCode').textContent = line.code;
   $('summaryRoute').textContent = line.route;
   $('summaryDetails').textContent = line.dates + (q.budget === null ? '' : ', до ' + budgetText + (family ? ' на взрослого' : ''));
-  $('summaryPassengers').textContent = passengerText;
+  $('summaryPassengers').textContent = passengerText + ', туда и обратно';
   $('lineCode').textContent = q.originCity ?? q.origin;
   $('lineOrigin').textContent = q.originCity ? originName : state.labels.origin;
-  $('lineTo').textContent = line.route;
+  $('lineTo').textContent = q.destinationCity ? state.byIata.get(q.destination)?.city || line.route : line.route;
   $('whenCaption').textContent = q.exact ? 'Туда' : 'Когда';
-  $('lineWhen').textContent = q.exact ? shortDay(q.departure) : monthLabel(q.month);
+  $('lineWhen').textContent = q.exact ? shortDay(q.departure) : line.dates;
+  $('lineWhen').closest('button').setAttribute('aria-label', 'Изменить даты, ' + line.dates);
   $('returnValue').textContent = q.exact ? shortDay(q.returning) : '';
   $('returnValue').parentElement.hidden = !q.exact;
   $('lineBudget').textContent = q.budget === null ? 'Бюджет' : `До ${budgetText}${family ? ' на взрослого' : ''}`;
@@ -1029,20 +1184,21 @@ function setDeparture(key) {
 }
 function summary(q, labels = state.labels) {
   const day = (key) => fmtDay(new Date(key + 'T00:00:00Z'), 'UTC');
-  const dates = q.exact ? `${day(q.departure)} – ${day(q.returning)}` : monthLabel(q.month);
+  const dates = q.exact ? `${day(q.departure)} – ${day(q.returning)}`
+    : q.friday ? shortRange(q.friday, addDays(q.friday, 2)) : monthLabel(q.month);
   // Свёрнутая форма: код города вылета, куда и когда — как на талоне.
   const details = [dates];
   if (groupSize(q.passengers) > 1) details.push(passengerLabel(q.passengers));
   if (q.budget !== null) details.push('до ' + fmtMoney(q.budget * 100) + (groupSize(q.passengers) > 1 ? ' на взрослого' : ''));
   return { code: q.originCity ?? q.origin, route: labels.destination ?? DESTINATION_SCOPES[q.region].label, dates, details: details.join(', ') };
 }
-// Телефон: когда пошёл поиск, форма сворачивается в строку, чтобы первые карточки были на первом экране.
-// Класс меняет раскладку только уже 900 px; на широком экране форма видна целиком.
-// Свёрнутая форма: на телефоне — строка «MOW Куда угодно, Изменить», на компьютере — четыре поля в одну строку и «Найти».
+// После поиска на телефоне поля остаются доступны. Подтверждение в поле сразу обновляет выдачу.
 function collapseForm(collapsed) {
   $('search').classList.toggle('search--collapsed', collapsed);
   $('searchSummary').setAttribute('aria-expanded', String(!collapsed));
 }
+const compactSearch = () => state.view === 'results' && state.performed &&
+  $('search').classList.contains('search--collapsed') && mobileResults.matches;
 
 // --- поиск ---
 // Адрес страницы и запрос поиска используют одни параметры (/api/v1/search/web).
@@ -1053,7 +1209,14 @@ function toParams(q) {
   if (q.destination) params.set('to', q.destination);
   if (q.destinationCity) params.set('tc', q.destinationCity);
   if (q.region !== 'any') params.set('region', q.region);
-  if (q.exact) { params.set('dep', q.departure); params.set('ret', q.returning); } else { params.set('month', q.month); if (!q.weekend) params.set('weekend', '0'); }
+  if (q.exact) {
+    params.set('dep', q.departure); params.set('ret', q.returning);
+  } else {
+    params.set('month', q.month);
+    // Для «любых выходных» проверяем весь месяц по местному прилёту, как быстрый фильтр.
+    params.set('weekend', '0');
+    if (q.friday) params.set('friday', q.friday);
+  }
   if (q.direct) params.set('direct', '1');
   return params;
 }
@@ -1063,7 +1226,9 @@ function searchAddress(q) {
   for (const name of Object.keys(CHIPS)) {
     if (name !== 'direct' && state.filters[name]) params.append('filter', name);
   }
+  setFlightOptions(params, state.flightOptions);
   if (state.length !== null) params.set('length', state.length);
+  if (state.sort !== 'price') params.set('sort', state.sort);
   return '?' + params;
 }
 function updateFilterAddress() {
@@ -1075,15 +1240,22 @@ async function search({ scroll = true, auto = false } = {}) {
   request = new AbortController();
   budgetPool = null;
   const q = { ...state.query }, signal = request.signal, fromShowcase = state.view === 'showcase' || state.view === 'collection';
-  Object.assign(state, { performed: q, performedLabels: { ...state.labels }, status: 'loading', page: 1, view: 'results' });
+  if (q.destination || q.region !== 'any') state.filters.russia = false;
+  if (state.filters.cheap) {
+    q.budget = state.query.budget = Math.min(q.budget ?? 20000, 20000);
+    state.filters.cheap = false;
+    renderForm();
+  }
+  Object.assign(state, { performed: q, performedLabels: { ...state.labels }, status: 'loading', page: 1 });
   if (!auto) {
     history[fromShowcase ? 'pushState' : 'replaceState'](null, '', searchAddress(q));
     goal('search', { from: q.originCity ?? q.origin, region: q.region });
   }
   setView('results');
   collapseForm(true);
+  const quickFocus = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   renderResults();
-  if (scroll) $('results').scrollIntoView({ block: 'start' });
+  if (scroll) window.scrollTo({ top: 0 });
   try {
     // GET с параметрами страницы: повторные запросы (прежде всего первый экран) отвечает CDN, не трогая поиск.
     const response = await fetch('/api/v1/search/web?' + toParams(q), { signal });
@@ -1101,6 +1273,7 @@ async function search({ scroll = true, auto = false } = {}) {
   // Если не загрузился первый экран, остаётся форма — значит, она должна быть раскрыта.
   if (state.status === 'idle') collapseForm(false);
   renderResults();
+  if (quickFocus?.isConnected && document.activeElement === document.body) quickFocus.focus({ preventScroll: true });
 }
 
 // --- аэропорты ---
@@ -1182,7 +1355,7 @@ function renderPicker() {
     cities = popular.length ? popular : cities.sort((a,b) => a.name.localeCompare(b.name, 'ru')).slice(0, 40);
   }
   const row = (title, subtitle, code, iata, group, selected) => `<button class="airport-option" type="button" data-iata="${esc(iata)}"${group ? ` data-city="${esc(group)}"` : ''}${selected ? ' aria-current="true"' : ''}>
-    <span><b>${esc(title)}</b>${subtitle ? `<small>${esc(subtitle)}</small>` : ''}</span><span class="airport-code">${selected ? icon('check') : ''}${esc(code)}</span></button>`;
+    <span><b>${esc(title)}</b>${subtitle ? `<small>${esc(subtitle)}</small>` : ''}</span><span class="airport-code">${esc(code)}</span></button>`;
   const groups = cities.map(c => {
     const [first] = c.airports;
     const individual = (airport, context) => row(airport.name, context, airport.iata, airport.iata, null, !allAirports && current === airport.iata);
@@ -1250,7 +1423,7 @@ function openPicker(target, trigger) {
   input.value = '';
   if (destination) {
     $('pickerRegions').innerHTML = Object.entries(DESTINATION_SCOPES).map(([key, { label }]) =>
-      `<button type="button" class="region-option" data-region="${key}">${esc(label)}${icon('check')}</button>`
+      `<button type="button" class="region-option" data-region="${key}">${esc(label)}</button>`
     ).join('');
     $('pickerCoverage').open = false;
     renderScopeCoverage();
@@ -1282,7 +1455,8 @@ function choose(iata, cityCode) {
   }
   $('picker').close();
   renderForm();
-  if (originChanged) {
+  if (state.pickerTarget === 'destination' && compactSearch()) search({ scroll: false });
+  else if (originChanged) {
     if (state.view === 'showcase') showShowcase();
     else if ((state.view === 'results' && state.performed) || state.view === 'collection') search({ scroll: false });
   }
@@ -1348,12 +1522,15 @@ $('pickerRegions').addEventListener('click', (event) => {
   Object.assign(q, { region, destination: null, destinationCity: null });
   state.labels.destination = null;
   $('picker').close();
-  if (matchMedia('(max-width: 899px)').matches) collapseForm(false);
   renderForm();
+  if (compactSearch()) search({ scroll: false });
 });
 for (const input of document.querySelectorAll('input[name="dateMode"]')) input.addEventListener('change', () => { setExact(input.value === 'exact'); renderForm(); });
 $('month').addEventListener('change', (event) => { state.query.month = event.target.value; renderForm(); });
-$('weekendOnly').addEventListener('change', (event) => { state.query.weekend = event.target.checked; });
+$('weekendOnly').addEventListener('change', (event) => {
+  state.query.friday = null;
+  state.filters.noLeave = event.target.checked;
+});
 $('departureDate').addEventListener('change', (event) => { setDeparture(event.target.value); renderForm(); });
 $('returnDate').addEventListener('change', (event) => { if (event.target.value) state.query.returning = event.target.value; renderForm(); });
 if (budgetForm) {
@@ -1402,7 +1579,7 @@ function showWaiting(offer) {
   const plan = planFor(offer);
   $('detailTitle').textContent = 'Моя поездка';
   $('detailBody').innerHTML = `<div class="detail waiting" id="waiting">
-    <header class="plan-hero"><div><p class="label">Пока смотрите билет</p><h2>${esc(plan.city)}</h2>
+    <header class="plan-hero"><div><p class="label">Пока смотрите билет</p><h2 id="detailCity">${esc(plan.city)}</h2>
     <p>${esc(plan.from)} → ${esc(plan.city)}, ${esc(tripDates(plan).label)}</p></div>
     ${portrait(plan.cityCode, plan.city)}</header>
     <div id="returnPrompt"></div><div id="waitingOptions" class="plan-options"></div>
@@ -1453,11 +1630,15 @@ $('searchLine').addEventListener('click', (event) => {
   if (field === 'origin' || field === 'destination') { openPicker(field, event.target.closest('[data-field]')); return; }
   if (field === 'when' || field === 'returning') {
     const trigger = event.target.closest('[data-field]');
-    openCalendar(trigger, state.query, months(originZone()), zoned(new Date(), originZone()).key, draft => {
-      Object.assign(state.query, draft);
+    const calendarQuery = { ...state.query, weekend: state.filters.noLeave || Boolean(state.query.friday) };
+    openCalendar(trigger, calendarQuery, months(originZone()), zoned(new Date(), originZone()).key, draft => {
+      const { weekend, ...dates } = draft;
+      state.filters.noLeave = Boolean(weekend);
+      Object.assign(state.query, dates, { friday: null });
       renderForm();
+      if (compactSearch()) search({ scroll: false });
     }, async (month, signal) => {
-      const params = toParams({ ...state.query, month, exact: false, weekend: false });
+      const params = toParams({ ...state.query, month, exact: false, friday: null });
       const response = await fetch('/api/v1/search/web?' + params, { signal });
       if (!response.ok) throw new Error('calendar fares');
       return response.json();
@@ -1559,7 +1740,12 @@ $('showcase').addEventListener('click', (event) => {
     const weekends = state.home.rows.filter(row => row.key.startsWith('weekend') && rowOffers(row).length >= 3);
     const selected = weekends.find(row => row.key === state.weekendKey);
     if (selected) {
-      period.closest('.row').outerHTML = showcaseRow(selected, weekends);
+      const current = period.closest('.row');
+      const other = Array.from($('showcase').querySelectorAll('.row .portrait[data-city-code]'))
+        .filter(photo => !current.contains(photo));
+      const shown = new Set(state.weekendReservedCities);
+      const photos = portraitGroup(other.map(photo => photo.dataset.view || photo.dataset.cityCode));
+      current.outerHTML = showcaseRow(selected, weekends, shown, photos);
       $('showcase').querySelector('[data-weekend][aria-pressed="true"]').focus({ preventScroll: true });
     }
     return;
@@ -1577,7 +1763,18 @@ $('showcase').addEventListener('click', (event) => {
     return;
   }
   const all = event.target.closest('[data-row-all]');
-  if (all) { goal('select_idea', { idea: `row-${all.dataset.rowAll}` }); showCollection(all.dataset.rowAll); return; }
+  if (all) {
+    const row = homeRow(all.dataset.rowAll);
+    goal('select_idea', { idea: `row-${all.dataset.rowAll}` });
+    if (row?.friday) {
+      setHomeOrigin(state.home.origin);
+      Object.assign(state.query, { destination: null, destinationCity: null, region: 'any' });
+      state.labels.destination = null;
+      changePeriod(row.friday);
+      window.scrollTo({ top: 0 });
+    } else showCollection(all.dataset.rowAll);
+    return;
+  }
   if (event.target.closest('[data-action="retryHome"]')) { loadHome(); return; }
   if (event.target.closest('[data-more-rows]')) { state.allRows = true; renderShowcase(); return; }
   const open = event.target.closest('[data-open]');
@@ -1625,6 +1822,13 @@ $('applyFavoriteChoice').addEventListener('click', () => {
 });
 $('searchSummary').addEventListener('click', () => { collapseForm(false); $('originPick').focus(); });
 $('detailBody').addEventListener('click', (event) => {
+  const datesLink = event.target.closest('.other-dates');
+  if (datesLink && history.state?.trip && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    // «Назад» вернёт к списку выходных. Ссылка по-прежнему открывается в новой вкладке.
+    event.preventDefault();
+    location.replace(datesLink.href);
+    return;
+  }
   const fav = event.target.closest('[data-fav]');
   if (fav) {
     const row = history.state?.tripRow;
@@ -1657,16 +1861,22 @@ $('detailBody').addEventListener('click', (event) => {
   }
   const hint = event.target.closest('[data-longer]') && longer(state.detail);
   if (hint) { goal('select_idea', { idea: 'longer' }); openDetail(hint.trip); return; }
-  const nearby = event.target.closest('[data-shifted]') && shifted(state.detail);
-  if (nearby) { goal('select_idea', { idea: 'shifted' }); openDetail(nearby.trip); return; }
+  const row = history.state?.tripRow;
+  const nearby = event.target.closest('[data-shifted]') && shifted(state.detail, row);
+  if (nearby) { goal('select_idea', { idea: 'shifted' }); openDetail(nearby.trip, row); return; }
   const other = state.alike?.get(event.target.closest('[data-similar]')?.dataset.similar);
-  if (other) { goal('select_idea', { idea: 'similar' }); openDetail(other); }
+  if (other) { goal('select_idea', { idea: 'similar' }); openDetail(other, row); }
 });
 
 searchShortcuts.addEventListener('click', event => {
   const name = event.target.closest('[data-quick]')?.dataset.quick;
   if (!QUICK_FILTERS.includes(name)) return;
   const performed = state.view === 'results' ? state.performed : null;
+  if (name === 'noLeave' && !performed && !state.query.exact) {
+    const today = zoned(new Date(), originZone()).key;
+    changePeriod(weekendDates(today, state.query.month)[0]);
+    return;
+  }
   if (name === 'direct') {
     if (performed) {
       Object.assign(state.query, performed);
@@ -1676,6 +1886,7 @@ searchShortcuts.addEventListener('click', event => {
   } else {
     state.filters[name] = !state.filters[name];
     if (state.filters[name]) goal('select_idea', { idea: `filter-${name}` });
+    if (!performed) document.body.classList.add('filters-open');
     if (performed) {
       state.page = 1;
       updateFilterAddress();
@@ -1714,11 +1925,19 @@ $('results').addEventListener('click', (event) => {
     $('results').querySelector(`[data-chip="${name}"]`)?.focus({ preventScroll: true });
   } else if (act) {
     const name = act.dataset.action, q = state.query;
+    if (name === 'showMatches') {
+      closeResultFilters();
+      return;
+    }
+    if (name === 'filters') {
+      act.setAttribute('aria-expanded', String(document.body.classList.toggle('filters-open')));
+      return;
+    }
     if (name === 'budgetTicket') {
       const offer = closestOverBudget();
       if (offer && offer.id === act.dataset.ticket) {
         // A shared detail URL must still find this ticket. Back restores the original capped search.
-        openDetail({ ...offer, q: toParams({ ...state.performed, budget: null }).toString() });
+        openDetail({ ...offer, q: searchAddress({ ...state.performed, budget: null }) });
       } else {
         updateBudgetHint();
       }
@@ -1732,32 +1951,43 @@ $('results').addEventListener('click', (event) => {
     if (name === 'edit') { collapseForm(false); $('search').scrollIntoView({ block: 'start' }); return; }
     if (name !== 'retry') { Object.assign(q, state.performed); state.labels = { ...state.performedLabels }; }
     if (name === 'allowTransfers') q.direct = false;
-    if (name === 'allTrips') q.weekend = false;
+    if (name === 'unlimit') q.budget = null;
     renderForm();
     search({ scroll: false });
   } else if (open && state.shown.has(open.dataset.offer)) {
     openDetail(state.shown.get(open.dataset.offer));
   }
 });
-// Нативный select может показывать видимый фокус и после клика или касания.
-$('results').addEventListener('pointerdown', event => {
-  $('results').toggleAttribute('data-heading-pointer', Boolean(event.target.closest('.results-head :is(select, button)')));
+function closeResultFilters() {
+  document.body.classList.remove('filters-open');
+  const toggle = $('results').querySelector('.more-filters');
+  toggle?.setAttribute('aria-expanded', 'false');
+  toggle?.focus({ preventScroll: true });
+  if (toggle && toggle.getBoundingClientRect().top < 0) toggle.scrollIntoView({ block: 'nearest' });
+}
+$('results').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && event.target.closest('#resultFilters, .more-filters')) closeResultFilters();
 });
-document.addEventListener('keydown', () => $('results').removeAttribute('data-heading-pointer'), true);
-$('results').addEventListener('change', (event) => {
+function changeOrder(event) {
   const { id, value } = event.target;
   if (id === 'length') {
-    state.length = value;
+    state.length = null;
+    if (value !== effectiveLength()) state.length = value;
     updateFilterAddress();
     goal('select_idea', { idea: `length-${value}` });
+  } else if (Object.hasOwn(state.flightOptions, id)) {
+    state.flightOptions[id] = id === 'minStay' ? Number(value) : value;
+    updateFilterAddress();
   } else if (id === 'sort') {
     if (state.view === 'collection' && state.collection === 'holidays') state.holidaySort = value;
-    else state.sort = value;
+    else { state.sort = value; updateFilterAddress(); }
   } else return;
   state.page = 1;
   renderResults();
   $(id)?.focus({ preventScroll: true });
-});
+}
+$('results').addEventListener('change', changeOrder);
+resultMenus.addEventListener('change', changeOrder);
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click', (event) => { if (event.target === dialog || event.target.closest('[data-close]')) { dialog.close(); if (dialog.id === 'detail') leaveTrip(); } });
   if (dialog.id === 'detail') dialog.addEventListener('close', () => { if (!dialog.open) leaveTrip(); });
@@ -1774,7 +2004,9 @@ async function restore() {
   for (const name of params.getAll('filter')) {
     if (Object.hasOwn(CHIPS, name) && name !== 'direct') state.filters[name] = true;
   }
+  state.flightOptions = readFlightOptions(params);
   if (Object.hasOwn(LENGTHS, params.get('length'))) state.length = params.get('length');
+  if (Object.hasOwn(SORTS, params.get('sort'))) state.sort = params.get('sort');
   q.passengers = passengersFromParams(params);
   q.origin = code('from'); q.originCity = code('fc');
   state.labels.origin = airportLabel(q.origin, q.originCity);
@@ -1784,7 +2016,16 @@ async function restore() {
   if (Number.isInteger(budget) && budget >= 5000 && budget <= 500000) q.budget = budget;
   q.direct = params.get('direct') === '1';
   if (day('dep') && day('ret')) { q.exact = true; q.departure = day('dep'); q.returning = day('ret'); q.month = q.departure.slice(0, 7); }
-  else { if (months(originZone()).includes(params.get('month'))) q.month = params.get('month'); q.weekend = params.get('weekend') !== '0'; }
+  else {
+    if (months(originZone()).includes(params.get('month'))) q.month = params.get('month');
+    const friday = day('friday');
+    if (friday?.startsWith(q.month) && new Date(friday).getUTCDay() === 5 && addDays(friday, 0) === friday) {
+      q.friday = friday;
+      state.filters.noLeave = false;
+    } else if (params.get('weekend') === '1' || (params.has('month') && !params.has('weekend'))) {
+      state.filters.noLeave = true;
+    }
+  }
   return true;
 }
 // Фото в шапке — до низа свёрнутой формы (+ немного воздуха): тёмные заголовки ниже не попадают на фото.

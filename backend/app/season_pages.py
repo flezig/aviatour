@@ -314,13 +314,12 @@ def city_page(catalog, code, month, requested_mode, origin, rating, year, today,
     safety = f'''<article><h2>Безопасность</h2><p id="seasonSafety">Перед поездкой проверьте действующие предупреждения по направлению.</p><small><a href="{esc(safe_url)}">{safe_label}</a></small></article>'''
     price_text = "Проверяем цены Aviasales…"
     fare = f'<article><h2>Билеты туда и обратно</h2><strong id="seasonPrice" aria-live="polite"></strong><p id="seasonFareNote">{price_text}</p><small id="seasonFareLink"></small></article>'
-    hero = portrait(code, title, photo, eager=True)
-    body = f'''{tabs}<header class="season-heading"><div><p>{esc(city["country"])}, {code}</p><h1>{esc(title)}</h1>{badge(code, month, origin, rating["year"], checked_report=rating)}</div>{hero}</header>
+    body = f'''{tabs}<header class="season-heading"><div><p>{esc(city["country"])}, {code}</p><h1>{esc(title)}</h1>{badge(code, month, origin, rating["year"], checked_report=rating)}</div></header>
 <section class="season-panel" id="season" data-code="{code}" data-month="{month}" data-domestic="{int(cc == "RU")}" data-mode="{mode}" data-walk="{esc(json.dumps([walk_score(t, p) for t, p in zip(normal["temperature"], normal["precipitation"])] if normal else []))}" data-counts="{esc(json.dumps(counts or []))}" data-fcdo="{int(bool(advice.get("fcdo")) and cc != "RU")}" data-origin="{esc(origin["iata"])}" data-all="{esc(origin["code"] if origin["all"] else "")}">
 {choice}<div class="season-summary"><div><p>{esc(mode_name)}, {MONTH_NAMES[idx].lower()}</p><h2 id="seasonVerdict" aria-live="polite">{"Проверяем цены и сведения по направлению…" if trip else esc(note)}</h2></div><strong id="seasonValue">{value}</strong></div>
 <nav class="season-months" aria-label="Сравнить месяцы">{chart}</nav></section>
 <div class="season-facts">{climate}{demand}{fare}{safety}</div>
-{report_html(rating, today, origin, other_month)}
+{report_html(rating, today, origin, other_month, photo=photo)}
 <details class="season-method"><summary>Как сравниваются сезоны</summary><p>Шкала Aviator рассчитана на прогулки по городу. Температура даёт 80% балла, месячная сумма осадков — 20%. Для пляжа и горнолыжных трасс условия могут отличаться.</p>
 <p>От 16 до 25 °C температура получает 10 баллов. За каждые 3 °C ниже или 1,7 °C выше снимаем один балл. За каждые 18 мм осадков за месяц снимаем один из 10 баллов. Минимум каждого показателя — ноль. Итог округляем один раз.</p>
 <p>В режиме «Погода и турпоток» погода даёт 70%, спрос — 30%. Балл спроса равен десяти, умноженным на долю снижения числа поездок относительно самого загруженного квартала 2025 года. Меньший поток повышает оценку. </p><p>В режиме «С учётом перелёта» погода даёт 50%, турпоток — 20%, цена — 30%. Сравниваем найденные цены за три или больше месяцев на одном маршруте. Медиана получает 5 баллов, цена на 50% дешевле — 10, на 50% дороже — ноль. При отсутствии цены или серьёзном предупреждении по всей стране итог скрывается. Официальные предупреждения о безопасности проверяйте перед покупкой.</p></details>

@@ -7,7 +7,7 @@ import math
 import statistics
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 MIN_NIGHTS, MAX_NIGHTS = 1, 14   # обычная цена считается для поездок на 1–14 ночей
@@ -150,7 +150,7 @@ def home_arrival(offer):
     """Расчётное возвращение домой (по времени города вылета) и известно ли оно."""
     zone = ZoneInfo(offer.origin_timezone)
     if offer.duration_back:
-        return (offer.return_at + timedelta(minutes=offer.duration_back)).astimezone(zone), True
+        return (offer.return_at.astimezone(timezone.utc) + timedelta(minutes=offer.duration_back)).astimezone(zone), True
     return offer.return_at.astimezone(zone), False
 
 
@@ -181,13 +181,20 @@ def weekend_pairs(friday):
     return [(friday, sun), (sat, sun)]
 
 
-def weekend_trips(offers, friday, calendar):
-    """Вылет в пятницу или субботу, дома в воскресенье или понедельник, ни одного дня отпуска и хотя бы одна ночь на месте
-    (туда и обратно в субботу с прилётом домой после полуночи — не поездка на выходные)."""
-    leave_on = {friday, friday + timedelta(days=1)}
-    back_on = {friday + timedelta(days=2), friday + timedelta(days=3)}
-    return [offer for offer in offers if nights(offer) >= 1 and offer.departure_at.date() in leave_on and home_arrival(offer)[0].date() in back_on
-            and leave_days(offer, calendar) == 0]
+def weekend_trips(offers, friday=None):
+    """Одни выходные по местному времени дома. Для длинных праздников есть отдельная подборка."""
+    for offer in offers:
+        departure = offer.departure_at.astimezone(ZoneInfo(offer.origin_timezone))
+        weekday = departure.weekday()
+        if not (weekday == 4 and departure.hour >= 18 or weekday == 5):
+            continue
+        start = departure.date() - timedelta(days=weekday - 4)
+        if friday and start != friday:
+            continue
+        home, known = home_arrival(offer)
+        offset = (home.date() - start).days
+        if known and nights(offer) >= 1 and (offset == 2 or offset == 3 and home.hour < 9):
+            yield offer
 
 
 def next_window(calendar, today, horizon=5):

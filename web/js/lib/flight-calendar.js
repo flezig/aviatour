@@ -1,3 +1,4 @@
+import { icon } from './ui.js';
 import { addDays, monthLabel, fmtMoney, zoned } from './format.js';
 
 const byId = id => document.getElementById(id);
@@ -131,7 +132,7 @@ export function openCalendar(trigger, query, months, today, apply, loadFares) {
     if (mode==='month') {
       body.innerHTML='<div class="month-options">'+months.map(m=>'<button data-month="'+m+'" aria-pressed="'+(m===month)+'">'+monthLabel(m)+'</button>').join('')+'</div><label class="weekend-opt"><input type="checkbox" id="calWeekend" '+(weekend?'checked':'')+'> Только на выходные</label>';
     } else {
-      body.innerHTML='<div class="cal-grid">'+grid(view,lo,hi,prices,best?.[1],returns)+(two?grid(nextMonth(view,1),lo,hi,prices,best?.[1],returns):'')+'</div><button class="cal-prev" data-shift="-1" aria-label="Предыдущий месяц" '+(view<=minView?'disabled':'')+'>‹</button><button class="cal-next" data-shift="1" aria-label="Следующий месяц" '+(view>=maxView?'disabled':'')+'>›</button>';
+      body.innerHTML='<div class="cal-grid">'+grid(view,lo,hi,prices,best?.[1],returns)+(two?grid(nextMonth(view,1),lo,hi,prices,best?.[1],returns):'')+'</div><button class="cal-prev" data-shift="-1" aria-label="Предыдущий месяц" '+(view<=minView?'disabled':'')+'>' + icon('chevron-down') + '</button><button class="cal-next" data-shift="1" aria-label="Следующий месяц" '+(view>=maxView?'disabled':'')+'>' + icon('chevron-down') + '</button>';
     }
     byId('calStatus').textContent=mode==='month'?monthLabel(month):start && end?shortDay(start)+' — '+shortDay(end)+(selected ? ', '+fmtMoney(selected) : ''):start?'С '+shortDay(start)+', выберите возврат':'Выберите вылет';
     const cheapestReturn = step === 'end' && !end && entries[0]?.departures.get(start);

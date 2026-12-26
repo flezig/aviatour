@@ -92,11 +92,27 @@ def test_window_search_dates():
     assert s.window_pairs((d(2027, 3, 6), d(2027, 3, 8)), CALENDAR) == [(d(2027, 3, 6), d(2027, 3, 8)), (d(2027, 3, 5), d(2027, 3, 8)), (d(2027, 3, 6), d(2027, 3, 14))]
 
 
+@pytest.mark.parametrize('depart,back,minutes,accepted', [
+    ('01T17:59', '03T13:00', 90, False),  # Даже праздничная пятница начинается с 18:00.
+    ('01T18:00', '03T13:00', 90, True),
+    ('02T09:00', '03T13:00', 90, True),
+    ('02T09:00', '04T07:29', 90, True),
+    ('02T09:00', '04T07:30', 90, False),
+    ('02T09:00', '03T17:00', None, False),
+    ('02T09:00', '03T17:00', 0, False),
+    ('01T19:00', '10T14:00', 90, False),
+    ('08T19:00', '10T14:00', 90, False),
+])
+def test_one_weekend_even_on_holidays(depart, back, minutes, accepted):
+    offer = trip(dep=f'2027-01-{depart}:00+03:00', ret=f'2027-01-{back}:00+03:00', duration_back=minutes)
+    assert bool(list(s.weekend_trips([offer], date(2027, 1, 1)))) is accepted
+
+
 def test_weekend_and_window_trips():
     friday = date(2026, 11, 20)
     good, day, late = trip(), trip(dep='2026-11-20T10:00:00+03:00'), trip(ret='2026-11-24T18:00:00+03:00')
     same_day = trip(dep='2026-11-21T06:00:00+03:00', ret='2026-11-21T22:30:00+03:00', duration_back=120)  # дома в вс в 00:30, но ночей нет
-    assert s.weekend_trips([good, day, late, same_day], friday, CALENDAR) == [good]
+    assert list(s.weekend_trips([good, day, late, same_day], friday)) == [good]
     window = (date(2026, 12, 31), date(2027, 1, 10))
     inside = trip(dep='2027-01-02T10:00:00+03:00', ret='2027-01-08T18:00:00+03:00')
     too_long = trip(dep='2026-12-31T10:00:00+03:00', ret='2027-01-10T18:00:00+03:00')  # 10 ночей — длиннее недели

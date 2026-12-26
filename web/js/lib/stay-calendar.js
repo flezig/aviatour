@@ -1,3 +1,4 @@
+import { icon } from './ui.js';
 import { fmtDay, localZone, monthLabel, nightsLabel, zoned } from './format.js';
 
 const DAY = 86400000;
@@ -37,16 +38,16 @@ export function openStayCalendar(trigger, { checkin, checkout, step }, onApply) 
   dialog.innerHTML = `
     <div class="stay-cal-head">
       <h2 id="stayCalendarTitle">Даты проживания</h2>
-      <button type="button" data-close aria-label="Закрыть">×</button>
+      <button type="button" data-close aria-label="Закрыть">${icon('close')}</button>
     </div>
     <div class="stay-cal-range" role="group" aria-label="Даты проживания">
       <button type="button" data-step="checkin"><small>Заезд</small><b></b></button>
       <button type="button" data-step="checkout"><small>Выезд</small><b></b></button>
     </div>
     <div class="stay-cal-month">
-      <button type="button" data-shift="-1" aria-label="Предыдущий месяц">‹</button>
+      <button type="button" data-shift="-1" aria-label="Предыдущий месяц">${icon('chevron-down')}</button>
       <h3 id="stayCalendarMonth" aria-live="polite"></h3>
-      <button type="button" data-shift="1" aria-label="Следующий месяц">›</button>
+      <button type="button" data-shift="1" aria-label="Следующий месяц">${icon('chevron-down')}</button>
     </div>
     <div class="stay-cal-week" aria-hidden="true">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<span>${d}</span>`).join('')}</div>
     <div class="stay-cal-days" role="group" aria-labelledby="stayCalendarMonth"></div>

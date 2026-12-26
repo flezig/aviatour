@@ -196,6 +196,63 @@ def test_web_search_is_cacheable_and_compact():
         bad=client.get('/api/v1/search/web',params={'from':'svo','month':'2026-10','budget':25000})
         assert bad.status_code==422 and 'Cache-Control' not in bad.headers
 
+def test_web_weekend_combines_cached_dates_with_month_and_keeps_best_quote():
+    calls = []
+    def handler(req):
+        params = req.url.params
+        start = params['departure_at']
+        calls.append((start, params.get('return_at')))
+        rows = [record(duration_to=90, duration_back=120) | {
+            'price': 8500 if start == '2026-10' else 7700,
+            'departure_at': ('2026-10-03' if start == '2026-10-03' else '2026-10-02') + 'T19:00:00+03:00',
+        }]
+        if start == '2026-10':
+            rows.append(rows[0] | {'return_at': '2026-10-11T14:00:00+03:00', 'price': 5100})
+        return httpx.Response(200, json={'success': True, 'data': rows})
+    params = {'from': 'SVO', 'month': '2026-10', 'friday': '2026-10-02', 'direct': '1'}
+    with TestClient(create_app(Settings(token='fixture'), transport=httpx.MockTransport(handler), now=lambda: NOW)) as client:
+        body = client.get('/api/v1/search/web', params=params).json()
+        assert not body['incomplete'] and not body['longer']
+        assert [o['price_minor'] for o in body['offers']] == [770000, 770000]
+        assert len({o['id'] for o in body['offers']}) == 2
+        assert not client.get('/api/v1/search/web', params=params | {'budget': 7000}).json()['offers']
+        for bad in [{'friday': '2026-10-03'}, {'friday': '2026-11-06'}, {'dep': '2026-10-02', 'ret': '2026-10-04'}]:
+            assert client.get('/api/v1/search/web', params=params | bad).status_code == 422
+        assert sorted(calls) == [('2026-10', None), ('2026-10-02', '2026-10-04'), ('2026-10-03', '2026-10-04')]
+
+
+def test_web_month_weekends_check_arrival_at_home_without_changing_exact_search():
+    rows = [
+        record(duration_back=120) | {'price': price, 'departure_at': departure, 'return_at': back}
+        for price, departure, back in [
+            (5100, '2026-10-02T18:00:00+03:00', '2026-10-11T13:00:00+03:00'),
+            (5200, '2026-10-02T17:59:00+03:00', '2026-10-04T14:00:00+03:00'),
+            (5300, '2026-10-03T08:00:00+03:00', '2026-10-04T13:00:00+03:00'),
+            (5400, '2026-10-09T18:00:00+03:00', '2026-10-12T06:59:00+03:00'),
+            (5500, '2026-10-09T18:00:00+03:00', '2026-10-12T07:00:00+03:00'),
+        ]
+    ]
+    transport = httpx.MockTransport(lambda req: httpx.Response(200, json={'success': True, 'data': rows}))
+    with TestClient(create_app(Settings(token='fixture'), transport=transport, now=lambda: NOW)) as client:
+        params = {'from': 'SVO', 'month': '2026-10', 'weekend': '1'}
+        body = client.get('/api/v1/search/web', params=params).json()
+        assert sorted(o['price_minor'] for o in body['offers']) == [530000, 540000]
+        exact = client.get('/api/v1/search/web', params=params | {'dep': '2026-10-02', 'ret': '2026-10-11'}).json()
+        assert [o['price_minor'] for o in exact['offers']] == [510000]
+
+
+def test_weekend_partial_fares_keep_saturday_when_month_is_unavailable():
+    def handler(req):
+        if req.url.params['departure_at'] == '2026-10':
+            return httpx.Response(403)
+        row = record(duration_back=90) | {'departure_at': '2026-10-03T08:00:00+03:00', 'price': 5400}
+        return httpx.Response(200, json={'success': True, 'data': [row]})
+    with TestClient(create_app(Settings(token='fixture'), transport=httpx.MockTransport(handler), now=lambda: NOW)) as client:
+        body = client.get('/api/v1/search/web', params={'from': 'SVO', 'month': '2026-10', 'friday': '2026-10-02'}).json()
+        assert [o['price_minor'] for o in body['offers']] == [540000]
+        assert body['incomplete'] and any('часть рейсов' in warning for warning in body['warnings'])
+
+
 def test_web_search_without_budget_includes_fares_above_slider_maximum():
     rows = [
         record() | {'price': price, 'departure_at': f'2026-10-02T{hour}:00:00+03:00'}
@@ -217,6 +274,8 @@ def test_web_search_suggests_longer_cheaper_trip():
           record()|{'price':6000,'return_at':'2026-10-07T18:00:00+03:00','transfers':1},  # cheaper but with a transfer
           record()|{'price':8400,'return_at':'2026-10-08T18:00:00+03:00'},  # saves only 100 ₽
           record()|{'price':5000,'return_at':'2026-10-10T18:00:00+03:00'}]  # 6 days later: a different trip
+    for row in rows:
+        row.update(departure_at='2026-10-02T18:00:00+03:00', duration_back=90)
     transport=httpx.MockTransport(lambda req:httpx.Response(200,json={'success':True,'data':rows}))
     with TestClient(create_app(Settings(token='fixture'),transport=transport,now=lambda:NOW)) as client:
         body=client.get('/api/v1/search/web',params={'from':'SVO','fc':'MOW','month':'2026-10','budget':25000}).json()
@@ -342,7 +401,7 @@ def test_russia_region_is_one_search_filtered_by_country():
         return httpx.Response(200,json={'success':True,'data':[record()|{'price':8500},
             record()|{'price':9000,'destination':'IST','destination_airport':'IST','link':'/search/SVO0210IST04101'}]})
     with TestClient(create_app(Settings(token='fixture'),transport=httpx.MockTransport(handler),now=lambda:NOW)) as client:
-        body=client.get('/api/v1/search/web',params={'from':'SVO','fc':'MOW','month':'2026-10','budget':25000,'region':'russia'}).json()
+        body=client.get('/api/v1/search/web',params={'from':'SVO','fc':'MOW','month':'2026-10','budget':25000,'region':'russia','weekend':'0'}).json()
         assert [o['country_code'] for o in body['offers']]==['RU'] and len(calls)==1
 
 HOTEL_URL='https://www.aviasales.ru/hotels/search?location_id=1993&location_type=city&checkin=2026-12-26&checkout=2026-12-31&adults=1'

@@ -280,7 +280,7 @@ HEAD = '''<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{title}</title>
   <meta name="description" content="{description}">
-  <meta name="theme-color" content="#eef3f9">{robots}
+  <meta name="theme-color" content="#f8f7f5">{robots}
   <link rel="canonical" href="{url}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Aviator">
@@ -306,12 +306,12 @@ HEAD = '''<!doctype html>
   <a class="skip" href="#main">К содержанию</a>
   <header class="site-header">
     <div class="top wrap">
-      <a class="brand" href="/"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plane"></use></svg></span>Aviator</a>
+      <a class="brand" href="/" aria-label="Aviator, к поиску"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plane"></use></svg></span>Aviator</a>
       <nav class="nav" aria-label="Разделы сайта">
-        <a href="/">Билеты</a>
-        <a href="/city/"{cities_current}>Города</a>
-        <a href="/#fav">Избранное</a>
-        <a href="/trip.html">Мои поездки</a>
+        <a href="/">Поиск</a>
+        <a href="/city/"{cities_current}><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg>Города</a>
+        <a href="/#fav"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg>Избранное</a>
+        <a href="/trip.html"><svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg><span><span class="nav-extra">Мои </span>поездки</span></a>
       </nav>
     </div>
   </header>
