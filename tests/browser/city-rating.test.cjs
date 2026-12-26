@@ -25,7 +25,9 @@ for (const mobile of [false, true]) {
     const context = await browser.newContext(mobile
       ? { isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 375, height: 812 } }
       : { viewport: { width: 1280, height: 850 } });
-    await context.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+    await context.addInitScript(city => {
+      if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+    }, origin);
     await context.route('**/api/v1/home?*', route => route.fulfill({ json: home }));
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));
@@ -39,7 +41,7 @@ for (const mobile of [false, true]) {
     const panel = page.locator('#city-rating-popover:popover-open');
     await card.waitFor();
     assert.match(await card.getAttribute('aria-label'), /^Рейтинг города Казань, /);
-    assert.doesNotMatch(await card.innerText(), /Рейтинг города/);
+    assert.doesNotMatch(await card.innerText(), /Рейтинг города|[★☆⭐]/);
     assert.equal(await firstTile.locator('.flight-transfers').innerText(), 'Без пересадок');
     assert.equal(await page.locator('.tile--pass .flight-transfers').nth(1).innerText(), 'На пути туда — 1 пересадка');
     assert.equal(await page.locator('.tile--pass .flight-transfers').nth(2).innerText(), 'Пересадки неизвестны');
@@ -97,6 +99,7 @@ for (const mobile of [false, true]) {
     await page.locator('[data-row-all="hot"]').click();
     const resultBadge = page.locator('#results .offer .portrait > .city-rating--photo[data-rating-city="KZN"]');
     await resultBadge.waitFor();
+    assert.equal(await resultBadge.innerText(), await resultBadge.locator('.city-rating-value').innerText());
     const style = () => resultBadge.evaluate(el => {
       const value = el.querySelector('.city-rating-value').getBoundingClientRect();
       const photo = el.parentElement.getBoundingClientRect();
@@ -108,7 +111,7 @@ for (const mobile of [false, true]) {
       };
     });
     const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(surface, 'rgb(248, 247, 245)');
+    assert.equal(surface, 'rgb(245, 246, 247)');
     const expected = { corner: '0px', textDecoration: 'none', surface, fits: true };
     assert.deepEqual(await style(), expected);
     if (mobile) await resultBadge.tap(); else await resultBadge.hover();
@@ -177,7 +180,7 @@ test('широкая таблица маршрутов прокручивает�
     nodes.length >= 2 && nodes.every(details => {
       const trigger = details.querySelector('summary');
       return getComputedStyle(trigger).listStyleType === 'none' &&
-        getComputedStyle(trigger, '::after').maskImage !== 'none';
+        (details.classList.contains('season-method') || getComputedStyle(trigger, '::after').content === 'none');
     })));
   await evidence.locator('summary').first().tap();
 

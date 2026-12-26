@@ -1,7 +1,8 @@
 import './site.js';
 import { tripScores } from './lib/season-scores.js';
-import { fmtMoney, fmtDay, localZone } from './lib/format.js';
+import { moneyHtml, fmtDay, localZone } from './lib/format.js';
 import { storedOrigin } from './lib/origin.js';
+import { initOriginSheet } from './lib/origin-sheet.js';
 
 const panel = document.getElementById('season');
 const { code, month } = panel.dataset;
@@ -14,13 +15,13 @@ const fareNote = document.getElementById('seasonFareNote');
 
 async function fares() {
   let from = panel.dataset.origin, fc = panel.dataset.all;
-  if (!new URLSearchParams(location.search).has('from')) {
+  if (!from) {
     const saved = storedOrigin();
     if (saved && saved.code !== code) {
       from = saved.iata;
       fc = saved.all ? saved.code : '';
       // Preserve the selected origin when switching months.
-      for (const a of panel.querySelectorAll('a')) {
+      for (const a of panel.querySelectorAll('a[href^="/season/"]')) {
         const url = new URL(a.href);
         url.searchParams.set('from',from);
         if (fc) url.searchParams.set('fc',fc); else url.searchParams.delete('fc');
@@ -28,6 +29,17 @@ async function fares() {
       }
     }
   }
+  if (!from) {
+    initOriginSheet(fareNote, () => '', origin => {
+      const url = new URL(location.href);
+      url.searchParams.set('from', origin.iata);
+      if (origin.all) url.searchParams.set('fc', origin.code);
+      else url.searchParams.delete('fc');
+      location.assign(url);
+    });
+    return [];
+  }
+  fareNote.textContent = 'Проверяем цены Aviasales…';
   const query = new URLSearchParams({from});
   if (fc) query.set('fc',fc);
   try {
@@ -39,7 +51,7 @@ async function fares() {
       return offers;
     }
     const [key, offer] = found;
-    document.getElementById('seasonPrice').textContent = 'от '+fmtMoney(offer.minor);
+    document.getElementById('seasonPrice').innerHTML = 'от '+moneyHtml(offer.minor);
     const ordered = offers.map(([,item]) => item.minor).sort((a,b)=>a-b);
     let comparison = '';
     if (ordered.length >= 3) {
@@ -80,7 +92,9 @@ if (panel.dataset.mode === 'trip') {
   const verdict = document.getElementById('seasonVerdict');
   const value = document.getElementById('seasonValue');
   const blocked = !safety || safety === 'unknown' || safety === 'whole';
-  if (blocked) {
+  if (fareNote.querySelector('[data-origin-pick]')) {
+    verdict.textContent = 'Выберите город вылета для сравнения цен по месяцам.';
+  } else if (blocked) {
     verdict.textContent = safety === 'whole' ? 'Есть предупреждение о поездках. Проверьте рекомендации ниже.' : 'Для общей оценки не удалось проверить предупреждения по стране.';
   } else {
     for (const [i,a] of [...panel.querySelectorAll('.season-months a')].entries()) {

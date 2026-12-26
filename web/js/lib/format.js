@@ -19,6 +19,10 @@ export const fmtDate = (date, zone, time = false) => formatter(zone, { day: 'num
 export const fmtDay = (date, zone, weekday = false) => formatter(zone, { day: 'numeric', month: 'long', ...(weekday ? { weekday: 'short' } : {}) }).format(date);
 export const fmtTime = (date, zone) => formatter(zone, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
 export const fmtMoney = (minor) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(minor / 100);
+// В разметке уплотняем только группы цифр. Перед валютой остаётся обычный пробел.
+export function moneyHtml(minor) {
+  return fmtMoney(minor).replace(/\d+(?:\u00a0\d{3})+/g, '<bdi class="price-digits">$&</bdi>');
+}
 export function fmtRange(from, to, fromZone, toZone) {
   const a = zoned(from, fromZone), b = zoned(to, toZone);
   if (a.key === b.key) return fmtDay(from, fromZone);

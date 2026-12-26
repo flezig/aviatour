@@ -39,7 +39,9 @@ async function openPage(t, engine, width, initialOrigin = moscow, homeResponse =
   const browser = await engine.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width, height: 580 } });
-  await page.route('**/api/v1/origin', route => route.fulfill({ json: initialOrigin }));
+  await page.addInitScript(city => {
+    if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+  }, initialOrigin);
   await page.route('**/api/v1/home?*', route => {
     const origin = new URL(route.request().url()).searchParams.get('from') === 'KZN' ? kazan : moscow;
     return route.fulfill({ json: homeResponse(origin) });
@@ -263,12 +265,20 @@ test('Пункты подвала раскрываются на месте бе�
   const summaries = footer.locator('summary:visible');
   const url = page.url();
   assert.ok(await summaries.count() >= 9);
+  assert.equal(await summaries.locator('svg').count(), 0);
+  assert.ok(await summaries.evaluateAll(els => els.every(el => getComputedStyle(el, '::after').content === 'none')));
   for (const summary of await summaries.all()) {
     const item = summary.locator('..');
     await summary.click();
     assert.equal(page.url(), url);
     assert.ok(await item.locator('.footer-answer').isVisible());
-    const expectedLinks = (await summary.innerText()) === 'Как мы считаем' ? ['/how-we-count.html'] : [];
+    const expectedLinks = {
+      'Как мы считаем': ['/how-we-count.html'],
+      'Как мы зарабатываем': ['/how-we-earn.html'],
+      'О проекте': ['/about.html'],
+      'Авторы фото': ['/credits.html'],
+      'Конфиденциальность': ['/privacy.html'],
+    }[await summary.innerText()] ?? [];
     assert.deepEqual(await item.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))), expectedLinks);
     await summary.press('Enter');
     assert.equal(await item.locator('.footer-answer').isVisible(), false);

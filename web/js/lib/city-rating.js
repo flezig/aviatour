@@ -15,8 +15,7 @@ export function cityRating(code, { month, year }, from, name, all, { onPhoto = f
     query.set('from', from);
     if (airportCode.test(all)) query.set('fc', all);
   }
-  const label = onPhoto ? '<span class="city-rating-mark" aria-hidden="true">★</span>'
-    : '<span class="city-rating-label">Рейтинг города</span>';
+  const label = onPhoto ? '' : '<span class="city-rating-label">Рейтинг города</span>';
   return `<a hidden class="city-rating${onPhoto ? ' city-rating--photo' : ''}" data-rating-city="${esc(code)}" data-rating-month="${month}"
     ${query.has('year') ? `data-rating-year="${year}"` : ''} data-rating-name="${esc(name)}"
     href="/season/${encodeURIComponent(code)}?${esc(query)}#city-rating">${label}<span class="city-rating-value"></span></a>`;
@@ -105,9 +104,9 @@ function evidence(report, pageUrl) {
   const comparisonUrl = new URL(pageUrl);
   comparisonUrl.hash = 'rating-comparison';
   const formula = hasScore(report) ? report.components.map(item => scoreFormat.format(item.score) + ' × ' + item.weight + '%').join(' + ')
-    + ' ≈ ' + scoreFormat.format(report.score) + '.' : '';
+    + '. После округления до десятых — ' + scoreFormat.format(report.score) + '.' : '';
   return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников"><h3>Общая оценка</h3>
-    <p>${hasScore(report) ? 'Умножаем баллы на веса, складываем и округляем результат до десятых. ' + formula : esc(verdict(report))}</p>`
+    <p>${hasScore(report) ? 'Умножаем баллы на веса и складываем. ' + formula : esc(verdict(report))}</p>`
     + report.components.map(item => `<section><h3>${esc(item.label)} (${esc(item.weight)}%)</h3><p>${esc(item.detail)}</p>
       ${item.missing.length ? `<p><b>Чего не хватает.</b> ${esc(item.missing.join(' '))}</p>` : ''}
       ${item.trip_detail ? `<p><b>Цены на конкретные выходные.</b> ${esc(item.trip_detail)}</p>` : ''}

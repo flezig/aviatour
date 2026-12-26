@@ -1,10 +1,11 @@
-// Страница города (готовый HTML с сервера, цены из Москвы): цены из города посетителя, выбор города вылета,
+// Страница города: цены из города посетителя, выбор города вылета,
 // время цен по часам посетителя, пометки «Реклама» со сведениями из config.js, цели Метрики.
 import './lib/city-rating.js';
 import { $, adMark } from './lib/ui.js';
 import { goal } from './lib/measure.js';
 import { fmtDay, fmtTime, localZone } from './lib/format.js';
-import { currentOrigin, saveOrigin } from './lib/origin.js';
+import { storedOrigin } from './lib/origin.js';
+import { initOriginSheet } from './lib/origin-sheet.js';
 
 const main = document.querySelector('[data-city]');
 const city = main.dataset.city, fixed = main.dataset.fixed === '1';
@@ -18,7 +19,7 @@ function polish(root) {
   for (const mark of root.querySelectorAll('[data-ad]')) mark.outerHTML = adMark(mark.dataset.ad);
 }
 
-// Цены, месяцы и жильё из другого города вылета — тот же HTML, что сервер рисует для Москвы.
+// Цены, месяцы и жильё только после выбора города вылета.
 async function show(origin, refocus = false) {
   if (!origin || origin.code === city || origin.code === shown) return;
   loading?.abort();
@@ -53,33 +54,7 @@ document.addEventListener('click', (event) => {
   if (partner) goal('affiliate_click', { partner: partner.dataset.partner, block: partner.dataset.block, city });
 });
 
-const sheet = $('originSheet');
-if (!fixed && sheet) {
-  const filter = $('originFilter'), options = [...sheet.querySelectorAll('[data-origin]')];
-  const filterOrigins = () => {
-    const term = filter.value.toLocaleLowerCase('ru').trim();
-    for (const row of options) {
-      row.hidden = ![row.dataset.name, row.dataset.iata, row.dataset.origin].some(s => s.toLocaleLowerCase('ru').includes(term));
-      if (row.dataset.origin === shown) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
-    }
-    $('noOrigins').hidden = options.some(row => !row.hidden);
-  };
-  filter.addEventListener('input', filterOrigins);
-  main.addEventListener('click', event => {
-    if (!event.target.closest('[data-origin-pick]')) return;
-    filter.value = '';
-    filterOrigins();
-    sheet.showModal();
-    filter.focus();
-  });
-  sheet.addEventListener('click', (event) => {
-    const row = event.target.closest('[data-origin]');
-    if (row) {
-      const origin = { code: row.dataset.origin, iata: row.dataset.iata, all: row.dataset.all === '1', name: row.dataset.name, from: row.dataset.from };
-      saveOrigin(origin, true);
-      sheet.close();
-      show(origin, true);
-    } else if (event.target === sheet || event.target.closest('[data-close]')) sheet.close();
-  });
-  currentOrigin().then(show);
+if (!fixed) {
+  initOriginSheet(main, () => shown, origin => show(origin, true));
+  if (!shown) show(storedOrigin());
 }

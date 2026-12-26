@@ -42,7 +42,9 @@ async function setup(t, mobile, sample = offers) {
   });
   page.setDefaultTimeout(7000);
   await page.clock.setFixedTime(new Date(today));
-  await page.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+  await page.addInitScript(city => {
+    if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+  }, origin);
   await page.route('**/api/v1/home?*', route => route.fulfill({ json: { origin, rows: [], offers: {}, notes: {}, usual: {} } }));
   await page.route('**/api/v1/search/web?*', route => {
     const p = new URL(route.request().url()).searchParams;
@@ -125,7 +127,8 @@ for (const mobile of [false, true]) {
     await showFilters(page);
     const direct = page.locator('[data-quick="direct"]');
     assert.equal(await page.locator('#resultFilters .chip svg, #searchShortcuts svg').count(), 0);
-    assert.equal(await direct.evaluate(el => getComputedStyle(el).textDecorationLine), 'underline');
+    assert.equal(await direct.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+    assert.notEqual(await direct.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     const choose = async (id, value) => {
       const field = page.locator('#' + id);
       await field.selectOption(value);
@@ -268,10 +271,10 @@ for (const mobile of [false, true]) {
     }
     const timing = page.locator('#results .offer .trip-timing');
     assert.match(await timing.innerText(), /32 ч 55 мин/);
-    assert.match(await timing.innerText(), /Дома вс, ≈ 19:10/);
+    assert.match(await timing.innerText(), /Дома вс, 19:10/);
     await page.locator('#results [data-offer="kzn"]').click();
     const detail = page.locator('#detail[open]');
-    assert.deepEqual(await detail.locator('.endpoint-time b').allTextContents(), ['06:45', '≈ 08:25', '17:20', '≈ 19:10']);
+    assert.deepEqual(await detail.locator('.endpoint-time b').allTextContents(), ['06:45', '08:25', '17:20', '19:10']);
     assert.match(await detail.locator('.trip-timing').innerText(), /Прилёт в Москву/);
     const other = await searchParams(page, () => detail.locator('.other-dates').click());
     assert.equal(other.get('tc'), 'KZN');
@@ -689,7 +692,7 @@ test('Сортировка после клавиатурного выбора с
     const style = getComputedStyle(el);
     return [style.outlineStyle, style.outlineColor, style.outlineOffset];
   });
-  assert.deepEqual(outline, ['solid', 'rgb(118, 103, 108)', '-3px']);
+  assert.deepEqual(outline, ['solid', 'rgb(101, 107, 116)', '-3px']);
   await sort.press('Tab');
   await page.locator('#length:focus-visible').waitFor();
 });

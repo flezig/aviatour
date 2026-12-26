@@ -25,8 +25,8 @@ export const leaveLine = (leave, tripDays) => leave ? `${days(leave)} отпус
 
 // Объяснение по нажатию на уровень цены.
 export function levelNote({ diff, usualText, pairs, month, nights }) {
-  const base = `Обычная цена ≈ ${usualText} — середина самых низких цен Aviasales на разные даты в ${inMonth(month)} для поездок на ${LENGTH_GROUPS[lengthGroup(nights)]} (${pairs} ${plural(pairs, 'пара', 'пары', 'пар')} дат).`;
-  return `${base} ${diff ? `Эта на ${Math.abs(diff)}% ${diff < 0 ? 'ниже' : 'выше'}.` : 'Эта — такая же.'}`;
+  const base = `Обычная цена — ${usualText}. Берём медиану минимальных цен Aviasales для поездок на ${LENGTH_GROUPS[lengthGroup(nights)]} в ${inMonth(month)} (${pairs} ${plural(pairs, 'пара', 'пары', 'пар')} дат).`;
+  return `${base} ${diff ? `Этот билет на ${Math.abs(diff)}% ${diff < 0 ? 'дешевле' : 'дороже'}.` : 'Цена билета совпадает с обычной.'}`;
 }
 
 // «Продолжить планирование»: та же поездка подешевела, подорожала или стоит столько же.
