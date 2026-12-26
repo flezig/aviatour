@@ -135,14 +135,12 @@
         <div class="field-group">
           <button type="button" class="pick" id="originPick" aria-haspopup="dialog" aria-controls="picker">
             <span class="pick-text"><span class="label">Откуда</span><span class="pick-value" id="originLabel">Выберите город</span></span>
-            <svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg>
           </button>
         </div>
 
         <div class="field-group">
           <button type="button" class="pick" id="destinationPick" aria-haspopup="dialog" aria-controls="picker">
             <span class="pick-text"><span class="label">Куда</span><span class="pick-value" id="destinationLabel">Куда угодно</span></span>
-            <svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg>
           </button>
         </div>
 
@@ -169,7 +167,6 @@
         <div class="field-group">
           <button type="button" class="pick" id="passengerPick" aria-haspopup="dialog" aria-controls="passengerPicker">
             <span class="pick-text"><span class="label">Пассажиры</span><span class="pick-value" id="passengerValue">1 взрослый</span></span>
-            <svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg>
           </button>
         </div>
 
@@ -178,7 +175,7 @@
       <button class="btn-primary search-go" type="submit" id="searchButton"><svg class="icon" aria-hidden="true"><use href="#ui-search"></use></svg><span id="searchAction">Показать направления</span></button>
     </form>
     <details class="flight-budget" id="flightBudget">
-      <summary class="chip"><span id="lineBudget">Бюджет</span><svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+      <summary class="chip"><span id="lineBudget">Бюджет</span></summary>
       <form class="budget-panel" id="budgetForm">
         <label for="budget">Максимум за билет, ₽</label>
         <input type="number" id="budget" min="5000" max="500000" inputmode="numeric" placeholder="Без лимита">
@@ -237,21 +234,29 @@
       </dialog>
       <section id="stayResults" aria-label="Подборка отелей" tabindex="-1" hidden>
         <div class="stay-heading">
-          <h2><span id="stayCount" role="status" aria-live="polite"></span></h2>
           <button type="button" class="stay-period" id="stayEditDates" aria-haspopup="dialog" aria-expanded="false" title="Изменить даты">
             <svg class="icon" aria-hidden="true"><use href="#ui-calendar"></use></svg>
             <span class="sr-only">Изменить даты, </span>
             <span id="stayNights" aria-live="polite"><span id="stayRange"></span><span id="stayDuration"></span></span>
           </button>
-          <label><span class="sr-only">Сортировка отелей</span>
-            <select id="stayOrder">
-              <option value="suggested">Рекомендуем</option>
+          <div class="stay-context">
+            <h2><span id="stayCount" role="status" aria-live="polite"></span></h2>
+            <button type="button" id="stayInfo" aria-controls="stayExplanation" aria-expanded="false" hidden>
+              <span id="staySource"></span>
+              <svg class="icon" aria-hidden="true"><use href="#ui-info"></use></svg>
+            </button>
+          </div>
+          <label class="stay-sort">
+            <span id="staySortLabel" aria-hidden="true">Сортировка</span>
+            <select id="stayOrder" aria-label="Сортировка отелей">
+              <option value="suggested">По умолчанию</option>
               <option value="rating">Выше оценка</option>
               <option value="price">Сначала дешевле</option>
               <option value="distance">Ближе к центру</option>
             </select>
           </label>
         </div>
+        <div id="stayExplanation" hidden></div>
         <p id="stayLoad" role="status"></p>
         <div id="stayFeed" hidden></div>
         <div id="stayAlso">
@@ -264,9 +269,9 @@
       <div class="tour-search">
         <label class="tour-origin"><span>Город вылета</span><select id="tourOrigin"><option value="" disabled>Выберите город</option><option value="MOW">Москва</option><option value="LED">Санкт-Петербург</option></select></label>
         <div class="tour-countries" id="tourCountries" role="group" aria-label="Пакетные туры на Travelata" hidden>
-          <a class="tour-country" data-tour-path="/turkey"><b>Турция</b><span>На Travelata <span aria-hidden="true">↗</span></span></a>
-          <a class="tour-country" data-tour-path="/egypt"><b>Египет</b><span>На Travelata <span aria-hidden="true">↗</span></span></a>
-          <a class="tour-country" data-tour-path="/uae"><b>ОАЭ</b><span>На Travelata <span aria-hidden="true">↗</span></span></a>
+          <a class="tour-country" data-tour-path="/turkey"><b>Турция</b><span class="sr-only">На Travelata</span></a>
+          <a class="tour-country" data-tour-path="/egypt"><b>Египет</b><span class="sr-only">На Travelata</span></a>
+          <a class="tour-country" data-tour-path="/uae"><b>ОАЭ</b><span class="sr-only">На Travelata</span></a>
         </div>
         <p class="caption tour-prompt" id="tourOriginPrompt" role="status">Для поиска выберите Москву или Санкт-Петербург.</p>
       </div>
@@ -283,45 +288,45 @@
       <div class="footer-sections">
         <div class="footer-column">
           <details>
-            <summary>Избранное<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Избранное</summary>
             <div class="footer-answer"><p>Нажмите на сердце на карточке, чтобы сохранить билет. Сохранённые варианты можно открыть по значку сердца вверху страницы.</p></div>
           </details>
           <details>
-            <summary>Мои поездки<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Мои поездки</summary>
             <div class="footer-answer"><p>Сохраните маршрут, чтобы вернуться к своему плану. «Мои поездки» открываются из шапки сайта.</p></div>
           </details>
           <details>
-            <summary>Куда улететь<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Куда улететь</summary>
             <div class="footer-answer"><p>На главной есть подборки на выходные, каникулы и под разный бюджет.</p></div>
           </details>
           <details>
-            <summary>Все города<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Все города</summary>
             <div class="footer-answer"><p>В каталоге «Города» в шапке можно найти направление по названию.</p></div>
           </details>
           <details>
-            <summary>Рейтинги и погода<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Рейтинги и погода</summary>
             <div class="footer-answer"><p>Рейтинг на карточке показывает, насколько город подходит для поездки в выбранном месяце. В оценке учитываются доступные данные о погоде и других условиях.</p></div>
           </details>
         </div>
         <div class="footer-column">
           <details>
-            <summary>Как мы считаем<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Как мы считаем</summary>
             <div class="footer-answer"><p>Цена билета указана за перелёт туда и обратно для одного взрослого. В карточках отелей среднюю цену за ночь умножаем на число ночей. <a href="/how-we-count.html">Как считаем стоимость перелёта</a>.</p></div>
           </details>
           <details>
-            <summary>Как мы зарабатываем<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
-            <div class="footer-answer"><p>Aviator может получить комиссию за покупку по партнёрской ссылке. За переходы по ссылке «Номера и цены» на 101Hotels Aviator комиссию не получает. <a href="/how-we-earn.html">Где вы платите</a>.</p></div>
+            <summary>Как мы зарабатываем</summary>
+            <div class="footer-answer"><p>Aviator может получить комиссию за покупку по партнёрской ссылке. За переходы по ссылке «К номерам» на 101Hotels Aviator комиссию не получает. <a href="/how-we-earn.html">Где вы платите</a>.</p></div>
           </details>
           <details>
-            <summary>О проекте<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>О проекте</summary>
             <div class="footer-answer"><p>В Aviator можно сравнить перелёты и подобрать отель на даты рейса. <a href="/about.html">Как спланировать поездку</a>.</p></div>
           </details>
           <details>
-            <summary>Авторы фото<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Авторы фото</summary>
             <div class="footer-answer"><p>Нажмите на фото отеля, чтобы увидеть снимок крупнее, имя автора и лицензию. Подпись к фотографии в шапке находится ниже. <a href="/credits.html">Источники фотографий городов</a>.</p></div>
           </details>
           <details>
-            <summary>Конфиденциальность<svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg></summary>
+            <summary>Конфиденциальность</summary>
             <div class="footer-answer"><p>Избранное и планы поездок хранятся в браузере. Для поиска отелей рядом расстояния рассчитываются на вашем устройстве. <a href="/privacy.html">Какие данные использует Aviator</a>.</p></div>
           </details>
         </div>

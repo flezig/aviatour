@@ -113,7 +113,7 @@ def survey_cost(city, year, month, today):
         return None
     period = observed.strftime("%d.%m.%Y")
     rates = SURVEY_RATES[city]
-    units = {"hotel": "ночь в гостинице 3★ на человека", "meal": "обед в столовой или кафе", "bus": "поездка на городском автобусе"}
+    units = {"hotel": "ночь в трёхзвёздочной гостинице на человека", "meal": "обед в столовой или кафе", "bus": "поездка на городском автобусе"}
     if any(key not in rates for key in units):
         details = ", ".join(f"{label} — {rubles(rates[key])}" for key, label in units.items() if key in rates)
         absent = ", ".join(label for key, label in units.items() if key not in rates)
@@ -136,7 +136,7 @@ def survey_cost(city, year, month, today):
     reference = median(peers)
     basket = dict(rows)[city]
     score = min(10, max(0, 5 + 5 * math.log2(reference / basket)))
-    detail = (f'Средние городские цены Росстата на {period}. Две ночи в гостинице 3★ по '
+    detail = (f'Средние городские цены Росстата на {period}. Две ночи в трёхзвёздочной гостинице по '
               f'{rubles(rates["hotel"])} с человека, четыре обеда в столовой или кафе по {rubles(rates["meal"])} '
               f'и четыре поездки на автобусе по {rubles(rates["bus"])}. Корзина — {rubles(basket)}, '
               f'медиана группы сравнения — {rubles(reference)} (других городов: {len(peers)}). '
@@ -222,7 +222,7 @@ def costs(evidence, month, year, today, survey_city, world_prices):
                            "Условия и даты приведены у каждого источника.")
         part["sources"].extend(dict(source(obs["label"], obs["url"]), note=obs["detail"]) for obs in observations)
         part["missing"] = [
-            "Нужны сопоставимые городские цены на проживание одного человека в гостинице 3★ и на обычный обед.",
+            "Нужны сопоставимые городские цены на проживание одного человека в трёхзвёздочной гостинице и на обычный обед.",
             "Нужна полная корзина и сопоставимая группа минимум из 20 городов за тот же период.",
         ]
         if "bus" not in kinds and not fare_current:

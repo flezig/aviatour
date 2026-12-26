@@ -1,5 +1,5 @@
 import { $, esc, icon } from './ui.js';
-import { fmtDate, fmtMoney, fmtTime, localZone, nightsLabel, plural } from './format.js';
+import { fmtDate, moneyHtml, fmtTime, localZone, nightsLabel, plural } from './format.js';
 import { METRO_METERS, NEAR_METERS, hotelMapLink, nearestCity, nights, propertyLink, selectStays, stayOptions } from './stay-results.js';
 
 const labels = {
@@ -69,17 +69,16 @@ function features({ flags, quote }) {
 function amount({ price, quote }, count) {
   if (!price) return '<span class="caption">Цена по запросу</span>';
   const discount = quote?.previous ? Math.floor(100 * (quote.previous - price) / quote.previous) : 0;
-  const old = quote?.previous ? `<span class="stay-before"><del>${fmtMoney(quote.previous)}</del>${discount ? ' −' + discount + '%' : ''}</span>` : '';
+  const old = quote?.previous ? `<span class="stay-before"><del>${moneyHtml(quote.previous)}</del>${discount ? ' −' + discount + '%' : ''}</span>` : '';
   const estimate = quote ? '' : ' title="Расчёт по средней цене за ночь"';
   const label = quote ? '' : '<span class="sr-only">Средняя стоимость </span>';
-  return `${old}<span class="stay-amount"${estimate}>${label}<strong>${fmtMoney(price)}</strong> <span>за ${nightsLabel(count)}</span></span>`;
+  return `${old}<span class="stay-amount"${estimate}>${label}<strong>${moneyHtml(price)}</strong> <span>за ${nightsLabel(count)}</span></span>`;
 }
 
 function hotelCard(row, stay, nearby) {
   const { hotel, distance: meters, quote } = row;
   const rating = hotel.reviews && hotel.score > 0
-    ? `<p class="stay-score"><b>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.94 2.02a1.16 1.16 0 0 1 2.12 0l2.02 4.32 4.68.58a1.16 1.16 0 0 1 .66 2L15 12.17l.91 4.67a1.16 1.16 0 0 1-1.7 1.23L10 15.75l-4.21 2.32a1.16 1.16 0 0 1-1.7-1.23L5 12.17 1.58 8.92a1.16 1.16 0 0 1 .66-2l4.68-.58Z"/></svg><span class="sr-only">Оценка гостей&nbsp;</span>${number.format(hotel.score / 2)}<small> из 5</small></b>
+    ? `<p class="stay-score"><b><span class="sr-only">Оценка гостей&nbsp;</span>${number.format(hotel.score / 2)}<small> из 5</small></b>
         <span>(${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')})</span></p>`
     : '<p class="caption">Пока нет оценок</p>';
   const station = hotel.station ? `Метро «${esc(hotel.station)}», ${distance(hotel.metroM)}` : '';
@@ -88,7 +87,7 @@ function hotelCard(row, stay, nearby) {
     : `${distance(hotel.centerM)} до центра`;
   const source = propertyLink(hotel, stay);
   const check = source ? `<a class="stay-check" href="${esc(source)}" ${outside}
-    aria-label="Номера и цены на 101Hotels, ${esc(hotel.name)}">Номера и цены</a>` : '';
+    aria-label="К номерам на 101Hotels, ${esc(hotel.name)}">К номерам</a>` : '';
   const left = quote?.roomsLeft;
   const scarcity = left ? `<p class="stay-left">${left === 1 ? 'Остался 1 номер' : 'Осталось ' + left + ' номера'} по этому тарифу</p>` : '';
   const map = hotelMapLink(hotel);
@@ -118,15 +117,10 @@ function hotelCard(row, stay, nearby) {
 
 function information(observed, nearby) {
   const day = fmtDate(new Date(observed), 'UTC');
-  return `<details class="stay-explain">
-    <summary>Об оценках и ценах</summary>
-    <div>
-      <p>Подборка по данным <a href="https://101hotels.com/" ${outside}>101Hotels</a> за ${esc(day)}. Оценку гостей делим на два, чтобы перевести её из десятибалльной шкалы в пятибалльную.</p>
-      <p>Для сравнения умножаем среднюю цену номера за ночь на число ночей. Точная стоимость зависит от дат, состава гостей и тарифа.</p>
+  return `<p>Подборка по данным <a href="https://101hotels.com/" ${outside}>101Hotels</a> за ${esc(day)}. Оценку гостей делим на два, чтобы перевести её из десятибалльной шкалы в пятибалльную.</p>
+      <p>Если тарифа на ваши даты нет, умножаем среднюю цену за ночь на число ночей. Проверьте стоимость и наличие номеров на 101Hotels.</p>
       <p>В справочных карточках завтрак и бесплатная отмена могут относиться к разным тарифам. Ванная есть в отдельных категориях номеров. За сауну, джакузи или бассейн возможна доплата.</p>
-      <p>Расстояния указаны по прямой. «Рядом с метро» означает до ${METRO_METERS} м от станции.${nearby ? ' Поиск рядом охватывает ' + NEAR_METERS / 1000 + ' км. Координаты остаются на устройстве.' : ''}</p>
-    </div>
-  </details>`;
+      <p>Расстояния указаны по прямой. «Рядом с метро» означает до ${METRO_METERS} м от станции.${nearby ? ' Поиск рядом охватывает ' + NEAR_METERS / 1000 + ' км. Координаты остаются на устройстве.' : ''}</p>`;
 }
 
 const credits = `<p class="stay-credits">Схемы и станции метро — <a href="https://openfreemap.org/" ${outside}>OpenFreeMap</a>,
@@ -139,6 +133,12 @@ export function createStayFeed() {
   const load = $('stayLoad');
   const filters = new Set();
   const photoDialog = $('stayPhoto');
+  const explanation = $('stayExplanation');
+  const info = $('stayInfo');
+  info.addEventListener('click', () => {
+    explanation.hidden = !explanation.hidden;
+    info.setAttribute('aria-expanded', String(!explanation.hidden));
+  });
   root.addEventListener('error', event => {
     const button = event.target.closest('.stay-photo');
     if (!button) return;
@@ -203,13 +203,13 @@ export function createStayFeed() {
     if (!costs && order === 'price') order = 'suggested';
     const estimates = variants.some(row => row.price && !row.quote);
     const note = stay.adults > 8 ? 'Для девяти взрослых проверьте наличие на Авиасейлс.' :
-      stay.ages.length ? 'При проверке на 101Hotels добавьте детей и укажите их возраст.' :
-      estimates && variants.some(row => row.quote) ? 'Для отелей без тарифа на эти даты показана средняя цена. Наличие — на 101Hotels.' :
-      estimates ? 'Показаны средние цены. Точные тарифы и наличие — на 101Hotels.' :
-      'Цены и наличие номеров уточняйте на 101Hotels.';
+      stay.ages.length ? 'На 101Hotels добавьте детей и укажите их возраст.' : '';
+    $('staySource').textContent = estimates ? 'Средние цены 101Hotels' : costs ? 'Тарифы 101Hotels' : 'Оценки 101Hotels';
+    info.hidden = false;
+    explanation.innerHTML = information(catalog.observed, nearby);
     const hadFocus = root.contains(document.activeElement);
     const scroll = $('stayQuickFilters')?.scrollLeft ?? 0;
-    root.innerHTML = `<div class="stay-notice"><p>${note}</p>${information(catalog.observed, nearby)}</div>
+    root.innerHTML = `${note ? `<p class="stay-notice">${note}</p>` : ''}
       <div id="stayToolbar" role="group" aria-label="Фильтры отелей">
         <button type="button" id="stayReset" data-reset-stays hidden></button>
         <button type="button" id="stayPrevious" aria-controls="stayQuickFilters" aria-label="Предыдущие фильтры">${icon('arrow-left')}</button>
@@ -232,12 +232,18 @@ export function createStayFeed() {
     priceSort.hidden = priceSort.disabled = !costs;
     orderSelect.querySelector('[value=distance]').textContent = nearby ? 'Ближе ко мне' : 'Ближе к центру';
     orderSelect.value = order;
+    function sortLabel() {
+      $('staySortLabel').textContent = {
+        suggested: 'Сортировка', price: 'По цене', rating: 'По оценке', distance: 'По близости'
+      }[order];
+    }
+    sortLabel();
     function update() {
       showRows(stay, nearby);
       const top = $('stayToolbar').offsetHeight;
       if ($('stayCards').getBoundingClientRect().top < top - 4) $('stayCards').scrollIntoView({ block: 'start' });
     }
-    orderSelect.onchange = () => { order = orderSelect.value; update(); };
+    orderSelect.onchange = () => { order = orderSelect.value; sortLabel(); update(); };
     root.onclick = event => {
       const button = event.target.closest('button');
       if (!button) return;
@@ -289,6 +295,9 @@ export function createStayFeed() {
     refreshAt = Infinity;
     panel.hidden = !stay.city || !stay.checkout;
     root.hidden = true;
+    info.hidden = true;
+    info.setAttribute('aria-expanded', 'false');
+    explanation.hidden = true;
     sizes.disconnect();
     root.replaceChildren();
     root.onclick = null;

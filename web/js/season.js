@@ -1,6 +1,6 @@
 import './site.js';
 import { tripScores } from './lib/season-scores.js';
-import { fmtMoney, fmtDay, localZone } from './lib/format.js';
+import { moneyHtml, fmtDay, localZone } from './lib/format.js';
 import { storedOrigin } from './lib/origin.js';
 import { initOriginSheet } from './lib/origin-sheet.js';
 
@@ -51,7 +51,7 @@ async function fares() {
       return offers;
     }
     const [key, offer] = found;
-    document.getElementById('seasonPrice').textContent = 'от '+fmtMoney(offer.minor);
+    document.getElementById('seasonPrice').innerHTML = 'от '+moneyHtml(offer.minor);
     const ordered = offers.map(([,item]) => item.minor).sort((a,b)=>a-b);
     let comparison = '';
     if (ordered.length >= 3) {

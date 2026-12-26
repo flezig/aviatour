@@ -84,14 +84,28 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     await page.locator('.stay-submit').click();
     const card = page.locator('[data-hotel=kzn6]');
     assert.equal(await page.locator('#stayCards .stay-card').count(), 12);
-    assert.match(await card.locator('.stay-score').innerText(), /4,55 из 5/);
+    const rating = card.locator('.stay-score');
+    assert.match((await rating.innerText()).replace(/\s+/g,' '), /4,55 из 5 \(1 346 отзывов\)/);
+    assert.equal(await rating.locator('svg,img').count(), 0);
+    assert.doesNotMatch(await rating.innerText(), /[★☆⭐]/);
     const text = (await card.innerText()).replace(/\s+/g,' ');
     assert.match(text, /10 900 ₽ за 2 ночи/);
-    assert.match(await page.locator('.stay-notice').innerText(), /средние цены.*101Hotels/);
+    const source = page.getByRole('button', { name: 'Средние цены 101Hotels' });
+    assert.ok(await source.isVisible());
+    assert.ok(await page.locator('#stayExplanation').isHidden());
+    await source.click();
+    assert.match(await page.locator('#stayExplanation').innerText(), /среднюю цену за ночь/);
+    await source.click();
+    assert.equal(await source.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#staySortLabel').innerText(), 'Сортировка');
+    assert.ok(await card.locator('.stay-amount .price-digits').evaluate(el => {
+      const css = getComputedStyle(el);
+      return parseFloat(css.wordSpacing) < 0 && parseFloat(css.wordSpacing) >= -2 && !el.textContent.includes('₽');
+    }));
     assert.doesNotMatch(text, /Ориентир|Остал[ао]с|−\d+%/);
     assert.equal(await card.locator('del').count(), 0);
-    const rooms = card.getByRole('link', { name: /Номера и цены на 101Hotels, Гранд Отель Казань/ });
-    assert.equal(await rooms.innerText(), 'Номера и цены');
+    const rooms = card.getByRole('link', { name: /К номерам на 101Hotels, Гранд Отель Казань/ });
+    assert.equal(await rooms.innerText(), 'К номерам');
     assert.equal(await rooms.locator('svg').count(), 0);
     assert.ok((await rooms.boundingBox()).height >= 44);
     const url = new URL(await rooms.getAttribute('href'));
@@ -147,7 +161,11 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
         primary: style('.stay-submit').backgroundColor
       };
     });
-    assert.equal(palette.button, palette.ink);
+    assert.equal(palette.button, palette.primary);
+    assert.ok(await page.locator('.stay-check').first().evaluate(a => {
+      const css = getComputedStyle(a);
+      return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.textDecorationLine === 'underline';
+    }));
     assert.equal(palette.rating, palette.ink);
     assert.equal(palette.active, palette.primary);
     assert.notEqual(palette.active, palette.inactive);
@@ -167,6 +185,7 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.ok((await ids(page)).includes('kzn6'));
     assert.ok(!(await ids(page)).includes('kzn8'));
     await page.locator('#stayOrder').selectOption('price');
+    assert.equal(await page.locator('#staySortLabel').innerText(), 'По цене');
     const prices = await page.locator('.stay-cost strong').evaluateAll(els => els.map(el => Number(el.innerText.replace(/[^\d]/g,''))));
     assert.deepEqual(prices, [...prices].sort((a,b) => a-b));
     await period.click();
@@ -187,6 +206,24 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.match(await page.locator('.stay-check').first().getAttribute('href'), /adults=3/);
   });
 }
+
+test('даты двух месяцев, источник и сортировка помещаются без повторяющихся стрелок', async t => {
+  const page = await setup(t, webkit, 320);
+  await page.goto(base + path.replace('2027-01-15', '2027-02-26').replace('2027-01-17', '2027-03-20'));
+  await page.locator('#stayCards article').first().waitFor();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  assert.equal(await page.locator('#stayNights').innerText(), '26 февраля – 20 марта, 22 ночи');
+  assert.equal(await page.locator('#panel-stays use[href="#ui-chevron-down"]').count(), 0);
+  assert.ok(await page.locator('.stay-guests select').evaluate(el => getComputedStyle(el).backgroundImage === 'none'));
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.ok(await page.locator('#stayNights').evaluate(el => {
+      const css = getComputedStyle(el);
+      return el.getBoundingClientRect().height <= parseFloat(css.lineHeight) + 1 &&
+        el.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth;
+    }));
+  }
+});
 
 test('ближайшие отели только после нажатия, координаты не уходят в запросы и хранилища', async t => {
   const page = await setup(t, chromium, 390, { permissions: ['geolocation'], geolocation: data });

@@ -3,7 +3,7 @@ import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRan
 import { carrierChoices, DEPARTURES, STAYS, fitsFlightOptions, readFlightOptions, setFlightOptions } from './lib/flight-filters.js';
 // Поиск поездок (главная). Правила повторяют приложение iOS (Aviator/Utilities/SearchRules.swift); источник истины — сервер.
 import { $, esc, icon, adMark } from './lib/ui.js';
-import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
+import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, moneyHtml, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
 import { snapshot, tripPath, savedTrips, firstPrompt, saveTrip, tripDates } from './lib/trip.js';
 import { cityRating } from './lib/city-rating.js';
 import { oneAdult, groupSize, passengerLabel, ticketAction, setPassengerParams, passengersFromParams } from './lib/passengers.js';
@@ -330,7 +330,7 @@ function offerCard(offer, holiday, photos) {
   const departure = fmtTime(x.dep, offer.origin_timezone);
   const dates = shortRange(x.out.key, x.back.key);
   const label = `${offer.city}, ${dates}, вылет в ${departure}, ${fmtMoney(offer.price_minor)}. Открыть билет`;
-  const price = `<span class="offer-price">от ${esc(fmtMoney(offer.price_minor))}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
+  const price = `<span class="offer-price">от ${moneyHtml(offer.price_minor)}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
   if (searchResult && state.performed.destination) {
     // У одного направления различаются даты и рейсы. Используем талон из карточки поездки.
     return `<article class="offer pass">
@@ -424,7 +424,7 @@ function compareTable(offers, distinguishFlights = false) {
   const prices = offers.map(offer => offer.price_minor);
   const lowest = Math.min(...prices), highest = Math.max(...prices);
   const priceCell = offer => {
-    const price = `<b>${esc(fmtMoney(offer.price_minor))}</b>`;
+    const price = `<b>${moneyHtml(offer.price_minor)}</b>`;
     if (offer.price_minor !== lowest || lowest === highest) return price;
     const note = offers.length === 2 ? `На ${fmtMoney(highest - lowest)} дешевле` : 'Минимальная цена';
     return `${price}<small class="compare-price-note">${esc(note)}</small>`;
@@ -542,7 +542,7 @@ async function updateBudgetHint() {
   const priceBasis = groupSize(q.passengers) > 1 ? 'туда и обратно за одного взрослого' : 'туда и обратно';
   slot.innerHTML = `<h3>В пределах бюджета билетов нет</h3>
     <p><strong>${esc(offer.origin_city)} → ${esc(offer.city)}</strong><br>${esc(dates)}, ${esc(stayLabel(offer))}</p>
-    <p><b class="offer-price">${esc(fmtMoney(offer.price_minor))}</b> ${priceBasis}<br>На ${esc(fmtMoney(offer.price_minor - q.budget * 100))} выше бюджета</p>
+    <p><b class="offer-price">${moneyHtml(offer.price_minor)}</b> ${priceBasis}<br>На ${moneyHtml(offer.price_minor - q.budget * 100)} выше бюджета</p>
     ${note ? `<span class="caption">${esc(note)}</span>` : ''}
     <button type="button" class="btn-inline" data-action="budgetTicket" data-ticket="${esc(offer.id)}">Открыть билет</button>`;
 }
@@ -744,7 +744,7 @@ function openDetail(offer, tripRow = null) {
         ${holidayDetails && (holiday || (state.view === 'collection' && state.collection === 'holidays')) ? `<p class="caption trip-leave">${esc(holidayDetails)}</p>` : ''}
       </div>
       <div class="pass-stub">
-        <p class="pass-price">${esc(fmtMoney(offer.price_minor))}</p>
+        <p class="pass-price">${moneyHtml(offer.price_minor)}</p>
         <p class="caption">Билеты туда и обратно за одного взрослого.${groupSize(currentPassengers()) > 1 ? ' Цену на всех пассажиров покажет Aviasales.' : ''}</p>
         <details class="fare-explanation">
           <summary>О цене и времени</summary>
@@ -757,14 +757,14 @@ function openDetail(offer, tripRow = null) {
     ${hotel ? hotelBlock(offer, hotel) : ''}
     ${hint ? `<section class="idea">
       <h3>Дольше — дешевле</h3>
-      <p>Если вернуться ${esc(fmtDay(facts(hint.trip).ret, offer.destination_timezone, true))}, билеты будут на <b>${esc(fmtMoney(hint.saving))} дешевле</b>, а на месте — на ${esc(daysLabel(hint.days))} больше.</p>
+      <p>Если вернуться ${esc(fmtDay(facts(hint.trip).ret, offer.destination_timezone, true))}, билеты будут на <b>${moneyHtml(hint.saving)} дешевле</b>, а на месте — на ${esc(daysLabel(hint.days))} больше.</p>
       <p class="caption">${hint.sameFlight ? 'Туда тот же рейс' : `Вылет в тот же день, в ${esc(fmtTime(facts(hint.trip).dep, offer.origin_timezone))}`}. Жильё и еда на лишние дни — отдельно.</p>
-      <button type="button" class="btn-inline" data-longer>Посмотреть за ${esc(fmtMoney(hint.trip.price_minor))}</button>
+      <button type="button" class="btn-inline" data-longer>Посмотреть за ${moneyHtml(hint.trip.price_minor)}</button>
     </section>` : ''}
     ${nearby ? `<section class="idea">
       <h3>Дешевле в соседние дни</h3>
-      <p>Вылет ${esc(fmtDay(facts(nearby.trip).dep, offer.origin_timezone, true))} — на ${esc(daysLabel(Math.abs(nearby.shift)))} ${nearby.shift < 0 ? 'раньше' : 'позже'} — и билеты на <b>${esc(fmtMoney(nearby.saving))} дешевле</b>. Поездка той же длины.</p>
-      <button type="button" class="btn-inline" data-shifted>Посмотреть за ${esc(fmtMoney(nearby.trip.price_minor))}</button>
+      <p>Вылет ${esc(fmtDay(facts(nearby.trip).dep, offer.origin_timezone, true))} — на ${esc(daysLabel(Math.abs(nearby.shift)))} ${nearby.shift < 0 ? 'раньше' : 'позже'} — и билеты на <b>${moneyHtml(nearby.saving)} дешевле</b>. Поездка той же длины.</p>
+      <button type="button" class="btn-inline" data-shifted>Посмотреть за ${moneyHtml(nearby.trip.price_minor)}</button>
     </section>` : ''}
     ${guideBlock(offer.city_code)}
     ${routeCard(offer, true)}
@@ -773,7 +773,7 @@ function openDetail(offer, tripRow = null) {
       <h3>За эти же деньги</h3>
       ${alike.map((other) => `<button type="button" class="alike-row" data-similar="${esc(other.id)}">
         <span><b>${esc(other.city)}</b><span class="caption">${esc(fmtRange(facts(other).dep, facts(other).ret, other.origin_timezone, other.destination_timezone))}</span></span>
-        <b class="alike-price">${esc(fmtMoney(other.price_minor))}</b>
+        <b class="alike-price">${moneyHtml(other.price_minor)}</b>
       </button>`).join('')}
     </section>` : ''}
     <p class="caption">Покупка и оплата на Aviasales. Ссылка откроется в новой вкладке.</p>
@@ -834,7 +834,7 @@ function passTile(offer, row, photos) {
       <div class="cities"><span>${esc(offer.origin_city)}</span><span>${esc(offer.city)}</span></div>
     </div>
     <div class="pass-stub">
-      <p class="pass-price">от ${esc(fmtMoney(offer.price_minor))}</p>
+      <p class="pass-price">от ${moneyHtml(offer.price_minor)}</p>
       <div class="legs"><span><small>Туда</small><b>${esc(fmtDay(x.dep, offer.origin_timezone, true))}</b></span><span><small>Обратно</small><b>${esc(fmtDay(x.ret, offer.destination_timezone, true))}</b></span><span><small>На месте</small><b>${esc(stayLabel(offer))}</b></span></div>
       ${flightMeta(offer)}
     </div></div>${openButton(offer, row)}</article>`;
@@ -846,7 +846,7 @@ function stampTile(offer, row, note, photos) {
     ${photos(offer, { showName: true })}
     <div class="tile-body">
       <h3 class="tile-city sr-only">${esc(offer.city)}</h3>
-      <b class="tile-price">от ${esc(fmtMoney(offer.price_minor))}</b>
+      <b class="tile-price">от ${moneyHtml(offer.price_minor)}</b>
       <p class="tile-dates">${esc(fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone))}, ${esc(stayLabel(offer))}</p>
       ${flightMeta(offer)}
       ${note ? `<p class="tile-note">${note}</p>` : ''}
@@ -867,8 +867,8 @@ function rowSection(key, title, hint, tiles, action, pass = false, mark = 'weeke
 function recentPriceNote(item, latest) {
   const change = latest ? priceChange(item.price, latest.price_minor) : null;
   return !change ? `цена на ${esc(fmtDay(new Date(item.offer.received_at), localZone))}`
-      : change.kind === 'down' ? `<span class="down">подешевело на ${esc(fmtMoney(change.amount))}</span>`
-      : change.kind === 'up' ? `подорожало на ${esc(fmtMoney(change.amount))}` : 'цена та же';
+      : change.kind === 'down' ? `<span class="down">подешевело на ${moneyHtml(change.amount)}</span>`
+      : change.kind === 'up' ? `подорожало на ${moneyHtml(change.amount)}` : 'цена та же';
 }
 function recentRow(photos = portraitGroup()) {
   const trips = state.recent.filter((item) => facts(item.offer).dep > Date.now());
@@ -914,7 +914,7 @@ function directionList(catalog = false) {
     const params = new URLSearchParams({ from: origin.iata, to: offer.destination_airport, tc: offer.city_code, month: facts(offer).out.key.slice(0, 7), weekend: '0' });
     if (origin.all) params.set('fc', origin.code);
     setPassengerParams(params, state.query.passengers);
-    return `<a class="direction-link" data-city="${esc(offer.city_code)}" href="/?${esc(params.toString())}">${portrait(offer.city_code, offer.city)}<span class="direction-info"><b>${esc(offer.city)}</b><span>от ${esc(fmtMoney(offer.price_minor))}</span></span></a>`;
+    return `<a class="direction-link" data-city="${esc(offer.city_code)}" href="/?${esc(params.toString())}">${portrait(offer.city_code, offer.city)}<span class="direction-info"><b>${esc(offer.city)}</b><span>от ${moneyHtml(offer.price_minor)}</span></span></a>`;
   }).join('');
   if (catalog) return links;
   const toggle = sorted.length > 4 && $('directionCatalog') ? `<button type="button" class="btn-inline directions-toggle" aria-haspopup="dialog" aria-controls="directionCatalog">Все направления (${sorted.length})</button>` : '';

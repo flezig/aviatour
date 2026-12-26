@@ -15,8 +15,7 @@ export function cityRating(code, { month, year }, from, name, all, { onPhoto = f
     query.set('from', from);
     if (airportCode.test(all)) query.set('fc', all);
   }
-  const label = onPhoto ? '<span class="city-rating-mark" aria-hidden="true">★</span>'
-    : '<span class="city-rating-label">Рейтинг города</span>';
+  const label = onPhoto ? '' : '<span class="city-rating-label">Рейтинг города</span>';
   return `<a hidden class="city-rating${onPhoto ? ' city-rating--photo' : ''}" data-rating-city="${esc(code)}" data-rating-month="${month}"
     ${query.has('year') ? `data-rating-year="${year}"` : ''} data-rating-name="${esc(name)}"
     href="/season/${encodeURIComponent(code)}?${esc(query)}#city-rating">${label}<span class="city-rating-value"></span></a>`;

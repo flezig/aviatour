@@ -63,9 +63,8 @@ body.other-service .footer { margin-top: 5rem; }
 }
 .stay-field span { font-size: var(--fs-cap); color: var(--ink-2); font-weight: 600; }
 .stay-field b { overflow-wrap: anywhere; }
-.service-form select, .stay-field select { background-position: right center; }
-.service-form select { padding-inline-end: 22px; }
-.stay-field select { max-width: 100%; padding: 0 22px 0 0; border: 0; background-color: var(--card); color: var(--ink); font: 600 16px var(--f-text); }
+.service-form select:not([multiple]) { background-image: none; cursor: pointer; }
+.stay-field select { max-width: 100%; padding: 0; border: 0; background-color: var(--card); color: var(--ink); font: 600 16px var(--f-text); }
 button.stay-field:hover { background: var(--fill); }
 .stay-guests { border: 0; }
 .stay-meta { padding: 8px 12px; margin-top: 8px; width: fit-content; max-width: 100%; background: var(--card); border-radius: 8px; }
@@ -154,7 +153,6 @@ button.stay-field:hover { background: var(--fill); }
   text-decoration: none;
 }
 .tour-country:hover { text-decoration: underline; }
-.tour-country > span { font-size: var(--fs-cap); }
 .tour-prompt { margin: 0; }
 @media (max-width: 599px) {
   .tour-origin { width: 100%; }

@@ -53,6 +53,7 @@ body:not(.filters-open) #resultFilters { display: none; }
 @media (hover: hover) {
   .result-filters .chip[aria-pressed=false]:hover, .filter-field:hover { background-color: var(--fill); color: var(--ink); }
 }
+#sort:not([multiple]) {background-image:var(--sort-icon)}
 .filter-fields { flex: 1 1 410px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
 .filter-field { position: relative; min-width: 0; }
 .filter-field + .filter-field::before {
@@ -65,7 +66,7 @@ body:not(.filters-open) #resultFilters { display: none; }
 }
 .filter-field .menu {
   min-width: 0; width: 100%; height: 54px; border: 0; border-radius: 0;
-  padding: 18px 26px 0 12px; background-color: transparent; background-position: right 8px center;
+  padding: 18px 12px 0; background-color: transparent; background-image: none;
   font-size: 14px; text-overflow: ellipsis;
 }
 .filter-actions { display: flex; align-items: center; gap: var(--s-3); margin-left: auto; }
@@ -118,7 +119,7 @@ body:not(.filters-open) #resultFilters { display: none; }
 @media (max-width: 365px) {
   .result-filters .chip { padding-inline: 8px; }
   .filter-field > span { inset-inline: 8px; }
-  .filter-field .menu { padding-inline: 8px 23px; background-position: right 4px center; }
+  .filter-field .menu { padding-inline: 8px; }
   .filter-actions { gap: var(--s-2); }
   .filter-actions .filter-done { padding-inline: var(--s-2); }
   .flight-results .flight-budget summary { padding-inline: var(--s-2); gap: var(--s-1); }

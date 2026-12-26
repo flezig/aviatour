@@ -265,6 +265,8 @@ test('Пункты подвала раскрываются на месте бе�
   const summaries = footer.locator('summary:visible');
   const url = page.url();
   assert.ok(await summaries.count() >= 9);
+  assert.equal(await summaries.locator('svg').count(), 0);
+  assert.ok(await summaries.evaluateAll(els => els.every(el => getComputedStyle(el, '::after').content === 'none')));
   for (const summary of await summaries.all()) {
     const item = summary.locator('..');
     await summary.click();
