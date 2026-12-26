@@ -57,6 +57,12 @@ for (const mobile of [false, true]) {
     if (mobile) await card.tap(); else await card.hover();
     await panel.locator('tbody tr').first().waitFor();
     assert.equal(await panel.locator('tbody tr').count(), 4);
+    assert.equal(await panel.locator('tbody .rating-scale').count(), 4);
+    assert.ok(await panel.locator('tbody tr').evaluateAll(rows => rows.every(row => {
+      const label = row.querySelector('th'), scale = row.querySelector('.rating-scale');
+      return label.querySelector('use') && scale.getBoundingClientRect().width <= row.clientWidth &&
+        scale.getBoundingClientRect().width > 160 && scale.getBoundingClientRect().top >= label.getBoundingClientRect().bottom;
+    })));
     assert.equal(await panel.locator('h2').innerText(), 'Казань');
     assert.equal(await panel.locator('.rating-caption').innerText(), 'декабрь 2026');
     if (await panel.locator('.city-rating-gaps').count()) {
@@ -153,6 +159,8 @@ test('широкая таблица маршрутов прокручивает�
   await page.goto(url.href);
   for (const width of [320, 390, 375]) {
     await page.setViewportSize({ width, height: 812 });
+    assert.equal(await page.locator('#city-rating .rating-scale').count(), 4);
+    assert.ok(await page.locator('.rating-overview').evaluate(el => el.scrollWidth <= el.clientWidth));
     const comparison = page.locator('#city-weekend-comparison table');
     assert.ok(await comparison.evaluate(table => {
       const months = [...table.querySelectorAll('thead th:not(:first-child)')];

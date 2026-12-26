@@ -87,11 +87,18 @@ function verdict(report) {
     ? 'Все четыре показателя вошли в оценку.' : 'Для общей оценки нужны все четыре показателя.');
 }
 function summary(report) {
-  const rows = report.components.map(item => `<tr><th scope="row">${esc(item.label)}<small>${esc(item.fact || item.budget_label || item.gap || item.missing[0] || item.detail)}</small></th>
-    <td>${Number.isFinite(item.score) ? scoreFormat.format(item.score) : '—'}</td><td>${esc(item.weight)}%</td></tr>`).join('');
+  const icons = { activities: 'ticket', cost: 'wallet', climate: 'sun', mobility: 'pin' };
+  const rows = report.components.map(item => {
+    const known = Number.isFinite(item.score);
+    const scale = known
+      ? `<svg class="rating-scale" aria-hidden="true"><rect width="${Math.round(item.score * 10)}%" height="100%"/></svg>`
+      : '<span class="rating-scale is-missing" aria-hidden="true"></span>';
+    return `<tr><th scope="row">${icon(icons[item.key])}${esc(item.label)}</th><td>${known ? scoreFormat.format(item.score) : '—'}</td>
+      <td>${scale}${esc(item.fact || item.budget_label || item.gap || item.missing[0] || item.detail)}</td></tr>`;
+  }).join('');
   return `<div class="rating-lead"><strong>${scoreValue(report)}</strong><p>${esc(verdict(report))}</p></div>
-    <div class="city-rating-criteria"><table><thead><tr><th scope="col">Показатель</th><th scope="col">Балл /10</th>
-    <th scope="col">Вес</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th><th scope="col">Балл из 10</th>
+    <th scope="col">Основание</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function evidence(report, pageUrl) {

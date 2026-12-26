@@ -55,6 +55,15 @@ test('Быстрый город заполняет жильё и открыва�
   assert.deepEqual(await quick.locator('[data-stay-city]').allTextContents(), ['Казань', 'Сочи', 'Стамбул']);
   await quick.getByRole('button', { name: 'Все города и курорты' }).click();
   await page.locator('#stayCityQuery').waitFor();
+  await page.locator('#stayCityQuery').click();
+  assert.deepEqual(await page.locator('#stayCityQuery').evaluate(el =>
+    [getComputedStyle(el).outlineStyle, getComputedStyle(el).borderTopWidth]), ['none', '0px']);
+  const petersburg = page.locator('#stayCityList [data-stay-city="LED"] b');
+  assert.equal(await petersburg.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return text.getClientRects().length;
+  }), 1);
   await page.keyboard.press('Escape');
   await page.locator('#stayCities').waitFor({ state: 'hidden' });
   await quick.getByRole('button', { name: 'Казань' }).press('Enter');

@@ -94,6 +94,21 @@ def test_api_directory_and_fallback_match():
         assert "<p>Казань</p>" in page and '<time datetime="2026-11">Ноябрь 2026</time>' in page
         assert "Номера на 20–22 ноября 2026 года" in page
         assert 'data-rating-city="KZN"' in client.get("/season/?q=Казань&month=11").text
+        assert page.count('src="/photos/KZN.jpg"') == 1
+        assert page.count('class="rating-scale"') == 4
+        for component in response.json()["components"]:
+            assert f'<rect width="{round(component["score"] * 10)}%"' in page
+        january = client.get("/season/KZN?month=1&year=2027").text
+        assert january.count('class="rating-scale is-missing"') == 1
+        assert january.count('class="rating-scale"') == 3
+
+
+def test_missing_photo_and_zero_score_do_not_look_like_missing_scores():
+    data = rating.report("KZN", 1, 2027, TODAY)
+    next(c for c in data["components"] if c["key"] == "climate")["score"] = 0.0
+    html = rating.report_html(data, TODAY, None, None, photo=False)
+    assert '<img' not in html and '<rect width="0%"' in html
+    assert html.count('class="rating-scale is-missing"') == 1
 
 
 def test_petersburg_and_kazan_pilot_comparison():

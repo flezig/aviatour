@@ -21,7 +21,7 @@
 }
 .budget-panel label {font-size:var(--fs-small);font-weight:600}
 .budget-panel input {
-  min-width:0;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line-strong);
+  min-width:0;width:100%;min-height:44px;padding:0 10px;border:0;background:var(--fill);
   border-radius:var(--r-tag);font:inherit;font-size:16px;
 }
 .budget-presets,.budget-actions {display:flex;flex-wrap:wrap;gap:4px}
@@ -50,8 +50,8 @@
 .days .between {background:var(--accent-soft)}.days .edge,#flightCalendar .days .edge:disabled {border-radius:8px;background:var(--accent);color:white}
 .days button:hover:not(:disabled):not(.edge),.cal-x:hover,.cal-prev:hover:not(:disabled),.cal-next:hover:not(:disabled) {background:var(--accent-soft)}
 .cal-foot {border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:14px}
-.cal-foot .btn-primary {min-height:38px;border-radius:8px}.month-options {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}.month-options button {background:var(--paper)}.month-options [aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--accent)}
-.weekend-opt {font-size:14px;display:flex;align-items:center;gap:8px}
+.cal-foot .btn-primary {min-height:38px;border-radius:8px}.month-options {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}.month-options button {background:var(--paper)}.month-options [aria-pressed="true"] {background:var(--accent);color:var(--on-accent)}
+.weekend-opt {font-size:14px;display:flex;align-items:center;gap:8px;min-height:var(--tap);cursor:pointer}
 @media(min-width:900px) and (max-width:1099px){
 #search .line-field {padding-inline:8px}
 #search .line-value,#search .search-go {font-size:14px}
@@ -83,7 +83,6 @@
   border-radius:0 0 var(--r-pass) var(--r-pass); box-shadow:var(--sh-pass);
 }
 .flight-tools :is([data-quick],.flight-budget summary) { background:transparent; border-color:transparent; }
-.flight-tools [data-quick] .icon { width:16px; height:16px; }
 .flight-tools :is([data-quick],.flight-budget summary):hover { background:var(--fill); }
 @media(min-width:900px) {
   .flight-tools .flight-budget::after {
@@ -95,7 +94,6 @@
 @media(max-width:599px){
 body:not(.flight-results) .flight-tools:has(.search-shortcuts:not([hidden])) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:4px}
 body:not(.flight-results) .flight-tools :is(.search-shortcuts .chip, .flight-budget summary) {width:100%;justify-content:center;gap:4px;padding-inline:var(--s-1)}
-body:not(.flight-results) .flight-tools [data-quick][aria-pressed=true] {background:var(--fill)}
 }
 #search #lineCode {display:none}
 #search .line-field[aria-expanded="true"] {background:var(--accent-soft)}

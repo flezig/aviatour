@@ -1,5 +1,6 @@
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
 import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
+import { carrierChoices, DEPARTURES, STAYS, fitsFlightOptions, readFlightOptions, setFlightOptions } from './lib/flight-filters.js';
 // Поиск поездок (главная). Правила повторяют приложение iOS (Aviator/Utilities/SearchRules.swift); источник истины — сервер.
 import { $, esc, icon, adMark } from './lib/ui.js';
 import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
@@ -36,8 +37,8 @@ const COUNTRIES_ON_INPUT = {
 const LENGTHS = { any: '1–14 ночей', short: '1–2 ночи', mid: '3–4 ночи', week: '5–7 ночей', long: '8–14 ночей', more: 'Больше 14 ночей', day: 'В тот же день', all: 'Любая длина' };
 const FITS = { any: (d) => d >= 1 && d <= 14, short: (d) => d >= 1 && d <= 2, mid: (d) => d >= 3 && d <= 4, week: (d) => d >= 5 && d <= 7, long: (d) => d >= 8 && d <= 14, more: (d) => d > 14, day: (d) => d === 0, all: () => true };
 const SORTS = { price: 'Сначала дешевле', stay: 'Дольше на месте', home: 'Раньше дома', departure: 'Ближайший вылет', priceDescending: 'Сначала дороже', duration: 'Меньше времени в пути', value: 'Выгоднее час поездки', flightRating: 'По оценке перелёта' };
-const QUICK_FILTERS = ['direct', 'noLeave', 'near'];
-const CHIPS = { direct: 'Без пересадок', noLeave: 'На выходные', near: 'В пути до 3 ч', cheap: 'До 20 000 ₽', comfy: 'Удобное время вылета', russia: 'Россия' };
+const QUICK_FILTERS = ['direct', 'noLeave', 'near', 'russia'];
+const CHIPS = { direct: 'Без пересадок', noLeave: 'На выходные', near: 'В пути до 3 ч', russia: 'По России', cheap: 'До 20 000 ₽' };
 const TAGS = { sea: 'Море', culture: 'Музеи и культура', food: 'Гастрономия', architecture: 'Архитектура', nature: 'Природа', nightlife: 'Вечерняя жизнь' };
 const POPULAR = ['MOW', 'LED', 'SVX', 'OVB', 'KZN', 'GOJ', 'KUF', 'UFA', 'AER', 'KGD'];
 // «Куда улететь из …»: родительный падеж для частых городов вылета; для остальных — «Вылет: город».
@@ -68,7 +69,8 @@ const state = {
   query: { passengers: oneAdult(), origin: 'SVO', originCity: 'MOW', destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
   labels: { origin: 'Москва, все аэропорты', destination: null },
   performed: null, performedLabels: null, status: 'idle', error: '', result: null,
-  filters: { cheap: false, direct: false, noLeave: false, comfy: false, near: false, russia: false }, length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
+  filters: { cheap: false, direct: false, noLeave: false, near: false, russia: false }, flightOptions: readFlightOptions(),
+  length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
   home: null, homeStatus: 'idle', weekendReservedCities: new Set(),
   recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
   airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
@@ -80,7 +82,7 @@ searchShortcuts.setAttribute('role', 'group');
 searchShortcuts.setAttribute('aria-label', 'Быстрый поиск по условию');
 searchShortcuts.hidden = true;
 searchShortcuts.innerHTML = QUICK_FILTERS.map(name =>
-  `<button type="button" class="chip" data-quick="${name}">${icon('check')}${CHIPS[name]}</button>`).join('');
+  `<button type="button" class="chip" data-quick="${name}"><span>${CHIPS[name]}</span></button>`).join('');
 const flightTools = document.createElement('div');
 flightTools.className = 'flight-tools';
 const periods = document.createElement('div');
@@ -97,10 +99,10 @@ resultMenus.className = 'result-menus';
 resultMenus.hidden = true;
 const mobileResults = matchMedia('(max-width: 899px)');
 mobileResults.addEventListener('change', () => {
-  if (state.view === 'results' && state.status === 'done') {
+  if ((state.view === 'results' && state.status === 'done') || state.view === 'collection') {
     const focus = document.activeElement?.id;
     renderResults();
-    if (focus === 'sort' || focus === 'length') $(focus)?.focus({ preventScroll: true });
+    if (focus === 'sort' || focus === 'length' || Object.hasOwn(state.flightOptions, focus)) $(focus)?.focus({ preventScroll: true });
   }
 });
 flightTools.append(flightBudget, resultMenus, searchShortcuts, periods);
@@ -162,8 +164,7 @@ function accepts(offer) {
   if (state.view === 'collection' && f.direct && !x.direct) return false;
   if (f.cheap && offer.price_minor > 2000000) return false;
   if (f.russia && (state.view === 'collection' || state.performed?.region === 'any') && offer.country_code !== 'RU') return false;
-  // Удобное время: оба вылета с 06:00 до 22:59 местного. В пути до 3 ч: каждое плечо известно и не дольше трёх часов.
-  if (f.comfy && (x.out.hour < 6 || x.out.hour > 22 || x.back.hour < 6 || x.back.hour > 22)) return false;
+  if (!fitsFlightOptions(offer, x, state.flightOptions)) return false;
   if (f.near && !(offer.duration_to > 0 && offer.duration_to <= 180 && offer.duration_back > 0 && offer.duration_back <= 180)) return false;
   if (!FITS[effectiveLength()](x.days)) return false;
   const friday = state.view === 'results' ? state.performed?.friday : null;
@@ -202,6 +203,7 @@ function contextOffers(rowKey) {
 }
 function resetResultFilters() {
   for (const name of Object.keys(state.filters)) state.filters[name] = false;
+  state.flightOptions = readFlightOptions();
   state.length = null;
 }
 function compareOffers(a, b, sort) {
@@ -545,6 +547,23 @@ async function updateBudgetHint() {
     <button type="button" class="btn-inline" data-action="budgetTicket" data-ticket="${esc(offer.id)}">Открыть билет</button>`;
 }
 
+function flightOptionFields(list) {
+  const { outboundTime, minStay, airline } = state.flightOptions;
+  const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
+  const airlines = carrierChoices(list, airline, airlineLabel);
+  const timed = Object.entries(DEPARTURES).map(([id, label]) => option(id, label, outboundTime)).join('');
+  const field = (id, label, choices) => `<label class="filter-field"><span>${label}</span>
+    <select id="${id}" class="menu">${choices}</select></label>`;
+  const hours = STAYS.map(n => option(n, 'От ' + n + ' ч', minStay)).join('');
+  const timeLabel = !outboundTime ? 'Время вылета' : outboundTime === 'comfy' ? 'Оба вылета' : 'Вылет туда';
+  return field('minStay', 'На месте', '<option value="0">Без лимита</option>' + hours)
+    + field('outboundTime', timeLabel, `<option value="">Любое</option>
+      <optgroup label="Вылет туда">${timed}</optgroup>
+      <optgroup label="Туда и обратно">${option('comfy', 'С 06 до 23', outboundTime)}</optgroup>`)
+    + (airlines.length > 1 || airline ? field('airline', 'Авиакомпания',
+      '<option value="">Любая</option>' + airlines.map(([code, label]) => option(code, label, airline)).join('')) : '');
+}
+
 function renderResults() {
   if (state.view === 'fav') { renderFavorites(); return; }
   if (state.view === 'showcase') { $('results').hidden = true; return; }
@@ -582,32 +601,35 @@ function renderResults() {
     const filters = Object.entries(CHIPS).filter(([name]) =>
       (name !== 'russia' || q.region === 'any' && !specific) && (name !== 'cheap' || collection));
     const selected = name => name === 'direct' && !collection ? q.direct : state.filters[name];
-    const active = filters.some(([name]) => selected(name)) || state.length !== null;
-    const hiding = filters.some(([name]) => state.filters[name]) || state.length !== null;
+    const extra = Object.values(state.flightOptions).filter(Boolean).length + Number(state.length !== null);
+    const applied = filters.filter(([name]) => selected(name)).length + extra;
+    const hiding = filters.some(([name]) => state.filters[name]) || extra > 0;
     state.shown = new Map(rows.map(offer => [offer.id, offer]));
     const count = specific || !rows.length || (collection && new Set(rows.map(o => o.city_code)).size < rows.length) ? countLabel(rows.length)
       : `${rows.length} ${plural(rows.length, 'город', 'города', 'городов')}`;
     title = collection ? `${collection.title} (${count})` : count;
     announce(offers.length ? `Найдено: ${count}` : 'Подходящих вариантов нет');
-    const chips = `<button type="button" class="chip" data-chip="all" aria-pressed="${!active}">${collection ? 'Все' : 'Сбросить фильтры'}</button>` + filters
-      .filter(([name]) => collection || !QUICK_FILTERS.includes(name))
-      .map(([name, title]) => `<button type="button" class="chip" data-chip="${name}" aria-pressed="${Boolean(selected(name))}">${title}</button>`).join('');
+    const chips = filters.filter(([name]) => collection || (!mobileResults.matches && name === 'russia'))
+      .map(([name, title]) => `<button type="button" class="chip" data-chip="${name}" aria-pressed="${Boolean(selected(name))}"><span>${title}</span></button>`).join('');
     const menu = (id, label, options, value) => `<select class="menu menu--plain" id="${id}" aria-label="${label}">${Object.entries(options).map(([name, title]) => `<option value="${name}" ${value === name ? 'selected' : ''}>${title}</option>`).join('')}</select>`;
     const sortMenu = menu('sort', 'Сортировка', sorts, sort);
     const lengthMenu = menu('length', 'Длительность поездки', LENGTHS, effectiveLength());
     tools = `<div class="sort-menus">${sortMenu}${lengthMenu}</div>`;
-    if (!collection) {
-      if (mobileResults.matches) {
-        resultMenus.innerHTML = sortMenu;
-        mobileLength = lengthMenu;
-        tools = '';
-      }
-      const applied = filters.filter(([name]) => selected(name)).length + Number(state.length !== null);
-      tools += `<button type="button" class="chip more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="searchShortcuts resultFilters length">${icon('sliders')}Фильтры${applied ? '<span class="filter-count">' + applied + '</span>' : ''}</button>`;
+    if (mobileResults.matches) {
+      if (!collection) resultMenus.innerHTML = sortMenu;
+      mobileLength = `<label class="filter-field"><span>Длительность</span>${lengthMenu}</label>`;
+      tools = collection ? `<div class="sort-menus">${sortMenu}</div>` : '';
     }
+    tools += `<button type="button" class="chip more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="resultFilters">${icon('sliders')}Фильтры${applied ? '<span class="filter-count">' + applied + '</span>' : ''}</button>`;
     body = `
-      <div class="chips" id="resultFilters" role="group" aria-label="Другие фильтры">${mobileLength}${chips}
+      <div class="result-filters" id="resultFilters" role="group" aria-label="Фильтры билетов">
+        ${chips ? `<div class="filter-switches">${chips}</div>` : ''}
+        <div class="filter-fields">${mobileLength}${flightOptionFields(list)}</div>
         ${q.friday || state.filters.noLeave ? '<p class="caption weekend-rule">Вылет в пятницу с 18:00 или в субботу. Дома в воскресенье или в понедельник до 09:00.</p>' : ''}
+        <div class="filter-actions">
+          <button type="button" data-chip="all" aria-label="Сбросить фильтры">Сбросить</button>
+          <button type="button" class="filter-done" data-action="showMatches">${rows.length ? 'Показать ' + esc(count) : 'Закрыть фильтры'}</button>
+        </div>
       </div>
       ${sort === 'flightRating' ? '<p class="caption">Оценка перелёта — цена и дорога, 0–100. Варианты без оценки идут в конце.</p>' : ''}
       ${sort === 'stay' || sort === 'value' ? '<p class="caption">Время на месте — от расчётного прилёта до обратного вылета, включая ночи.</p>' : ''}
@@ -643,8 +665,10 @@ function renderResults() {
   const focused = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${links}</div>${body}`;
   // На телефоне условия открываются под кнопкой. Переносим те же элементы вместе с обработчиками.
-  if (!collection && mobileResults.matches) section.querySelector('.results-head').after(searchShortcuts);
-  else if (!flightTools.contains(searchShortcuts)) periods.before(searchShortcuts);
+  if (!collection && mobileResults.matches) {
+    if ($('resultFilters')) $('resultFilters').prepend(searchShortcuts);
+    else searchShortcuts.remove();
+  } else if (!flightTools.contains(searchShortcuts)) periods.before(searchShortcuts);
   if (focused && focused !== document.activeElement) focused.focus({ preventScroll: true });
   if ($('budgetHint')) updateBudgetHint();
 }
@@ -663,7 +687,7 @@ function routeCard(offer, outbound) {
     ${outbound
       ? endpoint(x.dep, false, offer.origin_timezone, from, offer.origin_name, offer.origin_airport) + endpoint(x.arr, true, offer.destination_timezone, to, offer.destination_name, offer.destination_airport)
       : endpoint(x.ret, false, offer.destination_timezone, from, offer.destination_name, offer.destination_airport) + endpoint(x.home, true, offer.origin_timezone, to, offer.origin_name, offer.origin_airport)}
-    <p class="route-note">${icon(transfers === 0 ? 'check' : 'swap')}<span>${transfers == null ? 'Пересадки неизвестны' : transfers === 0 ? 'Без пересадок' : `Пересадок: ${esc(transfers)}. Где и сколько ждать, смотрите на Aviasales`}${outbound ? `, ${carrier(offer)}${offer.flight_number ? `, рейс ${esc(offer.flight_number)}` : ''}` : ''}</span></p>
+    <p class="route-note">${transfers > 0 ? icon('swap') : ''}<span>${transfers == null ? 'Пересадки неизвестны' : transfers === 0 ? 'Без пересадок' : `Пересадок: ${esc(transfers)}. Где и сколько ждать, смотрите на Aviasales`}${outbound ? `, ${carrier(offer)}${offer.flight_number ? `, рейс ${esc(offer.flight_number)}` : ''}` : ''}</span></p>
   </section>`;
 }
 // Редакционные заметки о городах из приложения (backend/app/city_guides.json); только где они есть.
@@ -1055,7 +1079,8 @@ function renderQuickFilters() {
   const query = state.view === 'results' && state.performed ? state.performed : state.query;
   for (const button of searchShortcuts.children) {
     const name = button.dataset.quick;
-    button.hidden = name === 'noLeave' && state.view === 'results' && Boolean(query.friday);
+    button.hidden = (name === 'noLeave' && state.view === 'results' && Boolean(query.friday))
+      || (name === 'russia' && (!mobileResults.matches || state.view !== 'results' || query.region !== 'any' || Boolean(query.destination)));
     button.setAttribute('aria-pressed', String(name === 'direct' ? query.direct : state.filters[name]));
   }
 }
@@ -1201,6 +1226,7 @@ function searchAddress(q) {
   for (const name of Object.keys(CHIPS)) {
     if (name !== 'direct' && state.filters[name]) params.append('filter', name);
   }
+  setFlightOptions(params, state.flightOptions);
   if (state.length !== null) params.set('length', state.length);
   if (state.sort !== 'price') params.set('sort', state.sort);
   return '?' + params;
@@ -1227,6 +1253,7 @@ async function search({ scroll = true, auto = false } = {}) {
   }
   setView('results');
   collapseForm(true);
+  const quickFocus = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   renderResults();
   if (scroll) window.scrollTo({ top: 0 });
   try {
@@ -1246,6 +1273,7 @@ async function search({ scroll = true, auto = false } = {}) {
   // Если не загрузился первый экран, остаётся форма — значит, она должна быть раскрыта.
   if (state.status === 'idle') collapseForm(false);
   renderResults();
+  if (quickFocus?.isConnected && document.activeElement === document.body) quickFocus.focus({ preventScroll: true });
 }
 
 // --- аэропорты ---
@@ -1327,7 +1355,7 @@ function renderPicker() {
     cities = popular.length ? popular : cities.sort((a,b) => a.name.localeCompare(b.name, 'ru')).slice(0, 40);
   }
   const row = (title, subtitle, code, iata, group, selected) => `<button class="airport-option" type="button" data-iata="${esc(iata)}"${group ? ` data-city="${esc(group)}"` : ''}${selected ? ' aria-current="true"' : ''}>
-    <span><b>${esc(title)}</b>${subtitle ? `<small>${esc(subtitle)}</small>` : ''}</span><span class="airport-code">${selected ? icon('check') : ''}${esc(code)}</span></button>`;
+    <span><b>${esc(title)}</b>${subtitle ? `<small>${esc(subtitle)}</small>` : ''}</span><span class="airport-code">${esc(code)}</span></button>`;
   const groups = cities.map(c => {
     const [first] = c.airports;
     const individual = (airport, context) => row(airport.name, context, airport.iata, airport.iata, null, !allAirports && current === airport.iata);
@@ -1395,7 +1423,7 @@ function openPicker(target, trigger) {
   input.value = '';
   if (destination) {
     $('pickerRegions').innerHTML = Object.entries(DESTINATION_SCOPES).map(([key, { label }]) =>
-      `<button type="button" class="region-option" data-region="${key}">${esc(label)}${icon('check')}</button>`
+      `<button type="button" class="region-option" data-region="${key}">${esc(label)}</button>`
     ).join('');
     $('pickerCoverage').open = false;
     renderScopeCoverage();
@@ -1897,6 +1925,10 @@ $('results').addEventListener('click', (event) => {
     $('results').querySelector(`[data-chip="${name}"]`)?.focus({ preventScroll: true });
   } else if (act) {
     const name = act.dataset.action, q = state.query;
+    if (name === 'showMatches') {
+      closeResultFilters();
+      return;
+    }
     if (name === 'filters') {
       act.setAttribute('aria-expanded', String(document.body.classList.toggle('filters-open')));
       return;
@@ -1926,17 +1958,26 @@ $('results').addEventListener('click', (event) => {
     openDetail(state.shown.get(open.dataset.offer));
   }
 });
-// Нативный select может показывать видимый фокус и после клика или касания.
-$('results').addEventListener('pointerdown', event => {
-  $('results').toggleAttribute('data-heading-pointer', Boolean(event.target.closest('.results-head :is(select, button)')));
+function closeResultFilters() {
+  document.body.classList.remove('filters-open');
+  const toggle = $('results').querySelector('.more-filters');
+  toggle?.setAttribute('aria-expanded', 'false');
+  toggle?.focus({ preventScroll: true });
+  if (toggle && toggle.getBoundingClientRect().top < 0) toggle.scrollIntoView({ block: 'nearest' });
+}
+$('results').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && event.target.closest('#resultFilters, .more-filters')) closeResultFilters();
 });
-document.addEventListener('keydown', () => $('results').removeAttribute('data-heading-pointer'), true);
 function changeOrder(event) {
   const { id, value } = event.target;
   if (id === 'length') {
-    state.length = value;
+    state.length = null;
+    if (value !== effectiveLength()) state.length = value;
     updateFilterAddress();
     goal('select_idea', { idea: `length-${value}` });
+  } else if (Object.hasOwn(state.flightOptions, id)) {
+    state.flightOptions[id] = id === 'minStay' ? Number(value) : value;
+    updateFilterAddress();
   } else if (id === 'sort') {
     if (state.view === 'collection' && state.collection === 'holidays') state.holidaySort = value;
     else { state.sort = value; updateFilterAddress(); }
@@ -1947,8 +1988,6 @@ function changeOrder(event) {
 }
 $('results').addEventListener('change', changeOrder);
 resultMenus.addEventListener('change', changeOrder);
-resultMenus.addEventListener('pointerdown', () => resultMenus.setAttribute('data-pointer', ''));
-document.addEventListener('keydown', () => resultMenus.removeAttribute('data-pointer'), true);
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click', (event) => { if (event.target === dialog || event.target.closest('[data-close]')) { dialog.close(); if (dialog.id === 'detail') leaveTrip(); } });
   if (dialog.id === 'detail') dialog.addEventListener('close', () => { if (!dialog.open) leaveTrip(); });
@@ -1965,6 +2004,7 @@ async function restore() {
   for (const name of params.getAll('filter')) {
     if (Object.hasOwn(CHIPS, name) && name !== 'direct') state.filters[name] = true;
   }
+  state.flightOptions = readFlightOptions(params);
   if (Object.hasOwn(LENGTHS, params.get('length'))) state.length = params.get('length');
   if (Object.hasOwn(SORTS, params.get('sort'))) state.sort = params.get('sort');
   q.passengers = passengersFromParams(params);

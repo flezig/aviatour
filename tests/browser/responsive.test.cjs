@@ -132,6 +132,9 @@ test('Поиск городов обновляет карточки на мес�
     const page = await openPage(browser, { width, height: 720 }, width === 320);
     await visit(page, '/city/');
     const query = page.getByRole('searchbox');
+    await query.click();
+    assert.deepEqual(await query.evaluate(el =>
+      [getComputedStyle(el).outlineStyle, getComputedStyle(el).borderTopWidth]), ['none', '0px']);
     const results = page.locator('#cityResults');
     assert.equal(await page.getByRole('button', { name: 'Найти', exact: true }).count(), 0);
     await page.evaluate(() => { window.catalogPage = true; });
@@ -165,6 +168,14 @@ test('iPhone и один экран Duo: страницы, навигация, �
     for (const url of ['/', '/#fav', '/trip.html', '/kuda/', '/about.html', '/credits.html',
       '/how-we-count.html', '/season/', '/season/compare/', '/season/KZN', '/city/', '/city/kazan']) {
       await visit(page, url);
+      if (url === '/season/') {
+        assert.ok(await page.locator('.rating-filters select').evaluate(el => {
+          const s = getComputedStyle(el), context = document.createElement('canvas').getContext('2d');
+          context.font = s.fontSize + ' ' + s.fontFamily;
+          const available = el.clientWidth - parseFloat(s.paddingInlineStart) - parseFloat(s.paddingInlineEnd);
+          return [...el.options].every(o => context.measureText(o.label).width <= available);
+        }), 'В списке месяцев год должен быть виден целиком при ширине ' + width);
+      }
     }
     const footer = page.locator('.footer nav a').last();
     await footer.scrollIntoViewIfNeeded();

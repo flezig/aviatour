@@ -10,8 +10,8 @@
 .stay-cal-head h2 { font-size: 20px; }
 .stay-cal-head button, .stay-cal-month button { width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center; }
 .stay-cal-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 6px 10px; }
-.stay-cal-range button { min-height: 48px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; text-align: left; }
-.stay-cal-range button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.stay-cal-range button { min-height: 48px; padding: 5px 10px; border: 0; border-radius: 8px; background: var(--fill); text-align: left; }
+.stay-cal-range button[aria-pressed="true"] { background: var(--card); text-decoration: underline 2px; text-underline-offset: 5px; }
 .stay-cal-range small, .stay-cal-range b { display: block; }
 .stay-cal-range small, .stay-cal-week { color: var(--ink-2); font-size: 12px; }
 .stay-cal-range b, .stay-cal-month h3 { font: 600 16px/1.35 var(--f-text); }

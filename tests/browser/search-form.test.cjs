@@ -69,7 +69,7 @@ async function searchParams(page, action) {
   await page.locator('#results .more-filters').waitFor();
   const params = new URL(response.url()).searchParams;
   const address = new URL(page.url()).searchParams;
-  for (const localFilter of ['filter', 'group', 'length', 'adults', 'ages', 'sort']) {
+  for (const localFilter of ['filter', 'group', 'length', 'adults', 'ages', 'sort', 'takeoff', 'minStay', 'airline']) {
     assert.equal(params.has(localFilter), false);
     address.delete(localFilter);
   }
@@ -91,6 +91,73 @@ const visibleIds = page => page.locator('#results [data-offer]:visible').evaluat
 
 for (const mobile of [false, true]) {
   const screen = mobile ? 'телефон' : 'компьютер';
+
+  test('Касание и мышь не рисуют рамок в поиске города и бюджете, ' + screen, async t => {
+    const page = await setup(t, mobile);
+    const press = async selector => mobile ? page.tap(selector) : page.click(selector);
+    const edges = selector => page.locator(selector).evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.outlineStyle, style.borderTopWidth];
+    });
+    await press('[data-field="origin"]');
+    await press('#pickerInput');
+    await page.keyboard.type('New ');
+    assert.deepEqual(await edges('#picker .picker-input'), ['none', '0px']);
+    assert.deepEqual(await edges('#pickerInput'), ['none', '0px']);
+    await page.keyboard.press('Escape');
+    await press('#flightBudget summary');
+    await press('#budget');
+    assert.deepEqual(await edges('#budget'), ['none', '0px']);
+  });
+
+  test('Фильтры рейсов применяются до выбора цены города и сохраняются без повторного запроса, ' + screen, async t => {
+    const sample = [
+      { ...offer('late', 'Казань', 'KZN', 12, 3400), airline: 'SU', departure_at: '2030-02-12T21:00:00+03:00' },
+      { ...offer('short', 'Казань', 'KZN', 14, 3500), airline: 'DP', return_at: '2030-02-15T10:59:00+03:00' },
+      { ...offer('all', 'Казань', 'KZN', 15, 4000), airline: 'DP' },
+      { ...offer('another', 'Стамбул', 'IST', 15, 5000), airline: 'SU' },
+    ];
+    const page = await setup(t, mobile, sample);
+    let queries = 0;
+    page.on('request', req => { if (new URL(req.url()).pathname === '/api/v1/search/web') queries++; });
+    await searchParams(page, () => page.goto(base + '/?from=SVO&fc=MOW&month=2030-02&weekend=0&direct=1'));
+    assert.deepEqual(await visibleIds(page), ['late', 'another']);
+    await showFilters(page);
+    const direct = page.locator('[data-quick="direct"]');
+    assert.equal(await page.locator('#resultFilters .chip svg, #searchShortcuts svg').count(), 0);
+    assert.equal(await direct.evaluate(el => getComputedStyle(el).textDecorationLine), 'underline');
+    const choose = async (id, value) => {
+      const field = page.locator('#' + id);
+      await field.selectOption(value);
+      assert.deepEqual(await field.evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.borderTopWidth, s.outlineStyle, document.activeElement === el];
+      }), ['0px', 'none', true]);
+    };
+    await choose('outboundTime', 'morning');
+    assert.deepEqual(await visibleIds(page), ['short', 'another']);
+    await choose('minStay', '24');
+    assert.deepEqual(await visibleIds(page), ['all', 'another']);
+    await choose('airline', 'DP');
+    assert.deepEqual(await visibleIds(page), ['all']);
+    assert.equal(await page.locator('.filter-count').innerText(), '4');
+    assert.equal(queries, 1);
+    await page.locator('.filter-done').click();
+    assert.equal(await page.locator('#resultFilters').isVisible(), false);
+    await searchParams(page, () => page.reload());
+    await showFilters(page);
+    assert.deepEqual(await visibleIds(page), ['all']);
+    assert.equal(await page.locator('#airline').inputValue(), 'DP');
+    await choose('minStay', '72');
+    assert.deepEqual(await visibleIds(page), []);
+    await page.locator('#minStay').press('Escape');
+    assert.equal(await page.locator('.more-filters').getAttribute('aria-expanded'), 'false');
+    await showFilters(page);
+    await searchParams(page, () => page.locator('#resultFilters [data-chip="all"]').click());
+    assert.deepEqual(await visibleIds(page), ['late', 'another']);
+    assert.equal(await page.locator('.filter-count').count(), 0);
+    assert.equal(queries, 3);
+  });
 
   test('Семейный поиск сохраняет возраст и отправляет на проверку цены за троих, ' + screen, async t => {
     const sample = { ...offers[4], id: 'c'.repeat(32), search_url: 'https://www.aviasales.com/search/SVO1602KZN18021?t=adult-only' };
@@ -622,7 +689,7 @@ test('Сортировка после клавиатурного выбора с
     const style = getComputedStyle(el);
     return [style.outlineStyle, style.outlineColor, style.outlineOffset];
   });
-  assert.deepEqual(outline, ['solid', 'rgb(55, 53, 54)', '-3px']);
+  assert.deepEqual(outline, ['solid', 'rgb(118, 103, 108)', '-3px']);
   await sort.press('Tab');
   await page.locator('#length:focus-visible').waitFor();
 });
