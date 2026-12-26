@@ -94,6 +94,32 @@ def test_no_implicit_departure_or_automatic_fares_in_city_and_season():
         assert not [call for call in calls if 'departure_at' in call]
 
 
+@pytest.mark.parametrize('utc,checkin,checkout', [
+    ('2026-12-31T20:59:00+00:00', '2027-01-01', '2027-01-03'),
+    ('2026-12-31T21:00:00+00:00', '2027-01-08', '2027-01-10'),
+    ('2027-01-03T11:00:00+00:00', '2027-01-08', '2027-01-10'),
+])
+def test_weekend_stays_opens_next_friday_in_city_time(utc, checkin, checkout):
+    with TestClient(create_app(Settings(token='fixture'), now=lambda: datetime.fromisoformat(utc))) as client:
+        response = client.get('/stays/kazan/weekend?adults=7', follow_redirects=False)
+        assert response.status_code == 302 and response.headers['cache-control'] == 'no-store'
+        url = urlsplit(response.headers['location'])
+        assert not url.netloc and url.path == '/'
+        assert parse_qs(url.query) == {
+            'service': ['stays'], 'stay-city': ['KZN'], 'adults': ['2'],
+            'checkin': [checkin], 'checkout': [checkout],
+        }
+
+
+def test_weekend_stays_only_for_known_cities_with_hotels():
+    app, calls = app_with([])
+    missing = next(c['slug'] for c in CATALOG.cities if c['code'] not in CATALOG.hotels)
+    with TestClient(app) as client:
+        for slug in (missing, 'not-a-city'):
+            assert client.get(f'/stays/{slug}/weekend', follow_redirects=False).status_code == 404
+        assert not calls
+
+
 def test_city_page_is_ready_html_with_price_months_seo_and_partner_links():
     app, calls = app_with([row(), row(price=Decimal('4500'), departure_at='2026-11-06T19:00:00+03:00', return_at='2026-11-08T18:00:00+03:00', link='/search/MOW0611KZN08111')])
     with TestClient(app) as client:

@@ -270,7 +270,13 @@ test('Пункты подвала раскрываются на месте бе�
     await summary.click();
     assert.equal(page.url(), url);
     assert.ok(await item.locator('.footer-answer').isVisible());
-    const expectedLinks = (await summary.innerText()) === 'Как мы считаем' ? ['/how-we-count.html'] : [];
+    const expectedLinks = {
+      'Как мы считаем': ['/how-we-count.html'],
+      'Как мы зарабатываем': ['/how-we-earn.html'],
+      'О проекте': ['/about.html'],
+      'Авторы фото': ['/credits.html'],
+      'Конфиденциальность': ['/privacy.html'],
+    }[await summary.innerText()] ?? [];
     assert.deepEqual(await item.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))), expectedLinks);
     await summary.press('Enter');
     assert.equal(await item.locator('.footer-answer').isVisible(), false);

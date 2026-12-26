@@ -196,6 +196,7 @@ export function createStayFeed() {
     if (!costs && order === 'price') order = 'suggested';
     const note = stay.adults > 8 ? 'Для девяти взрослых проверьте наличие на Авиасейлс.' :
       stay.ages.length ? 'При проверке на 101Hotels добавьте детей и укажите их возраст.' :
+      variants.some(row => row.price && !row.quote) ? 'Цены со знаком ≈ примерные. Наличие и точную сумму проверьте на 101Hotels.' :
       'Наличие и итоговую стоимость на эти даты проверьте на 101Hotels.';
     const hadFocus = root.contains(document.activeElement);
     const scroll = $('stayQuickFilters')?.scrollLeft ?? 0;

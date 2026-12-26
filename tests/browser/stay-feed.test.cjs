@@ -25,6 +25,26 @@ async function setup(t, engine, width, options = {}) {
 }
 
 for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
+  test('из описания проекта можно открыть жильё на выходные для двоих — ' + engine.name(), async t => {
+    const page = await setup(t, engine, width);
+    // Ссылка на выходные использует текущее время сервера, а не дату фикстуры цен.
+    await page.clock.setFixedTime(new Date());
+    await page.goto(base + '/about.html');
+    assert.ok(await page.locator('a[href="/privacy.html"]').isVisible());
+    await page.locator('a[href="/stays/kazan/weekend"]').click();
+    const card = page.locator('#stayCards .stay-check').first();
+    await card.waitFor();
+    assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
+    assert.equal(await page.locator('#tab-stays').getAttribute('aria-selected'), 'true');
+    const target = new URL(await card.getAttribute('href'));
+    assert.equal(target.host, '101hotels.com');
+    assert.equal(target.searchParams.get('adults'), '2');
+    const start = new Date(target.searchParams.get('in'));
+    assert.equal(start.getUTCDay(), 5);
+    assert.equal(new Date(target.searchParams.get('out')) - start, 2 * 86400000);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  });
+
   test('сначала город не задан, учитывается только явный выбор — ' + engine.name(), async t => {
     const page = await setup(t, engine, width);
     const calls = [];
@@ -67,6 +87,7 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.match(await card.locator('.stay-score').innerText(), /4,55 из 5/);
     const text = (await card.innerText()).replace(/\s+/g,' ');
     assert.match(text, /≈ 10 900 ₽ за 2 ночи/);
+    assert.match(await page.locator('.stay-notice').innerText(), /≈.*примерные.*101Hotels/);
     assert.doesNotMatch(text, /Ориентир|Остал[ао]с|−\d+%/);
     assert.equal(await card.locator('del').count(), 0);
     const url = new URL(await card.locator('.stay-check').getAttribute('href'));

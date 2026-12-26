@@ -570,6 +570,19 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         parts, cache_control = await city_fares(city, origin)
         return HTMLResponse(city_pages.page(catalog, city, origin, parts), headers={'Cache-Control': cache_control})
 
+    @app.get('/stays/{name}/weekend')
+    async def weekend_stays(name: str):
+        city = catalog.by_slug.get(name)
+        if not city or city['code'] not in catalog.hotels:
+            return not_found()
+        today = now().astimezone(ZoneInfo(city['timezone'])).date()
+        friday = today + timedelta(days=(4 - today.weekday()) % 7 or 7)
+        query = urlencode({
+            'service': 'stays', 'stay-city': city['code'], 'checkin': friday,
+            'checkout': friday + timedelta(days=2), 'adults': 2,
+        })
+        return RedirectResponse(f'/?{query}', status_code=302, headers={'Cache-Control': 'no-store'})
+
     @app.get('/route/{path}', response_class=HTMLResponse)
     async def route_page(path: str):
         found = catalog.route(path)
