@@ -24,6 +24,12 @@ export function nearestCity(hotels, point) {
   return city;
 }
 
+// Яндекс Карты принимают сначала долготу, затем широту. Точку пользователя не передаём.
+export function hotelMapLink({ lon, lat }) {
+  if (!Number.isFinite(lon) || Math.abs(lon) > 180 || !Number.isFinite(lat) || Math.abs(lat) > 90) return null;
+  return `https://yandex.ru/maps/?pt=${lon},${lat}&z=17&l=map`;
+}
+
 // Обычная ссылка на источник. Никогда не принимаем домен или ссылку от тарифа.
 export function propertyLink(hotel, stay) {
   if (hotel.city !== stay.city || !/^\/(?:[a-z0-9_-]+\/)+[a-z0-9_.-]+\.html$/.test(hotel.path) ||

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Aviator — авиабилеты и отели на выходные</title>
   <meta name="description" content="Сравните цены на перелёты и время на месте. Подберите отель на даты поездки по оценкам гостей, расположению и удобствам.">
-  <meta name="theme-color" content="#f8f7f5">
+  <meta name="theme-color" content="#f5f6f7">
   <link rel="canonical" href="https://aviatour.vercel.app/">
   <!-- preview:start -->
   <meta property="og:type" content="website">
@@ -207,7 +207,6 @@
         <button type="submit" class="btn-primary stay-submit">Показать отели</button>
       </form>
       <div class="stay-meta">
-        <p class="caption" id="stayNights" aria-live="polite" hidden></p>
         <p class="caption" id="stayFamily" hidden></p>
         <p class="caption" id="stayStatus" role="status" hidden></p>
       </div>
@@ -237,6 +236,22 @@
         </div>
       </dialog>
       <section id="stayResults" aria-label="Подборка отелей" tabindex="-1" hidden>
+        <div class="stay-heading">
+          <h2><span id="stayCount" role="status" aria-live="polite"></span></h2>
+          <button type="button" class="stay-period" id="stayEditDates" aria-haspopup="dialog" aria-expanded="false" title="Изменить даты">
+            <svg class="icon" aria-hidden="true"><use href="#ui-calendar"></use></svg>
+            <span class="sr-only">Изменить даты, </span>
+            <span id="stayNights" aria-live="polite"><span id="stayRange"></span><span id="stayDuration"></span></span>
+          </button>
+          <label><span class="sr-only">Сортировка отелей</span>
+            <select id="stayOrder">
+              <option value="suggested">Рекомендуем</option>
+              <option value="rating">Выше оценка</option>
+              <option value="price">Сначала дешевле</option>
+              <option value="distance">Ближе к центру</option>
+            </select>
+          </label>
+        </div>
         <p id="stayLoad" role="status"></p>
         <div id="stayFeed" hidden></div>
         <div id="stayAlso">

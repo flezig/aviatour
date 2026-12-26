@@ -20,7 +20,7 @@ function sizeHero() {
   let panel = document.getElementById(active.getAttribute('aria-controls'));
   // Фотография заканчивается под поиском, независимо от длины списка отелей.
   if (selected === 'stays' && !document.getElementById('stayResults')?.hidden) {
-    panel = panel.querySelector('.stay-meta') ?? panel;
+    panel = panel.querySelector('.stay-meta:has(> p:not([hidden]))') ?? panel.querySelector('#hotelSearch') ?? panel;
   }
   if (panel.offsetHeight) document.documentElement.style.setProperty('--hero-h', (panel.getBoundingClientRect().bottom + scrollY + 28) + 'px');
 }

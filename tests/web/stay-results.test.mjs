@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  checkedQuote, distanceM, nearestCity, nights, propertyLink, selectStays, stayOptions
+  checkedQuote, distanceM, hotelMapLink, nearestCity, nights, propertyLink, selectStays, stayOptions
 } from '../../web/js/lib/stay-results.js';
 
 const asset = path => readFileSync(new URL('../../web/' + path, import.meta.url));
@@ -20,6 +20,14 @@ const quote = {
   observedAt: '2026-12-26T13:59:00Z', expiresAt: '2026-12-26T14:10:00Z'
 };
 
+test('у отеля без корректных координат нет ссылки на карту', () => {
+  for (const point of [{}, { lat: null, lon: 49 }, { lon: '49', lat: 55 },
+    { lon: 181, lat: 0 }, { lon: 0, lat: -91 }, { lon: NaN, lat: 0 }]) {
+    assert.equal(hotelMapLink(point), null);
+  }
+  assert.equal(hotelMapLink({ lon: -1.7, lat: 0 }), 'https://yandex.ru/maps/?pt=-1.7,0&z=17&l=map');
+});
+
 test('у каждого города есть отдельные карточки, карты и проверяемые ссылки на отели', () => {
   const ids = new Set(), urls = new Set(), sources = new Set();
   const cities = new Set(Object.keys(json('hotel-locations')));
@@ -33,6 +41,9 @@ test('у каждого города есть отдельные карточк�
     assert.equal(link.origin, catalog.source);
     assert.equal(link.pathname, h.path);
     assert.deepEqual(Object.fromEntries(link.searchParams), { in: stay.checkin, out: stay.checkout, adults: '2' });
+    const map = new URL(hotelMapLink(h));
+    assert.equal(map.origin + map.pathname, 'https://yandex.ru/maps/');
+    assert.deepEqual(Object.fromEntries(map.searchParams), { pt: h.lon + ',' + h.lat, z: '17', l: 'map' });
     assert.equal(asset('maps/stays/' + h.id + '.webp').toString('ascii', 8, 12), 'WEBP');
   }
   for (const [id, photo] of Object.entries(photos)) {

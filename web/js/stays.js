@@ -85,8 +85,8 @@ function setupStays() {
     $('stayCheckout').textContent = stay.checkout ? fmtDay(date(stay.checkout), 'UTC', true) : 'Выберите дату';
     guests.value = stay.adults;
     const count = stay.checkout ? Math.round((date(stay.checkout) - date(stay.checkin)) / 86400000) : 0;
-    $('stayNights').textContent = count ? fmtRange(date(stay.checkin), date(stay.checkout), 'UTC', 'UTC') + ', ' + nightsLabel(count) : '';
-    $('stayNights').hidden = !count;
+    $('stayRange').textContent = count ? fmtRange(date(stay.checkin), date(stay.checkout), 'UTC', 'UTC') : '';
+    $('stayDuration').textContent = count ? ', ' + nightsLabel(count) : '';
     $('stayFamily').textContent = stay.ages.length
       ? passengerLabel(stay) + '. В поиск передадим взрослых. Детей и их возраст добавьте на Авиасейлс.' : '';
     $('stayFamily').hidden = !stay.ages.length;
@@ -255,6 +255,7 @@ function setupStays() {
     if (!catalog) loadCities().then(render).catch(() => status('Города пока не загрузились. Попробуйте открыть список городов.'));
   });
   form.querySelectorAll('[data-stay-date]').forEach(button => button.addEventListener('click', () => pickDates(button)));
+  $('stayEditDates').addEventListener('click', event => pickDates(event.currentTarget));
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!stay.city) { await openCities(); return; }
