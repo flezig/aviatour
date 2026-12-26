@@ -1,5 +1,5 @@
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
-import { arrivalLabel, facts, fitsWeekend, shortDate, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
+import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
 // Поиск поездок (главная). Правила повторяют приложение iOS (Aviator/Utilities/SearchRules.swift); источник истины — сервер.
 import { $, esc, icon, adMark } from './lib/ui.js';
 import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
@@ -8,7 +8,7 @@ import { cityRating } from './lib/city-rating.js';
 import { oneAdult, groupSize, passengerLabel, ticketAction, setPassengerParams, passengersFromParams } from './lib/passengers.js';
 import { passengerPicker } from './lib/passenger-picker.js';
 import { partnerLink, ticketLink } from './lib/links.js';
-import { portrait, loadPortraits, longPortraitName } from './lib/portrait.js';
+import { departureMark, portrait, portraitGroup, loadPortraits, longPortraitName } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
 import { currentOrigin, saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
@@ -87,15 +87,22 @@ periods.className = 'flight-periods';
 periods.setAttribute('role', 'group');
 periods.setAttribute('aria-label', 'Даты поездки');
 periods.hidden = true;
-$('search').after(periods, flightTools);
-document.querySelector('.top').append($('searchSummary'));
+$('search').after(flightTools);
 const flightBudget = document.querySelector('.flight-budget');
 const budgetForm = $('budgetForm');
 const budgetInput = $('budget');
 const resultMenus = document.createElement('div');
 resultMenus.className = 'result-menus';
 resultMenus.hidden = true;
-flightTools.append(flightBudget, resultMenus, searchShortcuts);
+const mobileResults = matchMedia('(max-width: 899px)');
+mobileResults.addEventListener('change', () => {
+  if (state.view === 'results' && state.status === 'done') {
+    const focus = document.activeElement?.id;
+    renderResults();
+    if (focus === 'sort' || focus === 'length') $(focus)?.focus({ preventScroll: true });
+  }
+});
+flightTools.append(flightBudget, resultMenus, searchShortcuts, periods);
 let request = null;
 let budgetPool = null;
 // «Продолжить планирование»: последние открытые поездки — только в этом браузере, до восьми.
@@ -282,7 +289,7 @@ const handoff = (offer) => ticketLink(offer, currentPassengers(), { city: offer.
 const hourCost = (x) => fmtMoney(Math.round(x.cost / 100) * 100);
 
 const favButton = (offer) => `<button type="button" class="fav" data-fav="${esc(offer.id)}" aria-pressed="${state.favs.has(offer.id)}" aria-label="В избранное: ${esc(offer.city)}">${icon('heart')}</button>`;
-// В подборках остаётся обложка города, в выдаче сравниваем условия перелётов.
+// Фотография с рейтингом и билет используют одну разметку в подборках и поиске.
 function offerRating(offer, onPhoto = false) {
   const x = facts(offer), date = zoned(x.arr ?? x.dep, offer.destination_timezone);
   const query = state.view === 'results' && state.performed ? state.performed : state.query;
@@ -290,12 +297,12 @@ function offerRating(offer, onPhoto = false) {
   return cityRating(offer.city_code, date, offer.origin_airport, offer.city, all, { onPhoto });
 }
 const arrivals = { MOW: 'в Москву', LED: 'в Петербург', KZN: 'в Казань', UFA: 'в Уфу', AER: 'в Сочи' };
-function tripTiming(offer) {
+function tripTiming(offer, compact = false) {
   const x = facts(offer);
   const where = arrivals[offer.origin_city_code] ?? 'домой';
   return `<div class="trip-timing">
-    <span>На месте<strong>${esc(stayTime(x))}</strong></span>
-    <span>Прилёт ${where}<strong>${esc(arrivalLabel(offer))}</strong></span>
+    <span>На месте <strong>${esc(stayTime(x))}</strong></span>
+    <span>${compact ? 'Дома' : 'Прилёт ' + where} <strong>${esc(arrivalLabel(offer))}</strong></span>
   </div>`;
 }
 
@@ -310,56 +317,42 @@ function otherDates(offer) {
     exact: false, friday: null, month,
   }));
   params.delete('filter', 'noLeave');
-  return `<a class="other-dates" href="/?${esc(params.toString())}">Другие даты в ${name} ${icon('arrow-right')}</a>`;
+  return `<a class="btn-inline other-dates" href="/?${esc(params.toString())}">Другие даты в ${name} ${icon('arrow-right')}</a>`;
 }
 
-function resultCard(offer, specific) {
-  const x = facts(offer), id = esc(offer.id);
-  const range = shortRange(x.out.key, x.back.key);
-  const title = specific ? range : offer.city;
-  const time = fmtTime(x.dep, offer.origin_timezone);
-  const subtitle = specific ? stayLabel(offer) : range + ', ' + stayLabel(offer);
-  const route = `${esc(offer.origin_airport)} → ${esc(offer.destination_airport)}`;
-  const legs = [
-    ['Туда', x.out.key, x.dep, x.arr, offer.origin_timezone, offer.destination_timezone],
-    ['Обратно', x.back.key, x.ret, x.home, offer.destination_timezone, offer.origin_timezone],
-  ].map(([label, day, dep, arrival, from, to]) => {
-    const change = arrival && zoned(arrival, to).key !== day ? ', ' + shortDate(zoned(arrival, to).key) : '';
-    return `<p>${label}, ${shortDate(day)} <b>${fmtTime(dep, from)} → ${arrival ? '≈ ' + fmtTime(arrival, to) + change : 'нет данных'}</b></p>`;
-  }).join('');
-  return `<article class="offer result-card${specific ? ' result-card--route' : ''}">
-    <div class="result-main">
-      ${specific ? '' : portrait(offer.city_code, offer.city, { action: offerRating(offer, true) })}
-      <div class="result-info">
-        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${id}" aria-label="${esc(offer.city)}, ${esc(range)}, вылет в ${time}, ${esc(fmtMoney(offer.price_minor))}. Открыть билет">${esc(title)}</button></h3>
-        <button type="button" class="expand-flight" data-expand="${id}" aria-controls="legs-${id}" aria-expanded="false" aria-label="Время рейсов, ${esc(offer.city)}, ${esc(range)}, ${time}">${icon('chevron-down')}</button>
-        <div class="result-price"><span class="offer-price">${esc(fmtMoney(offer.price_minor))}</span><span class="offer-dates">${esc(subtitle)}</span></div>
-        ${specific ? `<p class="flight-route">${time}, ${route} <span>${esc(airlineLabel(offer))}</span></p>` : ''}
-        ${!x.direct ? `<p class="flight-route">${esc(transferLabel(offer))}</p>` : ''}
+function offerCard(offer, holiday, photos) {
+  const x = facts(offer), leave = holiday ? holidayLabel(offer) : '';
+  const searchResult = state.view === 'results';
+  const timing = searchResult || state.view === 'collection' && state.collection?.startsWith('weekend');
+  const departure = fmtTime(x.dep, offer.origin_timezone);
+  const dates = shortRange(x.out.key, x.back.key);
+  const label = `${offer.city}, ${dates}, вылет в ${departure}, ${fmtMoney(offer.price_minor)}. Открыть билет`;
+  const price = `<span class="offer-price">от ${esc(fmtMoney(offer.price_minor))}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
+  if (searchResult && state.performed.destination) {
+    // У одного направления различаются даты и рейсы. Используем талон из карточки поездки.
+    return `<article class="offer pass">
+      <div class="pass-main">
+        <h3>${esc(dates)}, ${esc(stayLabel(offer))}</h3>
+        <p class="offer-meta flight-route">Туда ${departure}, ${esc(offer.origin_airport)} → ${esc(offer.destination_airport)}</p>
+        <p class="offer-meta">Обратно ${esc(fmtTime(x.ret, offer.destination_timezone))}, ${esc(offer.destination_airport)} → ${esc(offer.origin_airport)}</p>
         ${tripTiming(offer)}
       </div>
-    </div>
-    <div class="result-extra" id="legs-${id}" hidden>
-      ${legs}
-      <div class="flight-note">${route} → ${esc(offer.origin_airport)}. ${esc(airlineLabel(offer))}. ${esc(transferLabel(offer))}. Время на месте включает ночи.</div>
-      <div class="flight-actions"><button type="button" data-details="${id}">Подробнее и билеты</button>${otherDates(offer)}</div>
-    </div>
-  </article>`;
-}
-function offerCard(offer, holiday = false) {
-  const x = facts(offer), leave = holiday ? holidayLabel(offer) : '';
+      <div class="pass-stub">${price}${flightMeta(offer)}</div>
+      <button type="button" class="tile-open offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}"></button>
+    </article>`;
+  }
   return `<article class="offer">
-    ${portrait(offer.city_code, offer.city, { action: offerRating(offer, true) })}
+    ${photos(offer.city_code, offer.city, { action: offerRating(offer, true), repeat: () => departureMark(offer) })}
     <div class="offer-body">
       <div class="offer-head">
-        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}">${esc(offer.city)}</button></h3>
-        <span class="offer-price">от ${esc(fmtMoney(offer.price_minor))}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>
+        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}">${esc(offer.city)}</button></h3>
+        ${price}
       </div>
       <div>
         <p class="offer-dates">${esc(fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone))}, ${esc(stayLabel(offer))}</p>
         ${leave ? `<p class="offer-meta">${esc(leave)}</p>` : ''}
       </div>
-      ${flightMeta(offer)}
+      ${timing ? `<div>${flightMeta(offer)}${tripTiming(offer, true)}</div>` : flightMeta(offer)}
     </div>
   </article>`;
 }
@@ -424,6 +417,7 @@ function refreshFavorites(changedId) {
   else if ($('favCount')) $('favCount').textContent = state.favs.size;
 }
 function compareTable(offers, distinguishFlights = false) {
+  const photos = portraitGroup();
   const prices = offers.map(offer => offer.price_minor);
   const lowest = Math.min(...prices), highest = Math.max(...prices);
   const priceCell = offer => {
@@ -434,7 +428,10 @@ function compareTable(offers, distinguishFlights = false) {
   };
   const heading = (offer) => {
     const long = longPortraitName(offer.city);
-    const city = portrait(offer.city_code, offer.city, { named: !long }) + (long ? '<span class="compare-city-name">' + esc(offer.city) + '</span>' : '');
+    const name = '<span class="compare-city-name">' + esc(offer.city) + '</span>';
+    const picture = offers.every(o => o.city_code === offer.city_code) ? '' :
+      photos(offer.city_code, offer.city, { named: !long, repeat: () => '' });
+    const city = picture + (long || !picture ? name : '');
     if (!distinguishFlights) return city;
     const dep = facts(offer).dep, zone = offer.origin_timezone;
     const flight = [`${fmtDay(dep, zone)}, ${fmtTime(dep, zone)}`, `${offer.origin_airport} → ${offer.destination_airport}`, offer.flight_number].filter(Boolean);
@@ -554,11 +551,13 @@ function renderResults() {
   // «Все» в подборке — та же выдача с фильтрами и сортировками, но из поездок подборки.
   const collection = state.view === 'collection' ? homeRow(state.collection) : null;
   const section = $('results'), q = collection ? { region: 'any' } : state.performed, status = collection ? 'done' : state.status;
+  resultMenus.replaceChildren();
+  resultMenus.hidden = Boolean(collection) || !mobileResults.matches || status !== 'done';
   section.hidden = status === 'idle';
   $('searchButton').disabled = state.status === 'loading';
   // Первый экран не загрузился сам — выдачи нет, остаётся форма.
   if (!q || status === 'idle') return;
-  let body = '', title = 'Варианты', tools = '';
+  let body = '', title = 'Варианты', tools = '', mobileLength = '';
   const announce = (text) => { $('resultsStatus').textContent = text; };
   if (status === 'loading') {
     // Заготовки карточек: страница держит форму, пока грузятся цены.
@@ -578,33 +577,35 @@ function renderResults() {
     const list = collection ? rowOffers(collection) : state.result.offers;
     const offers = list.filter(accepts).sort((a, b) => compareOffers(a, b, sort));
     const specific = Boolean(q.destination);
-    const rows = visibleOffers(offers, specific);
+    const rows = visibleOffers(offers, specific || Boolean(collection));
     const filters = Object.entries(CHIPS).filter(([name]) =>
       (name !== 'russia' || q.region === 'any' && !specific) && (name !== 'cheap' || collection));
     const selected = name => name === 'direct' && !collection ? q.direct : state.filters[name];
     const active = filters.some(([name]) => selected(name)) || state.length !== null;
     const hiding = filters.some(([name]) => state.filters[name]) || state.length !== null;
     state.shown = new Map(rows.map(offer => [offer.id, offer]));
-    const count = specific || !rows.length ? countLabel(rows.length)
+    const count = specific || !rows.length || (collection && new Set(rows.map(o => o.city_code)).size < rows.length) ? countLabel(rows.length)
       : `${rows.length} ${plural(rows.length, 'город', 'города', 'городов')}`;
-    title = collection ? `${collection.title} (${count})` : [
-      count, q.direct && 'прямые рейсы', state.filters.noLeave && 'по выходным',
-      groupSize(currentPassengers()) > 1 && 'цена за взрослого',
-    ].filter(Boolean).join(', ');
+    title = collection ? `${collection.title} (${count})` : count;
     announce(offers.length ? `Найдено: ${count}` : 'Подходящих вариантов нет');
     const chips = `<button type="button" class="chip" data-chip="all" aria-pressed="${!active}">${collection ? 'Все' : 'Сбросить фильтры'}</button>` + filters
       .filter(([name]) => collection || !QUICK_FILTERS.includes(name))
       .map(([name, title]) => `<button type="button" class="chip" data-chip="${name}" aria-pressed="${Boolean(selected(name))}">${title}</button>`).join('');
     const menu = (id, label, options, value) => `<select class="menu menu--plain" id="${id}" aria-label="${label}">${Object.entries(options).map(([name, title]) => `<option value="${name}" ${value === name ? 'selected' : ''}>${title}</option>`).join('')}</select>`;
-    const menus = menu('sort', 'Сортировка', sorts, sort) + menu('length', 'Длительность поездки', LENGTHS, effectiveLength());
-    if (collection) tools = `<div class="sort-menus">${menus}</div>`;
-    else {
-      resultMenus.innerHTML = menus;
+    const sortMenu = menu('sort', 'Сортировка', sorts, sort);
+    const lengthMenu = menu('length', 'Длительность поездки', LENGTHS, effectiveLength());
+    tools = `<div class="sort-menus">${sortMenu}${lengthMenu}</div>`;
+    if (!collection) {
+      if (mobileResults.matches) {
+        resultMenus.innerHTML = sortMenu;
+        mobileLength = lengthMenu;
+        tools = '';
+      }
       const applied = filters.filter(([name]) => selected(name)).length + Number(state.length !== null);
-      tools = `<button type="button" class="more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="searchShortcuts resultFilters length">Фильтры${applied ? ' (' + applied + ')' : ''} ${icon('chevron-down')}</button>`;
+      tools += `<button type="button" class="chip more-filters" data-action="filters" aria-expanded="${document.body.classList.contains('filters-open')}" aria-controls="searchShortcuts resultFilters length">Фильтры${applied ? ' (' + applied + ')' : ''} ${icon('chevron-down')}</button>`;
     }
     body = `
-      <div class="chips" id="resultFilters" role="group" aria-label="Другие фильтры">${chips}
+      <div class="chips" id="resultFilters" role="group" aria-label="Другие фильтры">${mobileLength}${chips}
         ${q.friday || state.filters.noLeave ? '<p class="caption weekend-rule">Вылет в пятницу с 18:00 или в субботу. Дома в воскресенье или в понедельник до 09:00.</p>' : ''}
       </div>
       ${sort === 'flightRating' ? '<p class="caption">Оценка перелёта — цена и дорога, 0–100. Варианты без оценки идут в конце.</p>' : ''}
@@ -630,14 +631,20 @@ function renderResults() {
       const pages = Math.ceil(rows.length / PAGE);
       state.page = Math.min(Math.max(1, state.page), pages);
       const page = rows.slice((state.page - 1) * PAGE, state.page * PAGE);
-      body += `<div class="grid">${page.map(offer => collection ? offerCard(offer, holiday) : resultCard(offer, specific)).join('')}</div>${pager(pages)}`;
+      const photos = portraitGroup();
+      body += `<div class="${specific && !collection ? 'route-list' : 'grid'}">${page.map(offer => offerCard(offer, holiday, photos)).join('')}</div>${pager(pages)}`;
       if (!collection) body += '<p class="source">Цены из кеша Aviasales за одного взрослого туда и обратно. Время местное. Прилёт рассчитан по длительности рейса.</p>';
     }
     if (collection?.hint) body += `<p class="caption">${esc(collection.hint)}.</p>`;
   }
   const back = homeVariant === 'B' ? `<button type="button" class="chip" data-action="showcase">${icon('arrow-left')}Подборки</button>` : '';
-  const links = collection ? `${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button>` : '';
+  const links = `${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button>`;
+  const focused = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${links}</div>${body}`;
+  // На телефоне условия открываются под кнопкой. Переносим те же элементы вместе с обработчиками.
+  if (!collection && mobileResults.matches) section.querySelector('.results-head').after(searchShortcuts);
+  else if (!flightTools.contains(searchShortcuts)) periods.before(searchShortcuts);
+  if (focused && focused !== document.activeElement) focused.focus({ preventScroll: true });
   if ($('budgetHint')) updateBudgetHint();
 }
 
@@ -792,11 +799,11 @@ const tripLabel = offer => `${offer.city}: ${fmtMoney(offer.price_minor)}, ${fmt
 const openButton = (offer, row) => `<button type="button" class="tile-open" data-open="${esc(offer.id)}" data-row="${esc(row)}" aria-label="${esc(tripLabel(offer))}"></button>`;
 
 // Ближайшие вылеты показываем как посадочные талоны.
-function passTile(offer, row) {
+function passTile(offer, row, photos) {
   const x = facts(offer);
   return `<article class="tile tile--pass"><div class="pass">
     <div class="pass-main">
-      ${portrait(offer.city_code, offer.city, { action: offerRating(offer, true) })}
+      ${photos(offer.city_code, offer.city, { action: offerRating(offer, true) })}
       <div class="codes"><span>${esc(offer.origin_city_code ?? offer.origin_airport)}</span><span class="flight">${icon('plane')}</span><span>${esc(offer.city_code)}</span></div>
       <div class="cities"><span>${esc(offer.origin_city)}</span><span>${esc(offer.city)}</span></div>
     </div>
@@ -807,15 +814,14 @@ function passTile(offer, row) {
     </div></div>${openButton(offer, row)}</article>`;
 }
 // Остальные подборки — марки: фото, город, цена, даты.
-function stampTile(offer, row, note = '') {
+function stampTile(offer, row, note, photos) {
   const x = facts(offer);
   return `<article class="tile">
-    ${portrait(offer.city_code, offer.city)}
+    ${photos(offer.city_code, offer.city, row === 'recent' ? { repeat: () => departureMark(offer, true) } : {})}
     <div class="tile-body">
       <h3 class="tile-city sr-only">${esc(offer.city)}</h3>
       <b class="tile-price">от ${esc(fmtMoney(offer.price_minor))}</b>
       <p class="tile-dates">${esc(fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone))}, ${esc(stayLabel(offer))}</p>
-      ${row.startsWith('weekend') ? tripTiming(offer) : ''}
       ${flightMeta(offer)}
       ${note ? `<p class="tile-note">${note}</p>` : ''}
     </div>${openButton(offer, row)}</article>`;
@@ -838,25 +844,26 @@ function recentPriceNote(item, latest) {
       : change.kind === 'down' ? `<span class="down">подешевело на ${esc(fmtMoney(change.amount))}</span>`
       : change.kind === 'up' ? `подорожало на ${esc(fmtMoney(change.amount))}` : 'цена та же';
 }
-function recentRow() {
+function recentRow(photos = portraitGroup()) {
   const trips = state.recent.filter((item) => facts(item.offer).dep > Date.now());
-  if (!trips.length) return '';
   state.recentOffers = new Map();
+  if (!trips.length) return '';
   const tiles = trips.map((item) => {
     const now = state.recentPrices[item.offer.id];
     const offer = now ? { ...item.offer, price_minor: now.price_minor, received_at: now.received_at } : item.offer;
     state.recentOffers.set(offer.id, offer);
-    return stampTile(offer, 'recent', recentPriceNote(item, now));
+    return stampTile(offer, 'recent', recentPriceNote(item, now), photos);
   }).join('');
   return rowSection('recent', 'Продолжить планирование', '', tiles, '', false, 'recent');
 }
-function showcaseRow(row, weekends) {
+function showcaseRow(row, weekends, shown, photos) {
   const offers = rowOffers(row);
   if (row.key === 'holidays') offers.sort((a, b) => compareOffers(a, b, 'leave'));
-  const tiles = offers.slice(0, 6).map((offer) => {
-    if (row.kind === 'pass') return passTile(offer, row.key);
+  const tiles = previewOffers(offers, shown).map((offer) => {
+    shown.add(offer.city_code);
+    if (row.kind === 'pass') return passTile(offer, row.key, photos);
     const note = row.key === 'holidays' ? holidayLabel(offer) : '';
-    return stampTile(offer, row.key, esc(note));
+    return stampTile(offer, row.key, esc(note), photos);
   }).join('');
   const periods = weekends.map(period => {
     const date = period.hint || period.title;
@@ -907,8 +914,16 @@ function renderShowcase() {
   const ordered = [...first, ...available.filter(row => !first.includes(row) && !weekends.includes(row))];
   const visible = state.allRows ? ordered : ordered.slice(0, 4);
   const hidden = ordered.length - visible.length;
-  const rows = visible.map(row => showcaseRow(row, row === weekend ? weekends : [])).join('');
-  section.innerHTML = recentRow() + (rows ? rows + (hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '') : statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.'))
+  const photos = portraitGroup();
+  const recent = recentRow(photos);
+  const shown = new Set([...state.recentOffers.values()].map(offer => offer.city_code));
+  // В небольших подборках заменить фото нечем. Учитываем их при выборе соседних рядов.
+  for (const row of ordered.slice(0, 4)) {
+    const offers = rowOffers(row);
+    if (offers.length <= PREVIEW_SIZE) for (const offer of offers) shown.add(offer.city_code);
+  }
+  const rows = visible.map(row => showcaseRow(row, row === weekend ? weekends : [], shown, photos)).join('');
+  section.innerHTML = recent + (rows ? rows + (hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '') : statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.'))
     + directionList();
   $('resultsStatus').textContent = 'Подборки загружены';
 }
@@ -956,7 +971,7 @@ async function loadHome() {
       }).catch(() => {});
   }
 }
-// Активная вкладка шапки: «Избранное» — когда показано избранное, иначе «Билеты».
+// Активная вкладка шапки: «Избранное» — когда показано избранное, иначе «Поиск».
 function markNav(view) {
   for (const link of document.querySelectorAll('.top .nav a')) {
     const href = link.getAttribute('href'), active = view === 'fav' ? href === '/#fav' : href === '/';
@@ -969,11 +984,11 @@ function setView(view) {
   if ($('favoritePicker').open) $('favoritePicker').close();
   state.view = view;
   document.body.classList.toggle('flight-results', view === 'results');
-  resultMenus.hidden = view !== 'results';
   if (view === 'results' && state.performed) renderPeriods(state.performed);
   else {
     document.body.classList.remove('filters-open');
     periods.hidden = true;
+    resultMenus.hidden = true;
     resultMenus.replaceChildren();
   }
   document.body.classList.toggle('has-hero', view !== 'fav');
@@ -985,6 +1000,7 @@ function setView(view) {
   }
   markNav(view);
   $('showcase').hidden = view !== 'showcase';
+  if (view !== 'results' && !flightTools.contains(searchShortcuts)) periods.before(searchShortcuts);
   searchShortcuts.hidden = view !== 'showcase' && view !== 'results';
   if (view === 'showcase') $('results').hidden = true;
 }
@@ -1041,7 +1057,7 @@ function renderQuickFilters() {
 function renderPeriods(q) {
   const today = zoned(new Date(), originZone()).key;
   const dates = weekendDates(today, q.month, q.friday);
-  const month = q.exact ? q.departure.slice(0, 7) : q.friday ? dates[0].slice(0, 7) : q.month;
+  const month = q.exact ? q.departure.slice(0, 7) : q.friday?.slice(0, 7) ?? q.month;
   const label = formatter('UTC', { month: 'long' }).format(new Date(month + '-01'));
   const options = q.exact ? [[q.departure, shortRange(q.departure, q.returning)]]
     : dates.map(day => [day, shortRange(day, addDays(day, 2))]);
@@ -1049,7 +1065,7 @@ function renderPeriods(q) {
   options.push([month, 'Весь ' + label]);
   periods.hidden = false;
   periods.innerHTML = options.map(([value, name]) =>
-    `<button type="button" data-period="${esc(value)}" aria-pressed="${value === key}">${esc(name)}</button>`).join('');
+    `<button type="button" class="chip" data-period="${esc(value)}" aria-pressed="${value === key}">${esc(name)}</button>`).join('');
 }
 function changePeriod(value) {
   const friday = value.length === 10 ? value : null;
@@ -1146,13 +1162,13 @@ function summary(q, labels = state.labels) {
   if (q.budget !== null) details.push('до ' + fmtMoney(q.budget * 100) + (groupSize(q.passengers) > 1 ? ' на взрослого' : ''));
   return { code: q.originCity ?? q.origin, route: labels.destination ?? DESTINATION_SCOPES[q.region].label, dates, details: details.join(', ') };
 }
-// На телефоне остаются маршрут и даты. Кнопка в шапке открывает все поля и навигацию.
+// После поиска на телефоне поля остаются доступны. Подтверждение в поле сразу обновляет выдачу.
 function collapseForm(collapsed) {
   $('search').classList.toggle('search--collapsed', collapsed);
   $('searchSummary').setAttribute('aria-expanded', String(!collapsed));
 }
 const compactSearch = () => state.view === 'results' && state.performed &&
-  $('search').classList.contains('search--collapsed') && matchMedia('(max-width: 899px)').matches;
+  $('search').classList.contains('search--collapsed') && mobileResults.matches;
 
 // --- поиск ---
 // Адрес страницы и запрос поиска используют одни параметры (/api/v1/search/web).
@@ -1691,7 +1707,12 @@ $('showcase').addEventListener('click', (event) => {
     const weekends = state.home.rows.filter(row => row.key.startsWith('weekend') && rowOffers(row).length >= 3);
     const selected = weekends.find(row => row.key === state.weekendKey);
     if (selected) {
-      period.closest('.row').outerHTML = showcaseRow(selected, weekends);
+      const current = period.closest('.row');
+      const other = Array.from($('showcase').querySelectorAll('.row .portrait[data-city-code]'))
+        .filter(photo => !current.contains(photo));
+      const shown = new Set(other.map(photo => photo.dataset.cityCode));
+      const photos = portraitGroup(other.map(photo => photo.dataset.view || photo.dataset.cityCode));
+      current.outerHTML = showcaseRow(selected, weekends, shown, photos);
       $('showcase').querySelector('[data-weekend][aria-pressed="true"]').focus({ preventScroll: true });
     }
     return;
@@ -1766,16 +1787,15 @@ $('applyFavoriteChoice').addEventListener('click', () => {
   if (location.hash !== '#fav/compare') location.hash = 'fav/compare';
   else { renderFavorites(); $('favoriteTitle').focus({ preventScroll: true }); }
 });
-$('searchSummary').addEventListener('click', () => {
-  const collapse = !$('search').classList.contains('search--collapsed');
-  if (collapse && state.performed) {
-    Object.assign(state.query, state.performed);
-    state.labels = { ...state.performedLabels };
-    renderForm();
-  }
-  collapseForm(collapse);
-});
+$('searchSummary').addEventListener('click', () => { collapseForm(false); $('originPick').focus(); });
 $('detailBody').addEventListener('click', (event) => {
+  const datesLink = event.target.closest('.other-dates');
+  if (datesLink && history.state?.trip && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    // «Назад» вернёт к списку выходных. Ссылка по-прежнему открывается в новой вкладке.
+    event.preventDefault();
+    location.replace(datesLink.href);
+    return;
+  }
   const fav = event.target.closest('[data-fav]');
   if (fav) {
     const row = history.state?.tripRow;
@@ -1846,15 +1866,6 @@ searchShortcuts.addEventListener('click', event => {
 });
 
 $('results').addEventListener('click', (event) => {
-  const toggle = event.target.closest('[data-expand]');
-  if (toggle) {
-    const extra = $(toggle.getAttribute('aria-controls'));
-    extra.hidden = !extra.hidden;
-    toggle.setAttribute('aria-expanded', String(!extra.hidden));
-    return;
-  }
-  const details = event.target.closest('[data-details]')?.dataset.details;
-  if (state.shown.has(details)) { openDetail(state.shown.get(details)); return; }
   if (event.target.closest('[data-choose-favorites]')) { openFavoritePicker(); return; }
   if (event.target.closest('#undoFavorite')) { undoFavorite(); return; }
   const chip = event.target.closest('[data-chip]'), act = event.target.closest('[data-action]'), open = event.target.closest('[data-offer]'), fav = event.target.closest('[data-fav]');

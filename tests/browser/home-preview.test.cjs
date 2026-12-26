@@ -191,9 +191,7 @@ test('Карточки показывают логотипы, а подборк�
 
   const weekends = page.getByRole('region', { name: 'На выходные' });
   await weekends.waitFor();
-  const timing = weekends.locator('.tile .trip-timing').first();
-  assert.match(await timing.innerText(), /На месте/);
-  assert.match(await timing.innerText(), /Прилёт/);
+  assert.equal(await weekends.locator('.tile .trip-timing').count(), 0);
   assert.equal(await weekends.getByText('Без отпуска', { exact: true }).count(), 0);
   const second = weekends.getByRole('button', { name: '17–19 марта' });
   await second.click();
@@ -201,6 +199,9 @@ test('Карточки показывают логотипы, а подборк�
   assert.equal(await weekends.getByText('Без отпуска', { exact: true }).count(), 0);
   assert.equal(await page.locator('[data-quick="noLeave"]').innerText(), 'На выходные');
   await weekends.locator('.row-all').click();
+  const timing = page.locator('#results .offer .trip-timing').first();
+  assert.match(await timing.innerText(), /На месте/);
+  assert.match(await timing.innerText(), /Дома/);
   assert.equal(await page.locator('#results').getByText('Без отпуска', { exact: true }).count(), 0);
 });
 
@@ -272,6 +273,35 @@ test('Пункты подвала раскрываются на месте бе�
     await summary.press('Enter');
     assert.equal(await item.locator('.footer-answer').isVisible(), false);
   }
+});
+
+test('Фото городов не повторяются в соседних рядах и после смены выходных, выбор цены сохранён', async t => {
+  const page = await openPage(t, chromium, 1280, moscow, origin => {
+    const data = home(origin);
+    for (const [index, code] of ['SKX', 'KZN', 'PKV'].entries()) {
+      data.offers[code] = { ...data.offers[destinations[index]], city_code: code, destination_airport: code, id: code };
+    }
+    for (const row of data.rows) {
+      row.items = ['SKX', 'KZN', row.key === 'holidays' ? 'LED' : 'PKV'];
+    }
+    return data;
+  });
+  const gallery = page.locator('#showcase .row .portrait > img');
+  const check = async () => {
+    await gallery.nth(11).waitFor({ state: 'attached' });
+    const sources = await gallery.evaluateAll(async images => {
+      await Promise.all(images.map(i => { i.loading = 'eager'; return i.decode(); }));
+      return images.map(i => i.currentSrc);
+    });
+    assert.equal(new Set(sources).size, 12);
+    assert.equal(await page.locator('[data-feed^="weekend"] [data-open]').first().getAttribute('data-open'), 'SKX');
+    return sources;
+  };
+  const initial = await check();
+  await page.locator('[data-weekend="weekend-2"]').click();
+  assert.deepEqual(await check(), initial);
+  await page.locator('[data-weekend="weekend-1"]').click();
+  assert.deepEqual(await check(), initial);
 });
 
 test('Каникулы учитывают отпуск до цены только в своей подборке', async t => {

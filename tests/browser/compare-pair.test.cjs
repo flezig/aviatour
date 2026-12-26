@@ -82,9 +82,13 @@ for (const [engine, viewport] of [[chromium, { width: 1280, height: 800 }], [web
     const labels = await heads.allTextContents();
     assert.match(labels[0], /Псков.*12 июня/);
     assert.match(labels[1], /Псков.*10 июня/);
+    assert.equal(await heads.locator('.portrait').count(), 0);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !history.state?.compareRow);
     await page.locator('.top a[href="/#fav"]').click();
+    const pictures = page.locator('.favorite-ticket .portrait[data-city-code=PKV]');
+    await pictures.nth(1).waitFor({ state: 'attached' });
+    assert.equal(await pictures.evaluateAll(items => new Set(items.map(el => el.dataset.view || el.dataset.cityCode)).size), 2);
     await page.locator('#results [data-fav="psk1"]').click();
     await page.goBack();
     await hot.waitFor();

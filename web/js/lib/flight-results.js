@@ -77,3 +77,30 @@ export function visibleOffers(sorted, specific) {
     return true;
   });
 }
+
+// В коротком ряду оставляем ведущий и самый дешёвый варианты. Остальные места
+// сначала отдаём городам, которых ещё не видно. Исходный порядок и полный список не меняются.
+export const PREVIEW_SIZE = 6;
+
+export function previewOffers(ranked, shown) {
+  const tickets = visibleOffers(ranked, true);
+  if (tickets.length <= PREVIEW_SIZE) return tickets;
+  const cheapest = tickets.reduce((a, b) => b.price_minor < a.price_minor ? b : a);
+  const keep = new Set([tickets[0], cheapest]);
+  const cities = new Set([...keep].map(o => o.city_code));
+  // Заполняем свободные места сначала новыми городами, затем остальными
+  // направлениями, затем другими датами уже показанных городов.
+  for (const accept of [
+    code => !cities.has(code) && !shown.has(code),
+    code => !cities.has(code),
+    () => true,
+  ]) {
+    for (const offer of tickets) {
+      if (keep.size >= PREVIEW_SIZE) break;
+      if (!accept(offer.city_code)) continue;
+      keep.add(offer);
+      cities.add(offer.city_code);
+    }
+  }
+  return tickets.filter(offer => keep.has(offer));
+}

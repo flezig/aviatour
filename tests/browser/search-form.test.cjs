@@ -151,6 +151,7 @@ for (const mobile of [false, true]) {
     assert.equal(city.get('tc'), 'IST');
     assert.deepEqual(await visibleIds(page), ['saw-14', 'ist-12', 'saw-17', 'saw-19-nights']);
     assert.equal(await page.locator('#results .offer .portrait').count(), 0);
+    assert.equal(await page.locator('#results .offer.pass').count(), 4);
     assert.match(await page.locator('#results h2').innerText(), /4 варианта/);
     assert.match(await page.locator('#results .flight-route').first().innerText(), /09:00, SVO → SAW/);
     await page.locator('[data-field="destination"]').click();
@@ -179,20 +180,33 @@ for (const mobile of [false, true]) {
     assert.equal(second.get('friday'), '2030-02-15');
     assert.deepEqual(await visibleIds(page), ['kzn']);
     assert.equal(await page.locator('#searchButton').isVisible(), !mobile);
-    if (mobile) {
-      assert.equal(await page.locator('#searchSummary').getAttribute('aria-expanded'), 'false');
-      assert.equal(await page.locator('#length').isVisible(), false);
-      assert.ok((await page.locator('.result-card').boundingBox()).y < 300);
-      await page.locator('#searchSummary').click();
-      assert.equal(await page.locator('#searchButton').isVisible(), true);
-      await page.locator('#searchSummary').click();
+    for (const selector of ['.brand', '.site-header .nav', '.service-tabs', '.hero-photo', '#results .offer .portrait']) {
+      assert.equal(await page.locator(selector).isVisible(), true, selector);
     }
-    const timing = page.locator('.result-card .trip-timing');
+    assert.equal(await page.locator('#results .carrier img').getAttribute('src'), '/airlines/DP.png');
+    assert.match(await page.locator('#results .offer-price').innerText(), /6\s966/);
+    if (mobile) {
+      for (const name of ['origin', 'destination', 'when', 'passengers']) {
+        assert.equal(await page.locator(`#search [data-field="${name}"]`).isVisible(), true, name);
+      }
+      assert.equal(await page.locator('#length').isVisible(), false);
+      assert.ok((await page.locator('#results .offer').boundingBox()).y < 450);
+      const filters = page.locator('[data-action="filters"]');
+      const anchor = await filters.boundingBox();
+      await filters.click();
+      assert.deepEqual(await filters.boundingBox(), anchor);
+      assert.ok((await page.locator('#searchShortcuts').boundingBox()).y >= anchor.y + anchor.height);
+      assert.equal(await page.locator('#length').isVisible(), true);
+      await filters.click();
+    }
+    const timing = page.locator('#results .offer .trip-timing');
     assert.match(await timing.innerText(), /32 ч 55 мин/);
-    assert.match(await timing.innerText(), /вс, ≈ 19:10/);
-    await page.locator('[data-expand="kzn"]').click();
-    assert.match(await page.locator('#legs-kzn').innerText(), /06:45 → ≈ 08:25/);
-    const other = await searchParams(page, () => page.locator('#legs-kzn .other-dates').click());
+    assert.match(await timing.innerText(), /Дома вс, ≈ 19:10/);
+    await page.locator('#results [data-offer="kzn"]').click();
+    const detail = page.locator('#detail[open]');
+    assert.deepEqual(await detail.locator('.endpoint-time b').allTextContents(), ['06:45', '≈ 08:25', '17:20', '≈ 19:10']);
+    assert.match(await detail.locator('.trip-timing').innerText(), /Прилёт в Москву/);
+    const other = await searchParams(page, () => detail.locator('.other-dates').click());
     assert.equal(other.get('tc'), 'KZN');
     assert.equal(other.get('month'), '2030-02');
     assert.equal(other.has('friday'), false);
@@ -206,6 +220,7 @@ for (const mobile of [false, true]) {
     await page.goBack();
     await page.locator('[data-period="2030-02-15"][aria-pressed=true]').waitFor();
     await page.locator('[data-offer="kzn"]').waitFor();
+    assert.equal(await page.locator('#detail').isVisible(), false);
     assert.deepEqual(await visibleIds(page), ['kzn']);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
@@ -220,10 +235,13 @@ for (const mobile of [false, true]) {
     await searchParams(page, () => page.goto(base + '/?from=SVO&to=KZN&tc=KZN&month=2030-02&friday=2030-02-15'));
     assert.match(await page.locator('#results h2').innerText(), /25 вариантов/);
     assert.equal((await visibleIds(page)).length, 24);
+    assert.equal(await page.locator('#results .route-list .pass').count(), 24);
+    assert.equal(await page.locator('#results .portrait').count(), 0);
     await page.getByRole('button', { name: 'Следующая страница' }).click();
     assert.deepEqual(await visibleIds(page), ['fare-24']);
     await page.locator('[data-offer="fare-24"]').click();
     await page.locator('#detail[open]').waitFor();
+    assert.equal(await page.locator('#detail .portrait[data-city-code="KZN"]').count(), 1);
     await page.goBack();
     await page.locator('#detail[open]').waitFor({ state: 'hidden' });
     assert.deepEqual(await visibleIds(page), ['fare-24']);

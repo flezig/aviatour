@@ -124,7 +124,12 @@ function setupStays() {
     changed();
     citiesDialog.close();
   });
-  citiesDialog.addEventListener('close', () => place.focus({ preventScroll: true }));
+  citiesDialog.addEventListener('close', () => {
+    // close приходит асинхронно. Не отнимаем фокус у уже выбранного города или календаря.
+    if (document.activeElement === document.body || document.activeElement === $('stayAllCities')) {
+      place.focus({ preventScroll: true });
+    }
+  });
 
   function pickDates(trigger) {
     openStayCalendar(trigger, { ...stay, step: trigger.dataset.stayDate }, dates => {

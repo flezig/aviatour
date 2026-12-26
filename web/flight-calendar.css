@@ -1,4 +1,4 @@
-#search {display:grid;grid-template-columns:minmax(90px,1.3fr) minmax(110px,1.55fr) repeat(2,minmax(84px,1fr)) minmax(100px,1.1fr) auto;align-items:stretch;gap:0;padding:6px;background:#fff;border:0;border-radius:15px;box-shadow:0 5px 20px #132c451c}
+#search {display:grid;grid-template-columns:minmax(90px,1.3fr) minmax(110px,1.55fr) repeat(2,minmax(84px,1fr)) minmax(100px,1.1fr) auto;align-items:stretch;gap:0;padding:6px;background:#fff;border:0;border-radius:0 var(--r-pass) var(--r-pass) var(--r-pass);box-shadow:var(--sh-pass)}
 #search .search-summary,#search .search-fields {display:none}
 #search .search-line {display:contents}
 #search .line-field {display:grid;align-content:center;gap:4px;min-width:0;min-height:58px;padding:6px 13px;text-align:left;border:0;border-right:1px solid #e0e5eb;background:white;border-radius:0}
@@ -36,7 +36,7 @@
 .cal-inner {padding:16px}.cal-head,.cal-foot {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-modes {display:inline-flex;gap:2px;background:#edf1f6;padding:3px;border-radius:9px}
 .cal-modes button,.month-options button {font-weight:600;font-size:13px;border-radius:7px;padding:8px 12px}
-.cal-modes [aria-pressed="true"],.month-options [aria-pressed="true"] {background:white;color:var(--cobalt);box-shadow:0 1px 4px #24365024}
+.cal-modes [aria-pressed="true"],.month-options [aria-pressed="true"] {background:white;color:var(--accent);box-shadow:0 1px 4px #24365024}
 .cal-x,.cal-prev,.cal-next {width:32px;height:32px;border-radius:8px;font:22px/1 Arial;color:#425771}
 #calBody {position:relative}
 .cal-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:12px}
@@ -50,16 +50,27 @@
 }
 .days button {height:31px;font-size:14px;font-weight:500}
 #flightCalendar button:disabled {color:#a1aab5;cursor:default}
-.days .between {background:#e4ebff}.days .edge,#flightCalendar .days .edge:disabled {border-radius:8px;background:var(--cobalt);color:white}
-.days button:hover:not(:disabled):not(.edge),.cal-x:hover,.cal-prev:hover:not(:disabled),.cal-next:hover:not(:disabled) {background:#edf2ff}
+.days .between {background:var(--accent-soft)}.days .edge,#flightCalendar .days .edge:disabled {border-radius:8px;background:var(--accent);color:white}
+.days button:hover:not(:disabled):not(.edge),.cal-x:hover,.cal-prev:hover:not(:disabled),.cal-next:hover:not(:disabled) {background:var(--accent-soft)}
 .cal-foot {border-top:1px solid #e1e5eb;margin-top:12px;padding-top:10px;font-size:14px}
-.cal-foot .btn-primary {min-height:38px;border-radius:8px}.month-options {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}.month-options button {background:#f1f4fa}.month-options [aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--cobalt)}
+.cal-foot .btn-primary {min-height:38px;border-radius:8px}.month-options {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}.month-options button {background:#f1f4fa}.month-options [aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--accent)}
 .weekend-opt {font-size:14px;display:flex;align-items:center;gap:8px}
+@media(min-width:900px) and (max-width:1099px){
+#search .line-field {padding-inline:8px}
+#search .line-value,#search .search-go {font-size:14px}
+#search .search-go {padding-inline:12px}
+}
 @media(max-width:899px){
 #search {grid-template-columns:repeat(2,minmax(0,1fr));padding:5px}
 #search .line-field {min-height:47px;padding:5px 9px;border-right:0;border-bottom:1px solid #e4e9ef}
 #search .line-field:first-child,#search .flight-when:not(:has(+[hidden])) {border-right:1px solid #e4e9ef}
 #search .line-value {font-size:14px}#search .search-go {font-size:13px;padding:0 5px}
+#search .flight-when:has(+[hidden]) {grid-column:auto;border-right:1px solid var(--line)}
+#search:has([data-field="returning"][hidden]) :is(.flight-when, [data-field="passengers"]) {border-bottom:0}
+#search:has([data-field="returning"][hidden]) .search-go {grid-column:1/-1;margin:4px 0 0;font-size:var(--fs-small)}
+}
+@media(max-width:599px){
+#search {border-top-right-radius:0}
 }
 @media(max-width:699px){
 #flightCalendar {inset:auto 0 0!important;width:100%;max-height:90dvh;border-radius:18px 18px 0 0}
@@ -70,8 +81,12 @@
 .flight-tools {display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:10px}
 .flight-tools .search-shortcuts:not([hidden]) {display:contents}
 .flight-tools .flight-budget summary {padding-inline:12px;font-size:var(--fs-cap)}
+@media(max-width:599px){
+body:not(.flight-results) .flight-tools:has(.search-shortcuts:not([hidden])) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+body:not(.flight-results) .flight-tools :is(.search-shortcuts .chip, .flight-budget summary) {width:100%;justify-content:center;padding-inline:var(--s-1)}
+}
 #search #lineCode {display:none}
-#search .line-field[aria-expanded="true"] {background:#f2f5ff}
+#search .line-field[aria-expanded="true"] {background:var(--accent-soft)}
 #calLegend {font-size:12px;color:#495d70;margin:10px 0 0}
 .days button {display:flex;flex-direction:column;align-items:center;justify-content:center;height:38px;line-height:16px;padding:0;min-width:0}
 .days small {font:600 10px/12px var(--f-text);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -79,4 +94,4 @@
 #calCheaper {background:#eef8f2;border-radius:7px;padding:8px;margin-top:8px;text-align:left;font-size:13px}
 @media(max-width:699px){.days button {height:44px}}
 
-#calChangeStart {margin-top:8px;color:var(--cobalt);font-size:13px;padding:3px 0}
+#calChangeStart {margin-top:8px;color:var(--accent);font-size:13px;padding:3px 0}

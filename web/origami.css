@@ -1,28 +1,34 @@
-/* Сервисы поиска расположены над формой. */
-.service-nav { padding-block: 18px 12px; }
-.service-tabs { display: flex; align-items: center; gap: 8px; }
-.service-tabs button { display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  padding:0 18px; min-height:44px; border:1px solid #71899b; background:#0b253eea;
-  color:#fff; border-radius:999px; font:600 15px/1 var(--f-text); cursor:pointer; }
-.service-tabs button:hover { background:#20405d; border-color:#c3d3df; }
-.service-tabs button[aria-selected="true"] { background:#155add; border-color:#3681ff; }
-.service-tabs #tab-cars { background:#444d57; border-color:#87929c; }
-.service-tabs #tab-cars:hover { background:#525c66; }
-.service-tabs #tab-cars[aria-selected="true"] { background:#59636e; border-color:white; }
-.service-tab-label { display:grid; gap:2px; text-align:left; }
-.service-tab-label small { font-size:10px; font-weight:500; color:#f0f2f5; white-space:nowrap; }
-.service-tabs button:focus-visible { outline:2px solid #fff; outline-offset:-3px; }
-.service-tabs img { width:22px; height:22px; object-fit:contain; }
+/* Выбранный сервис связан с формой и отмечен линией. */
+.service-nav { padding-top: var(--s-4); }
+.service-tabs {
+  display: flex; width: fit-content; padding-inline: 6px;
+  background: var(--card); border-radius: var(--r-pass) var(--r-pass) 0 0;
+  border-bottom: 1px solid var(--line); position: relative; z-index: 1;
+}
+.service-tabs button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tap); gap: var(--s-2); padding-inline: 18px; border-radius: var(--r-chip);
+  color: var(--ink-2); font: 600 var(--fs-small)/1.2 var(--f-text);
+}
+.service-tabs button:hover { color: var(--ink); background: var(--fill); }
+.service-tabs button[aria-selected="true"] { color: var(--accent); }
+.service-tabs button[aria-selected="true"]::after {
+  content: ""; position: absolute; inset: auto var(--s-4) -1px; height: 3px;
+  background: currentColor; border-radius: var(--r-round);
+}
+.service-tabs button:focus-visible { outline-offset: -3px; }
+body.other-service .service-tabs { border-radius: var(--r-pass); }
 body.other-service:not(.favorites-page) :is(#results,#showcase), .service-panel[hidden], #flight-service[hidden] { display:none; }
 @media (max-width: 599px) {
-  .service-tabs { gap:5px; }
-  .service-tabs button { padding:0 10px; gap:5px; font-size:13px; }
-  .service-tabs img { width:18px; height:18px; }
+  .service-nav { padding-top: var(--s-3); }
+  .service-tabs { width: 100%; padding-inline: var(--s-1); }
+  .service-tabs button { flex: 1 1 0; gap: var(--s-1); padding-inline: 0; font-size: 14px; }
+  .service-tabs .icon { width: 18px; height: 18px; }
+  .service-tabs .flight-label-end { display: none; }
+  .service-tabs button[aria-selected="true"]::after { inset-inline: var(--s-3); }
 }
-@media (max-width: 365px) {
-  .service-tabs { gap:3px; }
-  .service-tabs button { padding:0 7px; gap:3px; font-size:12px; }
-  .service-tabs img { display:none; }
+@media (max-width: 359px) {
+  .service-tabs button { font-size: var(--fs-cap); }
 }
 .service-form { display: grid; grid-template-columns: 1.4fr repeat(3,minmax(0,1fr)) auto; gap: 0; align-items:center;
   padding: 8px; border-radius: var(--r-pass); background: var(--card); box-shadow: var(--sh-pass); }

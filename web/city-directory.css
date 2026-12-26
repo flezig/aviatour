@@ -18,7 +18,7 @@ body { background: var(--card); }
 .directory-regions label:hover input:not(:checked) + span { background: var(--fill); }
 .directory-guide, .directory-compare { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
 .directory-guide { gap: 8px; cursor: pointer; }
-.directory-guide input { width: 17px; height: 17px; margin: 0; accent-color: var(--cobalt); }
+.directory-guide input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
 .directory-heading { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
 .directory h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.045em; }
 .directory-heading [data-count], .directory-pager span { color: var(--ink-2); font-size: 15px; }

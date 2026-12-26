@@ -60,7 +60,8 @@ def web_photo_credits():
     credits = ''.join(kept)
     if 'MRV' in overrides:
         credits = credits.replace(' MRV иллюстрирует регион Кавказских Минеральных Вод.', '')
-    return overrides, credits.rstrip() + '\n\n' + web_credits
+    views = (OUT / 'credits-views.md').read_text()
+    return overrides, '\n\n'.join((credits.rstrip(), web_credits.rstrip(), views))
 
 
 def main():

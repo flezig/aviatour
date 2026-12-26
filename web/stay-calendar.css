@@ -11,18 +11,18 @@
 .stay-cal-head button, .stay-cal-month button { width: 44px; height: 44px; border-radius: 8px; font-size: 24px; }
 .stay-cal-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 6px 10px; }
 .stay-cal-range button { min-height: 48px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; text-align: left; }
-.stay-cal-range button[aria-pressed="true"] { border-color: var(--cobalt); background: #edf2ff; }
+.stay-cal-range button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .stay-cal-range small, .stay-cal-range b { display: block; }
 .stay-cal-range small, .stay-cal-week { color: var(--ink-2); font-size: 12px; }
 .stay-cal-range b, .stay-cal-month h3 { font: 600 16px/1.35 var(--f-text); }
 .stay-cal-week, .stay-cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
 .stay-cal-week { line-height: 26px; }
 .stay-cal-days button { min-height: 38px; font: 500 15px/1 var(--f-text); }
-.stay-cal-days .between { background: #edf2ff; }
+.stay-cal-days .between { background: var(--accent-soft); }
 #stayCalendar button:disabled { color: var(--ink-2); opacity: .5; cursor: default; }
-#stayCalendar .stay-cal-days [aria-pressed="true"] { background: var(--cobalt); color: white; border-radius: 8px; opacity: 1; }
+#stayCalendar .stay-cal-days [aria-pressed="true"] { background: var(--accent); color: white; border-radius: 8px; opacity: 1; }
 .stay-cal-days [aria-current="date"] { text-decoration: underline; text-underline-offset: 3px; }
-@media (hover: hover) { .stay-cal-days button:not(:disabled, [aria-pressed="true"]):hover { background: #edf2ff; } }
+@media (hover: hover) { .stay-cal-days button:not(:disabled, [aria-pressed="true"]):hover { background: var(--accent-soft); } }
 .stay-cal-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .stay-cal-foot p { font-size: 14px; }
 .stay-cal-foot .btn-primary { min-height: 44px; }

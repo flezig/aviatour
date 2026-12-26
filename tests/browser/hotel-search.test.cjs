@@ -9,12 +9,10 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     const page = await browser.newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 2 });
     await page.goto((process.env.AVIATOR_TEST_URL ?? 'http://localhost:8000') + '/?service=stays');
     const form = page.locator('#hotelSearch');
-    const icons = page.locator('.service-tabs img');
+    const icons = page.locator('.service-tabs svg');
     assert.equal(await icons.count(), 4);
-    assert.ok(await icons.evaluateAll(async images => {
-      await Promise.all(images.map(image => image.decode()));
-      return images.every(image => image.currentSrc.endsWith('.svg'));
-    }));
+    assert.ok(await icons.evaluateAll(images => images.every(image =>
+      image.querySelector('use')?.getBBox().width >= 12 && image.getAttribute('aria-hidden') === 'true')));
     await form.locator('.stay-place').click();
     await page.getByRole('searchbox', { name: 'Найти город' }).fill('дуб');
     await page.getByRole('button', { name: 'Дубай', exact: true }).click();
@@ -58,6 +56,7 @@ test('Быстрый город заполняет жильё и открыва�
   await quick.getByRole('button', { name: 'Все города и курорты' }).click();
   await page.locator('#stayCityQuery').waitFor();
   await page.keyboard.press('Escape');
+  await page.locator('#stayCities').waitFor({ state: 'hidden' });
   await quick.getByRole('button', { name: 'Казань' }).press('Enter');
   await calendar.waitFor();
   assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');

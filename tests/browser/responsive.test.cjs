@@ -42,7 +42,8 @@ test('Шапка одинакова на страницах сайта, вкла
     const header = page.locator('.site-header');
     const nav = header.getByRole('navigation', { name: 'Разделы сайта' });
     const links = nav.getByRole('link');
-    const baseLinks = ['Билеты', 'Города', 'Избранное', 'Мои поездки'];
+    const mobile = width < 900;
+    const baseLinks = ['Поиск', 'Города', 'Избранное', 'Мои поездки'].slice(mobile ? 1 : 0);
     const services = page.getByRole('tablist', { name: 'Что ищем' });
     const geometry = () => header.evaluate(el => [el, ...el.querySelectorAll('a')].map(link => {
       const { x, y, width, height } = link.getBoundingClientRect();
@@ -51,6 +52,13 @@ test('Шапка одинакова на страницах сайта, вкла
 
     await visit(page, '/');
     assert.deepEqual(await links.allTextContents(), baseLinks);
+    if (mobile) {
+      assert.equal(await header.getByRole('link', { name: 'Поиск', exact: true }).count(), 0);
+      assert.equal(await links.locator('svg:visible').count(), 3);
+      assert.ok((await rect(page, '.site-header')).height <= 60);
+      assert.ok(await links.evaluateAll(items => items.every(a => a.offsetHeight >= 44 && a.offsetWidth >= 44)));
+      assert.equal(await services.locator('svg:visible').count(), 4);
+    }
     const menuPositions = await links.evaluateAll(items => items.map(item => {
       const { top, right } = item.getBoundingClientRect();
       return [top, right];
@@ -64,7 +72,7 @@ test('Шапка одинакова на страницах сайта, вкла
     for (const [path, current] of [
       ['/city/', 'Города'], ['/city/kazan', 'Города'], ['/season/compare/', 'Города'],
       ['/trip.html', 'Мои поездки'], ['/how-we-count.html', null],
-      ['/about.html', null], ['/#fav', 'Избранное'], ['/', 'Билеты'],
+      ['/about.html', null], ['/#fav', 'Избранное'], ['/', 'Поиск'],
     ]) {
       await visit(page, path);
       assert.deepEqual(await links.allTextContents(), baseLinks, path);
@@ -93,6 +101,11 @@ test('Шапка одинакова на страницах сайта, вкла
       }));
       assert.equal(new Set(tabPositions.map(([top]) => top)).size, 1);
       assert.ok(tabPositions.every(([, right]) => right <= width));
+      assert.equal(await tab.evaluate(el => getComputedStyle(el, '::after').height), '3px');
+      if (panel === '#panel-cars') {
+        assert.equal(await tab.innerText(), 'Авто');
+        assert.match(await page.locator('.intro-lead').innerText(), /бета-версии/);
+      }
     }
 
     const flights = services.getByRole('tab', { name: 'Авиабилеты' });
@@ -102,9 +115,10 @@ test('Шапка одинакова на страницах сайта, вкла
     await page.locator('#favoriteTitle').waitFor();
     assert.equal(await services.isVisible(), false);
     assert.equal(await page.locator('#panel-stays').isVisible(), false);
-    await nav.getByRole('link', { name: 'Билеты' }).click();
+    const home = mobile ? header.getByRole('link', { name: /Aviator/ }) : nav.getByRole('link', { name: 'Поиск' });
+    await home.click();
     await services.waitFor();
-    assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), ['Билеты']);
+    assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), ['Поиск']);
   }
 });
 
