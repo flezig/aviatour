@@ -36,8 +36,8 @@ function showBudget() {
   const b = budget(plan);
   $('planTickets').textContent = fmtMoney(plan.fare);
   $('planTotal').textContent = plan.people > 1
-    ? (plan.stay !== null || plan.food !== null ? 'Жильё и питание по вашим оценкам ≈ ' + fmtMoney(b.total) + '. ' : '') + 'Билеты на всех уточните на Aviasales.'
-    : (b.complete ? 'Бюджет поездки ≈ ' : 'Учтено расходов на ') + fmtMoney(b.total);
+    ? (plan.stay !== null || plan.food !== null ? 'Жильё и питание по вашим оценкам — ' + fmtMoney(b.total) + '. ' : '') + 'Билеты на всех уточните на Aviasales.'
+    : (b.complete ? 'Планируемый бюджет — ' : 'Учтено расходов на ') + fmtMoney(b.total);
   const ticket = $('planTicketLink');
   const p = plan.passengers;
   const href = p && Date.parse(plan.out) > Date.now() && ticketLink({

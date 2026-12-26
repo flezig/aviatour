@@ -6,6 +6,7 @@ import test from 'node:test';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const separator = /\u00b7|&(?:middot|centerdot|#0*183|#x0*b7);|\\(?:u00b7|u\{0*b7\}|xb7|0{0,4}b7(?![\da-f]))/i;
+const approximation = /\u2248|&(?:asymp|approx|ap|thickapprox|tildeTilde|#0*8776|#x0*2248);|\\(?:u2248|u\{0*2248\}|0{0,2}2248(?![\da-f]))/i;
 const photoCredit = '\u00b7˙\u00b7ChinaUli2010\u00b7.\u00b7';
 
 function* sources(dir) {
@@ -16,7 +17,7 @@ function* sources(dir) {
   }
 }
 
-test('в тексте сайта нет разделителя U+00B7', () => {
+test('в тексте сайта нет разделителя U+00B7 и знака приблизительного равенства U+2248', () => {
   const locations = [];
   for (const directory of ['web', 'backend/app']) {
     for (const path of sources(join(root, directory))) {
@@ -25,7 +26,7 @@ test('в тексте сайта нет разделителя U+00B7', () => {
         content = content.replaceAll(photoCredit, '');
       }
       content.split('\n').forEach((line, i) => {
-        if (separator.test(line)) locations.push(relative(root, path) + ':' + (i + 1));
+        if (separator.test(line) || approximation.test(line)) locations.push(relative(root, path) + ':' + (i + 1));
       });
     }
   }

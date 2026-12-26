@@ -1,4 +1,4 @@
-/* Цвет активного сервиса совпадает с логотипом. */
+/* Переключатель сервисов */
 .service-nav { padding-top: var(--s-4); }
 .service-tabs {
   display: flex; width: fit-content; padding-inline: 6px;
@@ -12,6 +12,7 @@
 }
 .service-tabs button:hover:not([aria-selected="true"]) { color: var(--ink); background: var(--fill); }
 .service-tabs button[aria-selected="true"] { color: var(--brand); }
+#tab-stays[aria-selected="true"] { color: var(--ink); background: var(--fill); background-clip: padding-box; border-block: 4px solid transparent; }
 .service-tabs button:focus-visible { outline-offset: -3px; }
 body.other-service .service-tabs { border-radius: var(--r-pass); }
 body.other-service:not(.favorites-page) :is(#results,#showcase), .service-panel[hidden], #flight-service[hidden] { display:none; }

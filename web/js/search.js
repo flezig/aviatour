@@ -303,7 +303,7 @@ const arrivals = { MOW: 'в Москву', LED: 'в Петербург', KZN: '�
 function tripTiming(offer, compact = false) {
   const x = facts(offer);
   const where = arrivals[offer.origin_city_code] ?? 'домой';
-  return `<div class="trip-timing">
+  return `<div class="trip-timing" title="Время прилёта рассчитано по длительности перелёта">
     <span>На месте <strong>${esc(stayTime(x))}</strong></span>
     <span>${compact ? 'Дома' : 'Прилёт ' + where} <strong>${esc(arrivalLabel(offer))}</strong></span>
   </div>`;
@@ -676,7 +676,7 @@ function renderResults() {
 
 function endpoint(date, estimated, zone, city, airport, code) {
   return `<div class="endpoint">
-    <div class="endpoint-time"><b>${date ? (estimated ? '≈ ' : '') + esc(fmtTime(date, zone)) : '—'}</b><span class="caption">${date ? esc(fmtDay(date, zone, true)) : 'время не указано'}</span></div>
+    <div class="endpoint-time"${date && estimated ? ' title="Расчётное время прилёта"' : ''}><b>${date ? esc(fmtTime(date, zone)) : '—'}</b><span class="caption">${date ? esc(fmtDay(date, zone, true)) : 'время не указано'}</span></div>
     <div class="endpoint-place"><b>${esc(city)}</b><span>${esc(airport)}, ${esc(code)}</span></div>
   </div>`;
 }

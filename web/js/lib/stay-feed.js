@@ -67,23 +67,24 @@ function amount({ price, quote }, count) {
   if (!price) return '<span class="caption">Цена по запросу</span>';
   const discount = quote?.previous ? Math.floor(100 * (quote.previous - price) / quote.previous) : 0;
   const old = quote?.previous ? `<span class="stay-before"><del>${fmtMoney(quote.previous)}</del>${discount ? ' −' + discount + '%' : ''}</span>` : '';
-  return `${old}<strong>${quote ? '' : '≈ '}${fmtMoney(price)}</strong>
-    <span class="caption">за ${nightsLabel(count)}</span>`;
+  return `${old}<strong>${fmtMoney(price)}</strong>
+    <span class="caption">${quote ? 'за' : 'в среднем за'} ${nightsLabel(count)}</span>`;
 }
 
 function hotelCard(row, stay, nearby) {
   const { hotel, distance: meters, quote } = row;
   const rating = hotel.reviews && hotel.score > 0
-    ? `<p class="stay-score"><b aria-label="Оценка гостей ${number.format(hotel.score / 2)} из 5">${number.format(hotel.score / 2)}<small> из 5</small></b>
-        <span>${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')}</span></p>`
+    ? `<p class="stay-score"><b>
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.6l2.55 5.2 5.75.83-4.15 4.05.98 5.72L10 14.7l-5.13 2.7.98-5.72L1.7 7.63l5.75-.83Z"/></svg><span class="sr-only">Оценка гостей&nbsp;</span>${number.format(hotel.score / 2)}<small> из 5</small></b>
+        <span>(${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')})</span></p>`
     : '<p class="caption">Пока нет оценок</p>';
   const station = hotel.station ? `Метро «${esc(hotel.station)}», ${distance(hotel.metroM)}` : '';
   const position = nearby
-    ? `${meters < 100 ? 'Менее 100 м' : '≈ ' + distance(Math.round(meters / 100) * 100)} от вас`
+    ? `${meters < 100 ? 'Менее 100 м' : distance(Math.round(meters / 100) * 100)} от вас`
     : `${distance(hotel.centerM)} до центра`;
   const source = propertyLink(hotel, stay);
   const check = source ? `<a class="stay-check" href="${esc(source)}" ${outside}
-    aria-label="Проверить даты в 101Hotels, ${esc(hotel.name)}">Проверить даты${icon('arrow-right')}</a>` : '';
+    aria-label="Номера и цены на 101Hotels, ${esc(hotel.name)}">Номера и цены</a>` : '';
   const left = quote?.roomsLeft;
   const scarcity = left ? `<p class="stay-left">${left === 1 ? 'Остался 1 номер' : 'Осталось ' + left + ' номера'} по этому тарифу</p>` : '';
   const map = `https://www.openstreetmap.org/?mlat=${hotel.lat}&mlon=${hotel.lon}#map=16/${hotel.lat}/${hotel.lon}`;
@@ -115,7 +116,7 @@ function information(observed, nearby) {
     <summary>Об оценках и ценах</summary>
     <div>
       <p>Подборка по данным <a href="https://101hotels.com/" ${outside}>101Hotels</a> за ${esc(day)}. Оценку гостей делим на два, чтобы перевести её из десятибалльной шкалы в пятибалльную.</p>
-      <p>Сумму со знаком ≈ считаем по средней цене номера за ночь и длительности поездки. Итог зависит от дат и состава гостей.</p>
+      <p>Для сравнения умножаем среднюю цену номера за ночь на число ночей. Под такими суммами пишем «в среднем». Точная стоимость зависит от дат, состава гостей и тарифа.</p>
       <p>В справочных карточках завтрак и бесплатная отмена могут относиться к разным тарифам. Ванная есть в отдельных категориях номеров. За сауну, джакузи или бассейн возможна доплата.</p>
       <p>Расстояния указаны по прямой. «Рядом с метро» означает до ${METRO_METERS} м от станции.${nearby ? ' Поиск рядом охватывает ' + NEAR_METERS / 1000 + ' км. Координаты остаются на устройстве.' : ''}</p>
     </div>
@@ -196,8 +197,7 @@ export function createStayFeed() {
     if (!costs && order === 'price') order = 'suggested';
     const note = stay.adults > 8 ? 'Для девяти взрослых проверьте наличие на Авиасейлс.' :
       stay.ages.length ? 'При проверке на 101Hotels добавьте детей и укажите их возраст.' :
-      variants.some(row => row.price && !row.quote) ? 'Цены со знаком ≈ примерные. Наличие и точную сумму проверьте на 101Hotels.' :
-      'Наличие и итоговую стоимость на эти даты проверьте на 101Hotels.';
+      'Цены и наличие номеров уточняйте на 101Hotels.';
     const hadFocus = root.contains(document.activeElement);
     const scroll = $('stayQuickFilters')?.scrollLeft ?? 0;
     root.innerHTML = `<div class="stay-heading">

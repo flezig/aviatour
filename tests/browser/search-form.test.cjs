@@ -271,10 +271,10 @@ for (const mobile of [false, true]) {
     }
     const timing = page.locator('#results .offer .trip-timing');
     assert.match(await timing.innerText(), /32 ч 55 мин/);
-    assert.match(await timing.innerText(), /Дома вс, ≈ 19:10/);
+    assert.match(await timing.innerText(), /Дома вс, 19:10/);
     await page.locator('#results [data-offer="kzn"]').click();
     const detail = page.locator('#detail[open]');
-    assert.deepEqual(await detail.locator('.endpoint-time b').allTextContents(), ['06:45', '≈ 08:25', '17:20', '≈ 19:10']);
+    assert.deepEqual(await detail.locator('.endpoint-time b').allTextContents(), ['06:45', '08:25', '17:20', '19:10']);
     assert.match(await detail.locator('.trip-timing').innerText(), /Прилёт в Москву/);
     const other = await searchParams(page, () => detail.locator('.other-dates').click());
     assert.equal(other.get('tc'), 'KZN');

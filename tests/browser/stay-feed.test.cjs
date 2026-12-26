@@ -86,11 +86,15 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.equal(await page.locator('#stayCards .stay-card').count(), 12);
     assert.match(await card.locator('.stay-score').innerText(), /4,55 из 5/);
     const text = (await card.innerText()).replace(/\s+/g,' ');
-    assert.match(text, /≈ 10 900 ₽ за 2 ночи/);
-    assert.match(await page.locator('.stay-notice').innerText(), /≈.*примерные.*101Hotels/);
+    assert.match(text, /10 900 ₽ в среднем за 2 ночи/);
+    assert.match(await page.locator('.stay-notice').innerText(), /Цены и наличие номеров.*101Hotels/);
     assert.doesNotMatch(text, /Ориентир|Остал[ао]с|−\d+%/);
     assert.equal(await card.locator('del').count(), 0);
-    const url = new URL(await card.locator('.stay-check').getAttribute('href'));
+    const rooms = card.getByRole('link', { name: /Номера и цены на 101Hotels, Гранд Отель Казань/ });
+    assert.equal(await rooms.innerText(), 'Номера и цены');
+    assert.equal(await rooms.locator('svg').count(), 0);
+    assert.ok((await rooms.boundingBox()).height >= 44);
+    const url = new URL(await rooms.getAttribute('href'));
     assert.equal(url.host, '101hotels.com');
     assert.deepEqual(Object.fromEntries(url.searchParams), { in: '2027-01-15', out: '2027-01-17', adults: '2' });
     await card.locator('.stay-photo').click();
@@ -123,6 +127,19 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     await filter(page,'rating').click();
     assert.equal(await filter(page,'rating').getAttribute('aria-pressed'), 'true');
     assert.equal(await filter(page,'rating').evaluate(b => getComputedStyle(b).textDecorationLine), 'none');
+    const palette = await page.evaluate(() => {
+      const style = selector => getComputedStyle(document.querySelector(selector));
+      const selected = style('[data-stay-filter=rating]');
+      return {
+        ink: style('body').color, button: style('.stay-check').color, rating: style('.stay-score b').color,
+        active: selected.backgroundColor, inactive: style('[data-stay-filter=jacuzzi]').backgroundColor,
+        primary: style('.stay-submit').backgroundColor
+      };
+    });
+    assert.equal(palette.button, palette.ink);
+    assert.equal(palette.rating, palette.ink);
+    assert.equal(palette.active, palette.primary);
+    assert.notEqual(palette.active, palette.inactive);
     assert.ok(!(await ids(page)).includes('kzn7'));
     await filter(page,'jacuzzi').click();
     assert.deepEqual(await ids(page), ['kzn8']);
@@ -213,13 +230,14 @@ test('свежий тариф даёт зачёркнутую цену, оста
   assert.match(content, /Завтрак включён/);
   assert.match(content, /Бесплатная отмена до 12 января 2027, 16:00/);
   assert.match(content, /9 600 ₽ за 2 ночи/);
+  assert.doesNotMatch(content, /в среднем/);
   assert.equal(await current.locator('del').count(), 1);
   assert.ok(!(await ids(page)).includes('kzn2'));
   await page.locator('#hotelSearch select').selectOption('1');
   await current.waitFor();
   assert.ok((await ids(page)).includes('kzn2'));
   assert.equal(await current.locator('del,.stay-left').count(), 0);
-  assert.match(await current.innerText(), /≈/);
+  assert.match(await current.innerText(), /в среднем за 2 ночи/);
 });
 
 test('геолокация до выбора дат открывает календарь только на активной вкладке жилья', async t => {
@@ -258,7 +276,7 @@ test('недоступный каталог можно загрузить пов
   await first.locator('.stay-map').waitFor();
   assert.ok(await first.locator('.stay-photo').isHidden());
   assert.ok(await first.locator('.stay-map img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
-  assert.match(await first.locator('.stay-cost').innerText(), /≈/);
+  assert.match(await first.locator('.stay-cost').innerText(), /в среднем за 2 ночи/);
   assert.ok(await first.locator('.stay-check').isVisible());
 });
 

@@ -501,7 +501,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
     numeric = data["score"]
     value = f"{numeric:.1f}".replace(".", ",") + "<small>/10</small>" if numeric is not None else f'{data["available"]} из 4'
     formula = (" + ".join(f'{c["score"]:.1f} × {c["weight"]}%'.replace(".", ",") for c in data["components"])
-               + f' ≈ {numeric:.1f}.'.replace(".", ",")) if numeric is not None else ""
+               + '. После округления до десятых — ' + f'{numeric:.1f}'.replace('.', ',') + '.') if numeric is not None else ""
     return ('<section class="season-method city-rating-report" id="city-rating">'
             f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'
             f'<p>{esc(data["city"])}</p><p><time datetime="{data["year"]}-{data["month"]:02d}">{MONTH_NAMES[data["month"] - 1]} {data["year"]}</time></p>'
@@ -510,7 +510,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
             '<th scope="col">Балл из 10</th><th scope="col">Основание</th></tr></thead>'
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
-            '<p>Умножаем баллы на веса, складываем и округляем результат до десятых. '
+            '<p>Умножаем баллы на веса и складываем. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 
