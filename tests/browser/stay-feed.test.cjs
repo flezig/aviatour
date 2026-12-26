@@ -237,10 +237,12 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
       assert.ok(await arrow.isHidden());
     } else {
       assert.ok(await arrow.evaluate(el => el.getBoundingClientRect().left >= document.getElementById('stayQuickFilters').getBoundingClientRect().right));
-      await page.getByRole('button', { name: 'Следующие фильтры' }).click();
+      const next = page.getByRole('button', { name: 'Следующие фильтры' });
+      await next.click();
       await page.getByRole('button', { name: 'К началу фильтров' }).click();
       await page.waitForFunction(() => document.getElementById('stayQuickFilters').scrollLeft < 1);
-      assert.ok(await page.getByRole('button', { name: 'Следующие фильтры' }).isVisible());
+      // После мгновенной прокрутки браузер доставляет событие scroll на следующем кадре.
+      await next.waitFor({ state: 'visible' });
     }
     await filter(page,'rating').click();
     assert.equal(await filter(page,'rating').getAttribute('aria-pressed'), 'true');
