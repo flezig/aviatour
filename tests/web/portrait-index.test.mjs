@@ -5,6 +5,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 const root = new URL('../../', import.meta.url);
 const json = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 
+test('все варианты меню жилья имеют фотографию из каталога городов', () => {
+  const index = json('web/data/portrait-index.json');
+  for (const code of Object.keys(json('web/data/hotel-locations.json'))) {
+    assert.ok(Object.hasOwn(index, code), code);
+  }
+});
+
 test('дополнительные ракурсы относятся к городу, имеют источник и не дублируют основную фотографию', () => {
   const views = new URL('web/photos/views/', root);
   const credits = readFileSync(new URL('web/photos/credits-views.md', root), 'utf8');

@@ -88,10 +88,21 @@ function setupStays() {
 
   function showCities() {
     if (!catalog) return;
+    // Собираем список при первом открытии. При вводе сохраняем уже загруженные фото.
+    if (!list.firstElementChild) {
+      list.innerHTML = catalog.map(city => `<button class="airport-option" type="button" data-stay-city="${esc(city.code)}">
+        <img src="/photos/s/${encodeURIComponent(city.code)}.webp" width="56" height="40" alt="" loading="lazy" decoding="async">
+        <b>${esc(city.name)}</b></button>`).join('');
+    }
     const term = normalize(query.value);
-    const matches = catalog.filter(city => normalize(city.name).includes(term) || normalize(city.code).includes(term));
-    list.innerHTML = matches.map(city => `<button class="airport-option" type="button" data-stay-city="${esc(city.code)}"${city.code === stay.city ? ' aria-current="true"' : ''}><b>${esc(city.name)}</b></button>`).join('');
-    $('stayCityStatus').textContent = matches.length ? '' : 'Город не найден. Попробуйте другой город или курорт.';
+    for (const button of list.children) {
+      const code = button.dataset.stayCity;
+      button.hidden = !normalize(button.textContent).includes(term) && !normalize(code).includes(term);
+      if (code === stay.city) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
+    list.scrollTop = 0;
+    $('stayCityStatus').textContent = list.querySelector('button:not([hidden])') ? '' : 'Город не найден. Попробуйте другой город или курорт.';
   }
 
   async function openCities() {
@@ -114,9 +125,16 @@ function setupStays() {
   $('stayAllCities').addEventListener('click', openCities);
   query.addEventListener('input', showCities);
   query.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.isComposing) return;
-    list.querySelector('button')?.focus();
+    if (!['Enter', 'ArrowDown'].includes(event.key) || event.isComposing) return;
+    event.preventDefault();
+    list.querySelector('button:not([hidden])')?.focus();
   });
+  list.addEventListener('error', event => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.src.endsWith('.webp')) img.src = img.src.replace(/\.webp$/, '.jpg');
+    else img.hidden = true;
+  }, true);
   list.addEventListener('click', event => {
     const choice = event.target.closest('[data-stay-city]');
     if (!choice) return;
