@@ -127,7 +127,7 @@ const credits = `<p class="stay-credits"><a href="https://yandex.ru/maps/" ${out
   <span id="stayMetroCredit" hidden>Станции метро — <a href="https://www.openstreetmap.org/copyright" ${outside}>© OpenStreetMap</a>.</span></p>`;
 
 // Миниатюра видимой карточки. На случай отказа Static API остаётся виджет той же точки.
-function loadMap(link, widgets) {
+function loadMap(link) {
   const id = link.closest('[data-hotel]').dataset.hotel;
   const image = new Image(256, 256);
   image.alt = '';
@@ -136,28 +136,31 @@ function loadMap(link, widgets) {
   image.onload = () => link.replaceChildren(image);
   image.onerror = () => {
     if (!link.isConnected || link.hidden || !navigator.onLine || navigator.connection?.saveData) return;
-    const slot = document.createElement('div');
-    slot.className = 'stay-map-live';
-    slot.dataset.point = new URL(link.href).searchParams.get('pt');
-    link.replaceWith(slot);
-    slot.append(link);
-    widgets.observe(slot);
+    // Сохраняем размер карточки, даже если отказ пришёл во время нажатия ниже по списку.
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-controls', 'stayMap');
+    link.title = 'Показать на карте';
   };
   image.src = '/api/v1/stays/' + encodeURIComponent(id) + '/map.png';
 }
 
-// Пока человек быстро пролистывает выдачу, не создаём тяжёлые интерактивные карты.
-function showWidget(slot) {
-  if (!slot.isConnected || slot.querySelector('iframe')) return;
-  const { point } = slot.dataset;
+function showWidget(link) {
+  const point = new URL(link.href).searchParams.get('pt');
+  const dialog = $('stayMap');
+  const card = link.closest('article');
+  const name = card.querySelector('h3').textContent;
+  $('stayMapName').textContent = name;
+  $('stayMapAddress').textContent = card.querySelector('.stay-address').textContent;
+  $('stayMapOpen').href = link.href;
   const frame = document.createElement('iframe');
-  frame.title = 'Яндекс Карты, ' + slot.closest('article').querySelector('h3').textContent;
+  frame.title = 'Яндекс Карты, ' + name;
   frame.referrerPolicy = 'no-referrer';
-  frame.loading = 'lazy';
   if ('credentialless' in frame) frame.credentialless = true;
   frame.allow = "geolocation 'none'; camera 'none'; microphone 'none'";
   frame.src = 'https://yandex.ru/map-widget/v1/?' + new URLSearchParams({ ll: point, pt: point, z: '16', l: 'map', lang: 'ru_RU' });
-  slot.replaceChildren(frame);
+  $('stayMapPanel').replaceChildren(frame);
+  link.focus({ preventScroll: true });
+  dialog.showModal();
 }
 
 export function createStayFeed() {
@@ -165,32 +168,16 @@ export function createStayFeed() {
   const root = $('stayFeed');
   const load = $('stayLoad');
   const filters = new Set();
-  const pending = new Map();
-  const widgets = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      clearTimeout(pending.get(target));
-      pending.delete(target);
-      if (!isIntersecting || !target.isConnected) continue;
-      pending.set(target, setTimeout(() => {
-        pending.delete(target);
-        widgets.unobserve(target);
-        showWidget(target);
-      }, 350));
-    }
-  });
   const maps = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting || !target.isConnected || target.hidden) continue;
       maps.unobserve(target);
-      loadMap(target, widgets);
+      loadMap(target);
     }
   }, { rootMargin: '60px 0px' });
-  function resetMaps() {
-    maps.disconnect();
-    widgets.disconnect();
-    for (const timer of pending.values()) clearTimeout(timer);
-    pending.clear();
-  }
+  $('stayMap').addEventListener('close', () => {
+    if (!$('stayMap').open) $('stayMapPanel').replaceChildren();
+  });
   const photoDialog = $('stayPhoto');
   const explanation = $('stayExplanation');
   const info = $('stayInfo');
@@ -243,7 +230,7 @@ export function createStayFeed() {
     for (const button of root.querySelectorAll('[data-stay-filter]')) {
       button.setAttribute('aria-pressed', String(filters.has(button.dataset.stayFilter)));
     }
-    resetMaps();
+    maps.disconnect();
     $('stayMetroCredit').hidden = !rows.some(row => row.hotel.stationFromOsm);
     $('stayCards').innerHTML = rows.length ? rows.map(row => hotelCard(row, stay, nearby)).join('') :
       `<div class="stay-empty"><h3>${filters.size ? 'Нет совпадений' : 'На эти даты нет вариантов в подборке'}</h3>
@@ -307,6 +294,12 @@ export function createStayFeed() {
     }
     orderSelect.onchange = () => { order = orderSelect.value; sortLabel(); update(); };
     root.onclick = event => {
+      const map = event.target.closest('.stay-map[aria-controls="stayMap"]');
+      if (map && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        showWidget(map);
+        return;
+      }
       const button = event.target.closest('button');
       if (!button) return;
       if (button.dataset.photo) {
@@ -361,7 +354,7 @@ export function createStayFeed() {
     info.setAttribute('aria-expanded', 'false');
     explanation.hidden = true;
     sizes.disconnect();
-    resetMaps();
+    maps.disconnect();
     root.replaceChildren();
     root.onclick = null;
     retry = null;

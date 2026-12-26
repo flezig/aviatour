@@ -109,32 +109,27 @@
 .stay-map span .stay-map-icon {width:23px;height:23px}
 /* Сохраняем картинку Яндекса целиком, включая подписи и логотип. */
 .stay-map > img {display:block;width:100%;height:auto;border-radius:inherit}
-.stay-card:has(.stay-map-live) {grid-template-columns:360px minmax(0,1fr) auto}
-.stay-map-live {
-  position:relative;grid-area:map;display:grid;place-items:center;
-  min-width:0;min-height:168px;max-height:200px;background:var(--fill);container-type:inline-size;
+#stayMap.sheet[open] {height:fit-content}
+#stayMap .sheet-bar > div {min-width:0;padding-block:12px;overflow-wrap:anywhere}
+#stayMapName {white-space:normal;line-height:1.2}
+#stayMapAddress {margin-top:4px;color:var(--ink-2)}
+#stayMap .sheet-done {flex:none}
+#stayMapPanel {height:clamp(160px,32dvh,248px);min-height:0;background:var(--fill)}
+#stayMapPanel iframe {display:block;width:100%;height:100%;border:0}
+#stayMapOpen {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;
+  color:var(--ink);font-weight:600;text-decoration:none;
 }
-.stay-map-live > .stay-map {grid-area:auto;aspect-ratio:auto;align-self:center;background:none}
-.stay-map-live iframe {position:absolute;inset:0;display:block;width:100%;height:100%;border:0;transform-origin:top left}
-@container (width < 356px) {
-  .stay-map-live iframe {width:111.11%;height:111.11%;transform:scale(.9)}
+#stayMapOpen:hover {background:var(--fill)}
+@media (max-width:699px) {
+  #stayMap.sheet[open] {inset:auto 0 0;margin:0 auto;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-top:0}
 }
-@container (width < 320px) {
-  .stay-map-live iframe {width:125%;height:125%;transform:scale(.8)}
+@media (min-width:700px) {
+  #stayMap {width:560px}
 }
-@media(max-width:939px) {
-  .stay-card:has(.stay-map-live) {grid-template-columns:45% minmax(0,1fr);grid-template-areas:"map info" "facts cost";align-items:center}
-  .stay-card:has(.stay-map-live) .stay-cost {flex-direction:row;align-items:center;justify-content:space-between}
-  .stay-card:has(.stay-map-live) .stay-features {align-self:center}
-  .stay-card:has(.stay-map-live) .stay-amount {justify-content:start}
-  .stay-card:has(.stay-map-live) .stay-cost > div {justify-items:start}
-}
-@media(max-width:699px) {
-  .stay-card:has(.stay-map-live) {grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "map" "facts" "cost";grid-template-rows:auto auto auto auto}
-  .stay-map-live {margin-inline:-13px;min-height:150px}
-}
-@media(max-width:359px) {
-  .stay-map-live {margin-inline:-10px}
+@media (max-height:420px) {
+  #stayMapAddress {display:none}
+  #stayMapName {white-space:nowrap}
 }
 .stay-description {grid-area:info;align-self:start;min-width:0;overflow-wrap:anywhere;padding-top:5px}
 .stay-description h3 {font-size:20px;line-height:1.24;text-wrap:pretty}

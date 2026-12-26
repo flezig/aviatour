@@ -61,15 +61,30 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     }, id));
     assert.equal(await page.locator('img[src*="/maps/stays/"],img[src*="apikey="]').count(), 0);
     assert.equal(await page.locator('#stayMetroCredit').isVisible(), false);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const partnerTop = () => page.locator('#stayPartner').evaluate(button => button.offsetTop);
+    const before = await partnerTop();
     await page.route(mapRequest, route => route.fulfill({ status: 204 }));
     const lastCard = page.locator('#stayCards article').last();
     const lastLink = await last.getAttribute('href');
     const failed = page.waitForResponse('**/api/v1/stays/' + await lastCard.getAttribute('data-hotel') + '/map.png');
     await last.scrollIntoViewIfNeeded();
     assert.equal((await failed).status(), 204);
-    await lastCard.scrollIntoViewIfNeeded();
-    const widget = lastCard.locator('iframe');
+    await lastCard.locator('.stay-map[aria-controls="stayMap"]').waitFor();
+    assert.equal(await partnerTop(), before);
+    assert.equal(await page.locator('iframe').count(), 0);
+    if (width < 700) await last.tap();
+    else await last.click();
+    const dialog = page.locator('#stayMap[open]');
+    const widget = dialog.locator('iframe');
     await widget.waitFor();
+    const sheet = await dialog.boundingBox();
+    const open = await dialog.locator('#stayMapOpen').boundingBox();
+    assert.ok(Math.abs(sheet.y + sheet.height - open.y - open.height) <= 1);
+    assert.ok((await widget.boundingBox()).height >= 160);
+    assert.equal(await dialog.locator('#stayMapOpen').getAttribute('href'), lastLink);
+    assert.equal(await dialog.locator('#stayMapName').innerText(), await lastCard.locator('h3').innerText());
+    assert.equal(await dialog.locator('#stayMapAddress').innerText(), await lastCard.locator('.stay-address').innerText());
     const url = new URL(await widget.getAttribute('src'));
     const pt = new URL(lastLink).searchParams.get('pt');
     assert.equal(url.origin + url.pathname, 'https://yandex.ru/map-widget/v1/');
@@ -78,7 +93,11 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.match(await widget.getAttribute('allow'), /geolocation 'none'/);
     assert.ok((await widget.getAttribute('title')).includes(await lastCard.locator('h3').innerText()));
     assert.equal(await lastCard.locator('.stay-address').getAttribute('href'), lastLink);
-    assert.equal(await card.locator('iframe').count(), 0);
+    assert.equal(await page.locator('#stayCards iframe').count(), 0);
+    await dialog.locator('[data-close]').click();
+    await page.locator('#stayMapPanel iframe').waitFor({ state: 'detached' });
+    assert.ok(await last.evaluate(el => document.activeElement === el));
+    assert.equal(await partnerTop(), before);
     assert.equal(await page.locator('img[src*="/maps/stays/"]').count(), 0);
     assert.ok(calls.every(q => /^\/api\/v1\/stays\/mcx\d+\/map\.png$/.test(q.path) && !q.query && !q.referrer));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -277,7 +296,8 @@ test('при экономии трафика карта по адресу дос
   const card = page.locator('[data-hotel=mcx0]');
   assert.ok(await card.locator('.stay-map').getByText('На карте').isVisible());
   assert.equal(await card.locator('.stay-map').getAttribute('href'), await card.locator('.stay-address').getAttribute('href'));
-  assert.equal(await page.locator('.stay-map-live, iframe').count(), 0);
+  assert.equal(await card.locator('.stay-map').getAttribute('aria-haspopup'), null);
+  assert.equal(await page.locator('iframe').count(), 0);
 });
 
 test('даты двух месяцев, источник и сортировка помещаются без повторяющихся стрелок', async t => {
