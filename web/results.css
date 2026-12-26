@@ -15,12 +15,8 @@
   position: relative; justify-content: center; padding-inline: var(--s-4); border: 0;
   background: transparent; color: var(--ink-2); font-size: var(--fs-cap);
 }
-.flight-periods .chip[aria-pressed=true] { color: var(--ink); }
-.flight-periods .chip[aria-pressed=true]::after {
-  content: ""; position: absolute; inset: auto var(--s-3) 0; height: 2px;
-  background: currentColor; border-radius: var(--r-round);
-}
-.flight-periods .chip:hover { background: var(--fill); }
+.flight-periods .chip[aria-pressed=true] { color: var(--brand); background: var(--selected-fill); }
+.flight-periods .chip[aria-pressed=false]:hover { background: var(--fill); }
 .result-menus .menu { font-size: var(--fs-cap); }
 .flight-results .results-head :is(.menu, .chip), .result-menus .menu { border: 0; background-color: transparent; }
 .flight-results .results-head .chip { padding-inline: var(--s-2); }
@@ -52,11 +48,10 @@ body:not(.filters-open) #resultFilters { display: none; }
 }
 :is(.search-shortcuts,.result-filters) .chip[aria-pressed=false] { color: var(--ink-2); }
 :is(.search-shortcuts,.result-filters) .chip[aria-pressed=true] {
-  color: var(--ink); background: transparent; text-decoration: underline 2px;
-  text-underline-offset: 7px; text-decoration-skip-ink: none;
+  color: var(--brand); background: var(--selected-fill);
 }
 @media (hover: hover) {
-  .result-filters .chip:hover, .filter-field:hover { background-color: var(--fill); color: var(--ink); }
+  .result-filters .chip[aria-pressed=false]:hover, .filter-field:hover { background-color: var(--fill); color: var(--ink); }
 }
 .filter-fields { flex: 1 1 410px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
 .filter-field { position: relative; min-width: 0; }

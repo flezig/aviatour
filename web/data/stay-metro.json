@@ -1,0 +1,95 @@
+{
+  "source": "© OpenStreetMap contributors, OpenFreeMap 20261220",
+  "license": "https://www.openstreetmap.org/copyright",
+  "observed": "2026-12-26",
+  "stations": {
+    "led9": {
+      "station": "Технологический институт",
+      "metroM": 1003
+    },
+    "ist0": {
+      "station": "Топкапы-Улубатлы",
+      "metroM": 116
+    },
+    "ist1": {
+      "station": "Везнеджилер",
+      "metroM": 710
+    },
+    "ist2": {
+      "station": "Mahmutbey (M3)",
+      "metroM": 1018
+    },
+    "ist3": {
+      "station": "Yıldız",
+      "metroM": 784
+    },
+    "ist4": {
+      "station": "Mimar Sinan (M9)",
+      "metroM": 815
+    },
+    "ist8": {
+      "station": "Таксим",
+      "metroM": 393
+    },
+    "ist10": {
+      "station": "Gayrettepe (M11)",
+      "metroM": 276
+    },
+    "ist15": {
+      "station": "Таксим",
+      "metroM": 306
+    },
+    "evn1": {
+      "station": "Площадь Республики",
+      "metroM": 364
+    },
+    "evn5": {
+      "station": "Площадь Республики",
+      "metroM": 494
+    },
+    "evn6": {
+      "station": "Площадь Республики",
+      "metroM": 548
+    },
+    "evn9": {
+      "station": "Еритасардакан",
+      "metroM": 432
+    },
+    "evn10": {
+      "station": "Зоравар Андраник",
+      "metroM": 521
+    },
+    "evn12": {
+      "station": "Площадь Республики",
+      "metroM": 868
+    },
+    "dxb0": {
+      "station": "Mall of the Emirates",
+      "metroM": 977
+    },
+    "dxb7": {
+      "station": "Al Ghubaiba",
+      "metroM": 600
+    },
+    "dxb9": {
+      "station": "InsuranceMarket",
+      "metroM": 369
+    },
+    "dxb12": {
+      "station": "Baniyas Square",
+      "metroM": 830
+    },
+    "dxb2": {
+      "station": "InsuranceMarket",
+      "metroM": 328
+    },
+    "dxb11": {
+      "station": "Al Nahda",
+      "metroM": 302
+    },
+    "dxb18": {
+      "station": "InsuranceMarket",
+      "metroM": 661
+    }
+  }
+}

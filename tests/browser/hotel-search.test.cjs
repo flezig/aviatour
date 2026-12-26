@@ -59,7 +59,9 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     assert.equal(await form.locator('#stayPlace').innerText(), 'Дубай');
     assert.equal(await form.locator('[name=adults]').inputValue(), '3');
     await page.route('**/go?*', route => route.fulfill({ body: 'OK' }));
-    await form.getByRole('button', { name: 'Найти жильё на Авиасейлс' }).click();
+    await form.getByRole('button', { name: 'Показать отели' }).click();
+    await page.locator('#stayCards .stay-card').first().waitFor();
+    await page.getByRole('button', { name: 'Найти жильё на Авиасейлс' }).click();
     await page.waitForURL('**/go?*');
     const redirect = new URL(page.url()).searchParams;
     assert.equal(redirect.get('s'), 'dxb-home-stay');

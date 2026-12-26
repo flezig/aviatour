@@ -33,6 +33,7 @@
   --accent: #242426;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444042' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --brand: #8e2635;          /* самолёт в логотипе */
+  --selected-fill: #f4e9eb;    /* мягкий фон выбранных фильтров */
   --accent-hover: #111113;
   --accent-soft: #f0eeee;
   --on-accent: #fff;
@@ -1246,7 +1247,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 
 .weekend-periods { display: flex; flex-wrap: wrap; gap: 6px; }
 .weekend-periods button { min-height: 44px; padding: 0 16px; border-radius: 9px; background: var(--card); color: var(--ink); font-weight: 600; }
-.weekend-periods button[aria-pressed="true"] { background: var(--card); color: var(--accent); text-decoration: underline 2px; text-underline-offset: 7px; }
+.weekend-periods button[aria-pressed="true"] { background: var(--selected-fill); color: var(--brand); }
 .home-directions { display: grid; gap: 12px; }
 .direction-links { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); column-gap: 28px; }
 .direction-link { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 66px; color: var(--ink); border-bottom: 1px solid var(--line); text-decoration: none; }

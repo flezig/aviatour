@@ -25,7 +25,9 @@ for (const mobile of [false, true]) {
     const context = await browser.newContext(mobile
       ? { isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 375, height: 812 } }
       : { viewport: { width: 1280, height: 850 } });
-    await context.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+    await context.addInitScript(city => {
+      if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+    }, origin);
     await context.route('**/api/v1/home?*', route => route.fulfill({ json: home }));
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));

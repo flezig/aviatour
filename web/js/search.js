@@ -11,7 +11,7 @@ import { passengerPicker } from './lib/passenger-picker.js';
 import { partnerLink, ticketLink } from './lib/links.js';
 import { portrait, portraitGroup, loadPortraits, longPortraitName } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
-import { currentOrigin, saveOrigin, storedOrigin } from './lib/origin.js';
+import { saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
 import { sticker, rowSticker } from './lib/stickers.js';
 import { favoriteList, favoriteComparison, favoriteOptions, hoursMinutes } from './lib/favorites.js';
@@ -66,8 +66,8 @@ if (config.experiments?.afterTicket) goal('trip_variant', { variant: afterTicket
 
 // --- состояние ---
 const state = {
-  query: { passengers: oneAdult(), origin: 'SVO', originCity: 'MOW', destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
-  labels: { origin: 'Москва, все аэропорты', destination: null },
+  query: { passengers: oneAdult(), origin: null, originCity: null, destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
+  labels: { origin: '', destination: null },
   performed: null, performedLabels: null, status: 'idle', error: '', result: null,
   filters: { cheap: false, direct: false, noLeave: false, near: false, russia: false }, flightOptions: readFlightOptions(),
   length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
@@ -626,6 +626,7 @@ function renderResults() {
         ${chips ? `<div class="filter-switches">${chips}</div>` : ''}
         <div class="filter-fields">${mobileLength}${flightOptionFields(list)}</div>
         ${q.friday || state.filters.noLeave ? '<p class="caption weekend-rule">Вылет в пятницу с 18:00 или в субботу. Дома в воскресенье или в понедельник до 09:00.</p>' : ''}
+        <p class="ai-hint">Умный фильтр с ИИ <small>Скоро</small></p>
         <div class="filter-actions">
           <button type="button" data-chip="all" aria-label="Сбросить фильтры">Сбросить</button>
           <button type="button" class="filter-done" data-action="showMatches">${rows.length ? 'Показать ' + esc(count) : 'Закрыть фильтры'}</button>
@@ -956,10 +957,28 @@ function renderShowcase() {
     + directionList();
   $('resultsStatus').textContent = 'Подборки загружены';
 }
+// До выбора города не делаем предположений о маршруте, ценах и местоположении.
+const startingCities = new Map();
+function originButton() {
+  return [$('searchLine').querySelector('[data-field=origin]'), $('originPick'), $('searchSummary')]
+    .find(el => el?.getClientRects().length);
+}
+function showOriginChoices() {
+  const tiles = POPULAR.map(code => startingCities.get(code)).filter(Boolean).map(city =>
+    `<button class="start-city" type="button" data-start-city="${esc(city.code)}">
+      <img src="/photos/s/${encodeURIComponent(city.code)}.webp" width="195" height="138" loading="lazy" decoding="async" alt=""><b>${esc(city.name)}</b></button>`).join('');
+  $('showcase').innerHTML = `<section class="start-origins" aria-labelledby="origin-title">
+    <div class="start-head"><h2 id="origin-title">Откуда летим?</h2>
+      <button type="button" class="row-all" data-all-origins>Все города${icon('arrow-right')}</button></div>
+    <div class="strip">${tiles}</div>
+  </section>` + recentRow();
+  $('resultsStatus').textContent = 'Выберите город вылета';
+}
 const homeWaiters = [];
 function loadHomeThen(callback) { if (state.homeStatus === 'done') callback(); else homeWaiters.push(callback); }
 let homeRequest;
 async function loadHome() {
+  if (!state.query.origin) { showOriginChoices(); return; }
   const q = state.query, params = new URLSearchParams({ from: q.origin });
   if (q.originCity) params.set('fc', q.originCity);
   const key = params.toString();
@@ -1067,7 +1086,7 @@ function syncView() {
   const row = /^#row=([a-z0-9]+)$/.exec(location.hash)?.[1];
   if (row && homeRow(row)) { if (state.view !== 'collection' || state.collection !== row) showCollection(row, false); return; }
   if (favoritesHash()) { showFavorites(); return; }
-  if (homeVariant === 'B' && !location.search) { if (state.view !== 'showcase') showShowcase(); return; }
+  if ((homeVariant === 'B' || !state.query.origin) && !location.search) { if (state.view !== 'showcase') showShowcase(); return; }
   if (state.view === 'fav' && !location.search && !state.performed) { search({ scroll: false, auto: true }); return; }
   if ((location.search || state.view === 'fav') && state.view !== 'results' && state.performed) { setView('results'); renderResults(); }
 }
@@ -1117,9 +1136,9 @@ function renderForm() {
   const q = state.query, zone = originZone(), list = months(zone), today = zoned(new Date(), zone).key;
   if (!q.exact && !list.includes(q.month)) q.month = list[0];
   const originLabel = $('originLabel');
-  originLabel.textContent = state.labels.origin;
+  originLabel.textContent = state.labels.origin || 'Выберите город';
   const knownCity = originHint?.iata === q.origin ? originHint.code : q.originCity;
-  const originCity = state.byIata.get(q.origin)?.city_code ?? knownCity ?? q.origin;
+  const originCity = state.byIata.get(q.origin)?.city_code ?? knownCity ?? q.origin ?? '';
   if (originReady && originLabel.dataset.city !== originCity) originLabel.dataset.city = originCity;
   const originName = state.byIata.get(q.origin)?.city ?? state.labels.origin.split(', ')[0];
   $('destinationLabel').textContent = state.labels.destination ?? DESTINATION_SCOPES[q.region].label;
@@ -1154,7 +1173,8 @@ function renderForm() {
   $('summaryDetails').textContent = line.dates + (q.budget === null ? '' : ', до ' + budgetText + (family ? ' на взрослого' : ''));
   $('summaryPassengers').textContent = passengerText + ', туда и обратно';
   $('lineCode').textContent = q.originCity ?? q.origin;
-  $('lineOrigin').textContent = q.originCity ? originName : state.labels.origin;
+  $('lineOrigin').textContent = (q.originCity ? originName : state.labels.origin) || 'Выберите город';
+  $('searchLine').classList.toggle('needs-origin', !q.origin);
   $('lineTo').textContent = q.destinationCity ? state.byIata.get(q.destination)?.city || line.route : line.route;
   $('whenCaption').textContent = q.exact ? 'Туда' : 'Когда';
   $('lineWhen').textContent = q.exact ? shortDay(q.departure) : line.dates;
@@ -1234,8 +1254,17 @@ function searchAddress(q) {
 function updateFilterAddress() {
   if (state.view === 'results' && state.performed) history.replaceState(history.state, '', searchAddress(state.performed));
 }
-// auto: первый экран сам загружает поиск по умолчанию; если не вышло, остаётся просто форма.
+let searchAfterOrigin = false;
 async function search({ scroll = true, auto = false } = {}) {
+  if (!state.query.origin) {
+    if (auto) { showShowcase(); return; }
+    const trigger = originButton();
+    if (trigger && !$('picker').open) {
+      openPicker('origin', trigger);
+      searchAfterOrigin = true;
+    }
+    return;
+  }
   request?.abort();
   request = new AbortController();
   budgetPool = null;
@@ -1455,7 +1484,10 @@ function choose(iata, cityCode) {
   }
   $('picker').close();
   renderForm();
-  if (state.pickerTarget === 'destination' && compactSearch()) search({ scroll: false });
+  if (searchAfterOrigin && state.pickerTarget === 'origin') {
+    searchAfterOrigin = false;
+    search({ scroll: false });
+  } else if (state.pickerTarget === 'destination' && compactSearch()) search({ scroll: false });
   else if (originChanged) {
     if (state.view === 'showcase') showShowcase();
     else if ((state.view === 'results' && state.performed) || state.view === 'collection') search({ scroll: false });
@@ -1485,6 +1517,7 @@ $('pickerInput').addEventListener('input', () => {
 });
 $('picker').addEventListener('close', () => {
   if ($('picker').open || !pickerTrigger) return;
+  searchAfterOrigin = false;
   if (pickerTrigger.id !== 'searchSummary') pickerTrigger.removeAttribute('aria-expanded');
   const target = pickerTrigger.getClientRects().length ? pickerTrigger : $('searchSummary');
   target.focus({ preventScroll: true });
@@ -1734,6 +1767,24 @@ $('showcase').addEventListener('wheel', event => {
   window.scrollBy({ top: pixels, behavior: 'instant' });
 }, { passive: false });
 $('showcase').addEventListener('click', (event) => {
+  if (event.target.closest('[data-all-origins]')) {
+    openPicker('origin', originButton());
+    return;
+  }
+  const start = startingCities.get(event.target.closest('[data-start-city]')?.dataset.startCity);
+  if (start) {
+    const q = state.query;
+    if (q.destination && (q.destinationCity || state.byIata.get(q.destination)?.city_code) === start.code) {
+      q.destination = q.destinationCity = state.labels.destination = null;
+    }
+    setHomeOrigin(start);
+    saveOrigin(start, true);
+    renderForm();
+    if (q.destination || q.region !== 'any' || q.exact || q.friday || q.direct || q.budget !== null) search();
+    else showShowcase();
+    originButton()?.focus({ preventScroll: true });
+    return;
+  }
   const period = event.target.closest('[data-weekend]');
   if (period) {
     state.weekendKey = period.dataset.weekend;
@@ -2043,13 +2094,20 @@ document.fonts?.ready.then(fitHero);
   fitHero();
   loadPortraits();
   fetch('/data/hotel-locations.json').then((response) => response.ok ? response.json() : {}).then((hotels) => { state.hotels = hotels; }).catch(() => {});
-  fetch('/data/origins.json').then((response) => response.ok ? response.json() : null).then((data) => { for (const origin of data?.cities ?? []) state.fromNames.set(origin.code, origin.from); renderForm(); }).catch(() => {});
+  fetch('/data/origins.json').then(response => response.ok ? response.json() : null).then(data => {
+    for (const city of data?.cities ?? []) {
+      state.fromNames.set(city.code, city.from);
+      if (POPULAR.includes(city.code)) startingCities.set(city.code, city);
+    }
+    renderForm();
+    if (!state.query.origin && state.view === 'showcase') showOriginChoices();
+  }).catch(() => {});
   fetch('/data/city-guides.json').then(response => response.ok ? response.json() : {}).then(guides => { state.guides = guides; }).catch(() => {});
   if (favoritesHash()) showFavorites(false);
   const restored = await restore();
-  // Без параметров поиска в адресе — город вылета посетителя: его выбор или ближайший город по местоположению.
+  // Ссылка имеет приоритет над сохранённым ручным выбором.
   if (!restored) {
-    const origin = await currentOrigin();
+    const origin = storedOrigin();
     if (origin) setHomeOrigin(origin);
   }
   originReady = true;
@@ -2064,7 +2122,7 @@ document.fonts?.ready.then(fitHero);
   const wantRow = !restored && /^#row=([a-z0-9]+)$/.exec(location.hash)?.[1];
   if (restored) search({ scroll: false }).then(() => { if (linked && state.status === 'done') openLinked(linked); });
   // Эксперимент home: A — прежняя главная (форма и сразу список), B — витрина с подборками.
-  else if (homeVariant === 'A') search({ scroll: false, auto: true });
+  else if (homeVariant === 'A' && state.query.origin) search({ scroll: false, auto: true });
   else {
     showShowcase();
     if (wantRow) loadHomeThen(() => showCollection(wantRow, false));

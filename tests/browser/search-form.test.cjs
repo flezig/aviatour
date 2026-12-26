@@ -42,7 +42,9 @@ async function setup(t, mobile, sample = offers) {
   });
   page.setDefaultTimeout(7000);
   await page.clock.setFixedTime(new Date(today));
-  await page.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+  await page.addInitScript(city => {
+    if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+  }, origin);
   await page.route('**/api/v1/home?*', route => route.fulfill({ json: { origin, rows: [], offers: {}, notes: {}, usual: {} } }));
   await page.route('**/api/v1/search/web?*', route => {
     const p = new URL(route.request().url()).searchParams;
@@ -125,7 +127,8 @@ for (const mobile of [false, true]) {
     await showFilters(page);
     const direct = page.locator('[data-quick="direct"]');
     assert.equal(await page.locator('#resultFilters .chip svg, #searchShortcuts svg').count(), 0);
-    assert.equal(await direct.evaluate(el => getComputedStyle(el).textDecorationLine), 'underline');
+    assert.equal(await direct.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+    assert.notEqual(await direct.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     const choose = async (id, value) => {
       const field = page.locator('#' + id);
       await field.selectOption(value);

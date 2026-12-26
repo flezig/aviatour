@@ -1,0 +1,318 @@
+import { $, esc, icon } from './ui.js';
+import { fmtDate, fmtMoney, fmtTime, localZone, nightsLabel, plural } from './format.js';
+import { METRO_METERS, NEAR_METERS, nearestCity, nights, propertyLink, selectStays, stayOptions } from './stay-results.js';
+
+const labels = {
+  near: 'До 2 км от меня', rating: 'Оценка 4,5+', bathroom: 'Своя ванная', metro: 'Рядом с метро',
+  breakfast: 'Завтрак включён', cancel: 'Бесплатная отмена', sauna: 'Сауна', jacuzzi: 'Джакузи', pool: 'Бассейн'
+};
+const number = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+const distance = m => m >= 1000 ? (m / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '\u00a0км' : m + '\u00a0м';
+const hotelsLabel = n => n + ' ' + plural(n, 'отель', 'отеля', 'отелей');
+const outside = 'target="_blank" rel="noopener noreferrer"';
+let catalogRequest;
+
+async function dataFile(name, options) {
+  const response = await fetch('/data/stay-' + name + '.json', options);
+  if (!response.ok) throw Error(name);
+  return response.json();
+}
+
+function loadHotels() {
+  if (!catalogRequest) catalogRequest = Promise.all([
+    dataFile('catalog'), dataFile('metro').catch(() => null), dataFile('photos').catch(() => null)
+  ]).then(([catalog, extra, photos]) => {
+    if (!catalog.hotels?.length) throw Error('catalog');
+    for (const hotel of catalog.hotels) {
+      if (photos?.[hotel.id]) hotel.photo = photos[hotel.id];
+      const station = extra?.stations?.[hotel.id];
+      if (!hotel.station && station) Object.assign(hotel, { station: station.station, metroM: station.metroM });
+    }
+    return catalog;
+  }).catch(error => { catalogRequest = null; throw error; });
+  return catalogRequest;
+}
+
+export async function locateStayCity(point) {
+  return nearestCity((await loadHotels()).hotels, point);
+}
+
+const amenities = {
+  breakfast: '<path d="M4 9h12v4a6 6 0 0 1-12 0V9Zm12 0h2a3 3 0 0 1 0 6h-2M3 21h16M8 3v2m4-2v2"/>',
+  bathroom: '<path d="M3 12h18m-17 0v2a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-2M6 12V6a3 3 0 0 1 5-2l1 1m-2 2 4-4M7 19l-1 2m11-2 1 2"/>',
+  leisure: '<path d="M3 14c3 0 3-2 6-2s3 2 6 2 3-2 6-2M3 19c3 0 3-2 6-2s3 2 6 2 3-2 6-2M7 3c-3 3 3 3 0 6m5-6c-3 3 3 3 0 6m5-6c-3 3 3 3 0 6"/>'
+};
+function amenity(key, text) {
+  const symbol = key === 'cancel' ? icon('calendar') :
+    `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${amenities[key]}</svg>`;
+  return `<span>${symbol}${esc(text)}</span>`;
+}
+
+function features({ flags, quote }) {
+  const facts = [];
+  if (flags.has('breakfast')) facts.push(amenity('breakfast', quote ? 'Завтрак включён' : 'Тариф с завтраком'));
+  if (flags.has('cancel')) {
+    if (quote) {
+      const limit = new Date(quote.cancelUntil);
+      facts.push(amenity('cancel', 'Бесплатная отмена до ' + fmtDate(limit, localZone) + ', ' + fmtTime(limit, localZone) + ' по вашему времени'));
+    } else facts.push(amenity('cancel', 'Тариф с бесплатной отменой'));
+  }
+  if (flags.has('bathroom')) facts.push(amenity('bathroom', quote ? 'Своя ванная' : 'Номера со своей ванной'));
+  const leisure = ['sauna', 'jacuzzi', 'pool'].filter(key => flags.has(key)).map(key => labels[key]);
+  if (leisure.length) facts.push(amenity('leisure', leisure.map((s, i) => i ? s.toLowerCase() : s).join(', ')));
+  return facts.join('');
+}
+
+function amount({ price, quote }, count) {
+  if (!price) return '<span class="caption">Цена по запросу</span>';
+  const discount = quote?.previous ? Math.floor(100 * (quote.previous - price) / quote.previous) : 0;
+  const old = quote?.previous ? `<span class="stay-before"><del>${fmtMoney(quote.previous)}</del>${discount ? ' −' + discount + '%' : ''}</span>` : '';
+  return `${old}<strong>${quote ? '' : '≈ '}${fmtMoney(price)}</strong>
+    <span class="caption">за ${nightsLabel(count)}</span>`;
+}
+
+function hotelCard(row, stay, nearby) {
+  const { hotel, distance: meters, quote } = row;
+  const rating = hotel.reviews && hotel.score > 0
+    ? `<p class="stay-score"><b aria-label="Оценка гостей ${number.format(hotel.score / 2)} из 5">${number.format(hotel.score / 2)}<small> из 5</small></b>
+        <span>${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')}</span></p>`
+    : '<p class="caption">Пока нет оценок</p>';
+  const station = hotel.station ? `Метро «${esc(hotel.station)}», ${distance(hotel.metroM)}` : '';
+  const position = nearby
+    ? `${meters < 100 ? 'Менее 100 м' : '≈ ' + distance(Math.round(meters / 100) * 100)} от вас`
+    : `${distance(hotel.centerM)} до центра`;
+  const source = propertyLink(hotel, stay);
+  const check = source ? `<a class="stay-check" href="${esc(source)}" ${outside}
+    aria-label="Проверить даты в 101Hotels, ${esc(hotel.name)}">Проверить даты${icon('arrow-right')}</a>` : '';
+  const left = quote?.roomsLeft;
+  const scarcity = left ? `<p class="stay-left">${left === 1 ? 'Остался 1 номер' : 'Осталось ' + left + ' номера'} по этому тарифу</p>` : '';
+  const map = `https://www.openstreetmap.org/?mlat=${hotel.lat}&mlon=${hotel.lon}#map=16/${hotel.lat}/${hotel.lon}`;
+  const photo = hotel.photo ? `<button type="button" class="stay-photo" data-photo="${esc(hotel.id)}"
+      aria-label="Фото отеля, ${esc(hotel.name)}" aria-haspopup="dialog" aria-controls="stayPhoto">
+      <img src="/photos/stays/${encodeURIComponent(hotel.id)}.jpg" width="480" height="360" alt="" loading="lazy" decoding="async">
+    </button>` : '';
+  return `<article class="stay-card" data-hotel="${esc(hotel.id)}">
+    ${photo}
+    <a class="stay-map" href="${esc(map)}" aria-label="Показать на карте, ${esc(hotel.name)}" ${outside}${photo ? ' hidden' : ''}>
+      <img src="/maps/stays/${encodeURIComponent(hotel.id)}.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 38C13 34 2 24 2 16a14 14 0 1128 0c0 8-11 18-14 22Z" fill="currentColor" stroke="white" stroke-width="2"/><circle fill="white" cx="16" cy="16" r="5"/></svg>
+      <span>Карта</span>
+    </a>
+    <div class="stay-description">
+      <h3>${esc(hotel.name)}</h3>
+      ${rating}
+      <a class="stay-address" href="${esc(map)}" aria-label="${esc(hotel.address)}, открыть на карте" ${outside}>${icon('pin')}${esc(hotel.address)}</a>
+      <p class="stay-distance">${nearby ? position + (station ? ', ' + station : '') : station || position}</p>
+    </div>
+    <div class="stay-features">${quote ? `<b>${esc(quote.room)}</b>` : ''}${features(row)}${scarcity}</div>
+    <div class="stay-cost"><div>${amount(row, nights(stay))}</div>${check}</div>
+  </article>`;
+}
+
+function information(observed, nearby) {
+  const day = fmtDate(new Date(observed), 'UTC');
+  return `<details class="stay-explain">
+    <summary>Об оценках и ценах</summary>
+    <div>
+      <p>Подборка по данным <a href="https://101hotels.com/" ${outside}>101Hotels</a> за ${esc(day)}. Оценку гостей делим на два, чтобы перевести её из десятибалльной шкалы в пятибалльную.</p>
+      <p>Сумму со знаком ≈ считаем по средней цене номера за ночь и длительности поездки. Итог зависит от дат и состава гостей.</p>
+      <p>В справочных карточках завтрак и бесплатная отмена могут относиться к разным тарифам. Ванная есть в отдельных категориях номеров. За сауну, джакузи или бассейн возможна доплата.</p>
+      <p>Расстояния указаны по прямой. «Рядом с метро» означает до ${METRO_METERS} м от станции.${nearby ? ' Поиск рядом охватывает ' + NEAR_METERS / 1000 + ' км. Координаты остаются на устройстве.' : ''}</p>
+    </div>
+  </details>`;
+}
+
+const credits = `<p class="stay-credits">Карты и станции метро — <a href="https://openfreemap.org/" ${outside}>OpenFreeMap</a>,
+  <a href="https://www.openmaptiles.org/" ${outside}>© OpenMapTiles</a>,
+  <a href="https://www.openstreetmap.org/copyright" ${outside}>© OpenStreetMap</a></p>`;
+
+export function createStayFeed() {
+  const panel = $('stayResults');
+  const root = $('stayFeed');
+  const load = $('stayLoad');
+  const filters = new Set();
+  const photoDialog = $('stayPhoto');
+  root.addEventListener('error', event => {
+    const button = event.target.closest('.stay-photo');
+    if (!button) return;
+    button.hidden = true;
+    button.parentElement.querySelector('.stay-map').hidden = false;
+  }, true);
+  function openPhoto(hotel, trigger) {
+    const photo = hotel.photo;
+    const image = photoDialog.querySelector('img');
+    image.src = '/photos/stays/' + encodeURIComponent(hotel.id) + '.jpg';
+    image.alt = hotel.name;
+    $('stayPhotoName').textContent = hotel.name;
+    const year = photo.year ? ', ' + photo.year + ' г.' : '';
+    photoDialog.querySelector('p').innerHTML = `Фото — ${esc(photo.author)}${year || '.'}
+      <a href="${esc(photo.source)}" ${outside}>${esc(photo.title)}</a>,
+      <a href="${esc(photo.licenseUrl)}" ${outside}>${esc(photo.license)}</a>.`;
+    // WebKit не всегда фокусирует кнопку при касании. Запоминаем её для возврата после закрытия.
+    trigger.focus({ preventScroll: true });
+    photoDialog.showModal();
+  }
+  let current = '';
+  let order = 'suggested';
+  let variants = [];
+  let generation = 0;
+  let timer;
+  let refreshAt = Infinity;
+  let retry;
+
+  function arrows() {
+    const strip = $('stayQuickFilters');
+    if (!strip) return;
+    $('stayPrevious').disabled = strip.scrollLeft < 1;
+    $('stayNext').disabled = strip.scrollWidth - strip.clientWidth - strip.scrollLeft < 2;
+  }
+  const sizes = new ResizeObserver(arrows);
+
+  function showRows(stay, nearby) {
+    const rows = selectStays(variants, filters, order);
+    const count = hotelsLabel(rows.length);
+    $('stayCount').textContent = count;
+    $('stayReset').hidden = !filters.size;
+    $('stayReset').textContent = 'Сбросить (' + filters.size + ')';
+    for (const button of root.querySelectorAll('[data-stay-filter]')) {
+      button.setAttribute('aria-pressed', String(filters.has(button.dataset.stayFilter)));
+    }
+    $('stayCards').innerHTML = rows.length ? rows.map(row => hotelCard(row, stay, nearby)).join('') :
+      `<div class="stay-empty"><h3>${filters.size ? 'Нет совпадений' : 'На эти даты нет вариантов в подборке'}</h3>
+        ${filters.size ? '<p>Попробуйте убрать одно из условий.</p><button type="button" class="btn-primary" data-reset-stays>Сбросить фильтры</button>' : '<p>Выберите другие даты или проверьте весь город на Авиасейлс.</p>'}</div>`;
+  }
+
+  function build(catalog, quotes, stay, point) {
+    ({ variants, refreshAt } = stayOptions(catalog, quotes, stay, point));
+    clearTimeout(timer);
+    if (Number.isFinite(refreshAt)) {
+      timer = setTimeout(() => build(catalog, quotes, stay, point), Math.min(2147483647, Math.max(50, refreshAt - Date.now() + 1)));
+    }
+    const nearby = Boolean(point);
+    const available = key => variants.some(row => row.flags.has(key)) || filters.has(key);
+    const toggle = key => `<button type="button" data-stay-filter="${key}" aria-pressed="false">${labels[key]}</button>`;
+    const chips = Object.keys(labels).filter(available);
+    const costs = variants.some(row => row.price);
+    if (!costs && order === 'price') order = 'suggested';
+    const note = stay.adults > 8 ? 'Для девяти взрослых проверьте наличие на Авиасейлс.' :
+      stay.ages.length ? 'При проверке на 101Hotels добавьте детей и укажите их возраст.' :
+      'Наличие и итоговую стоимость на эти даты проверьте на 101Hotels.';
+    const hadFocus = root.contains(document.activeElement);
+    const scroll = $('stayQuickFilters')?.scrollLeft ?? 0;
+    root.innerHTML = `<div class="stay-heading">
+        <h2><span id="stayCount" role="status" aria-live="polite"></span></h2>
+        <label><span class="sr-only">Сортировка отелей</span>
+        <select id="stayOrder">
+          <option value="suggested">Рекомендуем</option>
+          <option value="rating">Выше оценка</option>
+          ${costs ? '<option value="price">Сначала дешевле</option>' : ''}
+          <option value="distance">${nearby ? 'Ближе ко мне' : 'Ближе к центру'}</option>
+        </select></label>
+      </div>
+      <div class="stay-notice"><p>${note}</p>${information(catalog.observed, nearby)}</div>
+      <div id="stayToolbar" role="group" aria-label="Фильтры отелей">
+        <button type="button" id="stayReset" data-reset-stays hidden></button>
+        <button type="button" id="stayPrevious" aria-controls="stayQuickFilters" aria-label="Предыдущие фильтры">${icon('arrow-left')}</button>
+        <div id="stayQuickFilters">
+          ${chips.map(toggle).join('')}
+          <span class="ai-hint">Умный фильтр с ИИ <small>Скоро</small></span>
+        </div>
+        <button type="button" id="stayNext" aria-controls="stayQuickFilters" aria-label="Следующие фильтры">${icon('arrow-right')}</button>
+      </div>
+      <div id="stayCards"></div>${credits}`;
+    load.hidden = true;
+    root.hidden = false;
+    const strip = $('stayQuickFilters');
+    strip.onscroll = arrows;
+    sizes.disconnect();
+    sizes.observe(strip);
+    document.fonts?.ready.then(arrows);
+    const orderSelect = $('stayOrder');
+    orderSelect.value = order;
+    function update() {
+      showRows(stay, nearby);
+      const top = $('stayToolbar').offsetHeight;
+      if ($('stayCards').getBoundingClientRect().top < top - 4) $('stayCards').scrollIntoView({ block: 'start' });
+    }
+    orderSelect.onchange = () => { order = orderSelect.value; update(); };
+    root.onclick = event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.photo) {
+        const hotel = catalog.hotels.find(h => h.id === button.dataset.photo);
+        if (hotel?.photo) openPhoto(hotel, button);
+        return;
+      }
+      if (button.id === 'stayPrevious' || button.id === 'stayNext') {
+        const direction = button.id === 'stayNext' ? 1 : -1;
+        strip.scrollBy({ left: direction * strip.clientWidth * .78, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        return;
+      }
+      if (button.hasAttribute('data-reset-stays')) {
+        filters.clear();
+        strip.scrollLeft = 0;
+        strip.querySelector('button')?.focus({ preventScroll: true });
+      } else if (button.dataset.stayFilter) {
+        const key = button.dataset.stayFilter;
+        if (filters.has(key)) filters.delete(key); else filters.add(key);
+      } else return;
+      update();
+      if (button.dataset.stayFilter) {
+        const edge = strip.getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        if (rect.left < edge.left) strip.scrollLeft += rect.left - edge.left;
+        if (rect.right > edge.right) strip.scrollLeft += rect.right - edge.right + 8;
+      }
+    };
+    showRows(stay, nearby);
+    strip.scrollLeft = scroll;
+    arrows();
+    if (hadFocus) strip.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  async function render(choice, point, force = false) {
+    const stay = { ...choice, ages: [...choice.ages] };
+    const key = JSON.stringify(stay);
+    if (!force && current === key && point === lastPoint) return;
+    if (point !== lastPoint || stay.city !== lastCity) {
+      filters.clear();
+      order = point ? 'distance' : 'suggested';
+    }
+    current = key;
+    lastPoint = point;
+    lastCity = stay.city;
+    const id = ++generation;
+    clearTimeout(timer);
+    refreshAt = Infinity;
+    panel.hidden = !stay.city || !stay.checkout;
+    root.hidden = true;
+    sizes.disconnect();
+    root.replaceChildren();
+    root.onclick = null;
+    retry = null;
+    if (panel.hidden) return;
+    load.hidden = false;
+    load.textContent = 'Загружаем отели…';
+    retry = () => render(stay, point, true);
+    try {
+      const [catalog, rates] = await Promise.all([
+        loadHotels(), dataFile('rates', { cache: 'no-store', signal: AbortSignal.timeout?.(4000) }).catch(() => null)
+      ]);
+      if (id !== generation) return;
+      build(catalog, Array.isArray(rates?.quotes) ? rates.quotes : [], stay, point);
+    } catch {
+      if (id !== generation) return;
+      load.innerHTML = 'Не удалось загрузить отели. <button type="button">Попробовать ещё раз</button>';
+      load.querySelector('button').onclick = retry;
+    }
+  }
+
+  let lastPoint = null;
+  let lastCity = '';
+  function resume() {
+    if (!document.hidden && Date.now() >= refreshAt) retry?.();
+  }
+  window.addEventListener('pageshow', resume);
+  document.addEventListener('visibilitychange', resume);
+  return render;
+}

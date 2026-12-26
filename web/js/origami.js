@@ -17,7 +17,11 @@ function sizeHero() {
     if (!document.querySelector('.search--collapsed')) return;
   }
   const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
-  const panel = document.getElementById(active.getAttribute('aria-controls'));
+  let panel = document.getElementById(active.getAttribute('aria-controls'));
+  // Фотография заканчивается под поиском, независимо от длины списка отелей.
+  if (selected === 'stays' && !document.getElementById('stayResults')?.hidden) {
+    panel = panel.querySelector('.stay-meta') ?? panel;
+  }
   if (panel.offsetHeight) document.documentElement.style.setProperty('--hero-h', (panel.getBoundingClientRect().bottom + scrollY + 28) + 'px');
 }
 function choose(tab) {

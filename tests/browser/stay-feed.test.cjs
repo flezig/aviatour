@@ -1,0 +1,269 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium, webkit } = require('playwright');
+
+const base = process.env.AVIATOR_TEST_URL ?? 'http://127.0.0.1:8000';
+const when = '2026-12-26T14:00:00Z';
+const path = '/?service=stays&stay-city=KZN&checkin=2027-01-15&checkout=2027-01-17&adults=2';
+const ids = page => page.locator('#stayCards article').evaluateAll(cards => cards.map(c => c.dataset.hotel));
+const filter = (page, key) => page.locator('[data-stay-filter="' + key + '"]');
+const data = { latitude: 55.7864321, longitude: 49.1243443, accuracy: 18 };
+
+async function setup(t, engine, width, options = {}) {
+  const browser = await engine.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width, height: 812 }, hasTouch: width < 700, isMobile: width < 700,
+    timezoneId: 'Europe/Moscow', locale: 'ru-RU', reducedMotion: 'reduce', ...options
+  });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  t.after(() => assert.deepEqual(errors, []));
+  page.setDefaultTimeout(7500);
+  await page.clock.setFixedTime(new Date(when));
+  return page;
+}
+
+for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
+  test('сначала город не задан, учитывается только явный выбор — ' + engine.name(), async t => {
+    const page = await setup(t, engine, width);
+    const calls = [];
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin',
+        JSON.stringify({ code: 'MOW', iata: 'SVO', all: true, name: 'Москва', manual: false, at: Date.now() }));
+    });
+    page.on('request', req => {
+      if (/\/api\/v1\/(origin|home|search\/web|fares)(\?|$)/.test(req.url())) calls.push(req.url());
+    });
+    await page.route('**/api/v1/search/web?*', route => route.fulfill({ json: { offers: [], warnings: [], received_at: when } }));
+    await page.route('**/api/v1/home?*', route => route.fulfill({ json: {
+      origin: { code: 'KZN', iata: 'KZN', all: false, name: 'Казань' }, rows: [], offers: {}, notes: {}, usual: {}
+    } }));
+    await page.goto(base);
+    await page.locator('[data-start-city=KZN]').waitFor();
+    assert.equal(await page.locator('#lineOrigin').textContent(), 'Выберите город');
+    assert.equal(await page.locator('#lineCode').textContent(), '');
+    assert.equal(await page.locator('[data-start-city=MOW]').innerText(), 'Москва');
+    await page.locator('#searchButton').click();
+    await page.locator('#picker[open] [data-iata=KZN]').first().waitFor();
+    assert.equal(await page.locator('#picker [data-iata][aria-current=true]').count(), 0);
+    assert.deepEqual(calls, []);
+    const search = page.waitForRequest('**/api/v1/search/web?*');
+    await page.locator('#picker [data-iata=KZN]').first().click();
+    assert.equal(new URL((await search).url()).searchParams.get('from'), 'KZN');
+    await page.goto(base + '/');
+    await page.waitForFunction(() => document.getElementById('originLabel').dataset.city === 'KZN');
+    assert.ok(!calls.some(url => url.includes('/api/v1/origin') || url.includes('from=SVO') || url.includes('from=null')));
+    assert.equal(await page.locator('.ai-hint:is(button,a),.ai-hint :is(input,button,a)').count(), 0);
+  });
+
+  test('даты, фотографии, оценка и фильтры без второй строки — ' + engine.name(), async t => {
+    const page = await setup(t, engine, width);
+    await page.goto(base + path);
+    await page.locator('#stayCards article').first().waitFor();
+    await page.locator('.stay-submit').click();
+    const card = page.locator('[data-hotel=kzn6]');
+    assert.equal(await page.locator('#stayCards .stay-card').count(), 12);
+    assert.match(await card.locator('.stay-score').innerText(), /4,55 из 5/);
+    const text = (await card.innerText()).replace(/\s+/g,' ');
+    assert.match(text, /≈ 10 900 ₽ за 2 ночи/);
+    assert.doesNotMatch(text, /Ориентир|Остал[ао]с|−\d+%/);
+    assert.equal(await card.locator('del').count(), 0);
+    const url = new URL(await card.locator('.stay-check').getAttribute('href'));
+    assert.equal(url.host, '101hotels.com');
+    assert.deepEqual(Object.fromEntries(url.searchParams), { in: '2027-01-15', out: '2027-01-17', adults: '2' });
+    await card.locator('.stay-photo').click();
+    await page.locator('#stayPhoto[open]').waitFor();
+    assert.ok(await page.locator('#stayPhoto img').evaluate(async img => { await img.decode(); return img.naturalWidth >= 300; }));
+    assert.equal(await page.locator('#stayPhoto p a').count(), 2);
+    await page.keyboard.press('Escape');
+    await page.locator('#stayPhoto').waitFor({ state: 'hidden' });
+    assert.ok(await card.locator('.stay-photo').evaluate(el => el === document.activeElement));
+    assert.match(await card.locator('.stay-address').getAttribute('href'), /www\.openstreetmap\.org\/\?mlat=55/);
+    assert.ok(await page.locator('#stayQuickFilters').evaluate(el => el.scrollWidth > el.clientWidth));
+    if (width < 700) {
+      for (const w of [320, 375, 390, 430]) {
+        await page.setViewportSize({ width: w, height: 812 });
+        const layout = await page.evaluate(() => {
+          const rects = [...document.querySelectorAll('[data-stay-filter]')].map(b => b.getBoundingClientRect());
+          return {
+            peek: rects.some(r => r.left < innerWidth - 8 && r.right > innerWidth + 8),
+            lines: new Set(rects.map(r => r.top)).size, width: document.documentElement.scrollWidth,
+            slider: !!document.querySelector('#stayResults input[type=range]')
+          };
+        });
+        assert.deepEqual(layout, { peek: true, lines: 1, width: w, slider: false });
+      }
+    } else {
+      await page.locator('#stayNext').click();
+      await page.waitForFunction(() => document.getElementById('stayQuickFilters').scrollLeft > 0);
+      await page.locator('#stayPrevious').click();
+    }
+    await filter(page,'rating').click();
+    assert.equal(await filter(page,'rating').getAttribute('aria-pressed'), 'true');
+    assert.equal(await filter(page,'rating').evaluate(b => getComputedStyle(b).textDecorationLine), 'none');
+    assert.ok(!(await ids(page)).includes('kzn7'));
+    await filter(page,'jacuzzi').click();
+    assert.deepEqual(await ids(page), ['kzn8']);
+    assert.ok(await page.locator('[data-hotel=kzn8] .stay-photo').isVisible());
+    assert.match(await page.locator('.stay-features').innerText(), /Сауна, джакузи, бассейн/);
+    await filter(page,'metro').click();
+    await page.getByText('Нет совпадений').waitFor();
+    await page.locator('#stayReset').click();
+    assert.equal((await ids(page)).length, 12);
+    await filter(page,'metro').click();
+    assert.ok((await ids(page)).includes('kzn6'));
+    assert.ok(!(await ids(page)).includes('kzn8'));
+    await page.locator('#stayOrder').selectOption('price');
+    const prices = await page.locator('.stay-cost strong').evaluateAll(els => els.map(el => Number(el.innerText.replace(/[^\d]/g,''))));
+    assert.deepEqual(prices, [...prices].sort((a,b) => a-b));
+    await page.locator('#hotelSearch select').selectOption('3');
+    await page.locator('#stayCards article').first().waitFor();
+    assert.equal(await page.locator('.stay-cost strong').count(), 0);
+    assert.match(await page.locator('.stay-check').first().getAttribute('href'), /adults=3/);
+  });
+}
+
+test('ближайшие отели только после нажатия, координаты не уходят в запросы и хранилища', async t => {
+  const page = await setup(t, chromium, 390, { permissions: ['geolocation'], geolocation: data });
+  const requests = [];
+  page.on('request', req => requests.push([req.url(), req.postData()]));
+  await page.goto(base + '/?service=stays&checkin=2027-01-15&checkout=2027-01-17&stay-city=');
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+  assert.equal(await page.locator('#stayResults').isVisible(), false);
+  assert.ok(!requests.some(([url]) => url.includes('stay-catalog')));
+  await page.locator('#stayQuick [data-stay-near]').tap();
+  await page.locator('#stayCards .stay-card').first().waitFor();
+  assert.equal((await ids(page))[0], 'kzn6');
+  assert.match(await page.locator('#stayPlace').innerText(), /Казань, рядом со мной/);
+  assert.equal(await page.locator('#stayOrder').inputValue(), 'distance');
+  assert.match(await page.locator('.stay-distance').first().innerText(), /Менее 100 м от вас/);
+  await filter(page, 'near').tap();
+  assert.ok((await ids(page)).length < 12);
+  const local = await page.evaluate(() => [localStorage, sessionStorage, location.href, history.state]);
+  for (const value of [data.latitude, data.longitude]) assert.ok(!JSON.stringify([local, requests]).includes(String(value)));
+  await page.reload();
+  await page.locator('#stayQuick').waitFor();
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+});
+
+test('WebKit не меняет город после отказа, ошибки или запоздавшего ответа геопозиции', async t => {
+  const page = await setup(t, webkit, 375);
+  await page.addInitScript(() => {
+    window.geoCount = 0;
+    Object.defineProperty(navigator, 'geolocation', { value: {
+      getCurrentPosition(win, lose) { window.geoCount++; window.win = win; window.lose = lose; }
+    } });
+  });
+  await page.goto(base + '/?service=stays');
+  assert.equal(await page.evaluate(() => window.geoCount), 0);
+  const near = page.locator('#stayQuick [data-stay-near]');
+  await near.tap();
+  await page.evaluate(() => window.lose({ code: 1 }));
+  assert.match(await page.locator('#stayStatus').innerText(), /Нет доступа/);
+  await near.tap();
+  await page.evaluate(() => window.lose({ code: 3 }));
+  assert.match(await page.locator('#stayStatus').innerText(), /не успел/);
+  await near.tap();
+  await page.evaluate(() => window.win({ coords: {latitude: 0, longitude: 0, accuracy: 50} }));
+  assert.match(await page.locator('#stayStatus').innerText(), /15 км/);
+  await page.locator('#stayAllCities').tap();
+  await page.locator('#stayCities [data-stay-near]').tap();
+  await page.locator('#stayCityList [data-stay-city=AER]').tap();
+  await page.evaluate(coords => window.win({ coords }), data);
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Сочи');
+  assert.equal(await page.locator('#stayResults').isVisible(), false);
+});
+
+test('свежий тариф даёт зачёркнутую цену, остаток и условия только для своей даты и гостей', async t => {
+  const page = await setup(t, chromium, 390);
+  const q = { source: '101hotels', hotelId: 'kzn6', city: 'KZN', checkin: '2027-01-15', checkout: '2027-01-17',
+    adults: 2, ages: [], rateId: 'comfort', room: 'Комфорт', available: true, totalMinor: 960000, currency: 'RUB',
+    allFees: true, original: { totalMinor: 1200000, currency: 'RUB', rateId: 'comfort', sameTerms: true },
+    breakfastIncluded: true, privateBathroom: true, roomsLeft: 2, freeCancellationUntil: '2027-01-12T13:00:00Z',
+    observedAt: when, expiresAt: '2026-12-26T14:10:00Z' };
+  await page.route('**/data/stay-rates.json', route => route.fulfill({ json: { quotes: [q, { ...q, hotelId: 'kzn2', soldOut: true, available: false }] } }));
+  await page.goto(base + path);
+  const current = page.locator('[data-hotel=kzn6]');
+  await current.waitFor();
+  const content = (await current.innerText()).replace(/\s+/g,' ');
+  assert.match(content, /Осталось 2 номера по этому тарифу/);
+  assert.match(content, /12 000 ₽ −20%/);
+  assert.match(content, /Завтрак включён/);
+  assert.match(content, /Бесплатная отмена до 12 января 2027, 16:00/);
+  assert.match(content, /9 600 ₽ за 2 ночи/);
+  assert.equal(await current.locator('del').count(), 1);
+  assert.ok(!(await ids(page)).includes('kzn2'));
+  await page.locator('#hotelSearch select').selectOption('1');
+  await current.waitFor();
+  assert.ok((await ids(page)).includes('kzn2'));
+  assert.equal(await current.locator('del,.stay-left').count(), 0);
+  assert.match(await current.innerText(), /≈/);
+});
+
+test('геолокация до выбора дат открывает календарь только на активной вкладке жилья', async t => {
+  const page = await setup(t, webkit, 390);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', { value: {
+      getCurrentPosition(win) { window.sendPosition = win; }
+    } });
+  });
+  await page.goto(base + '/?service=stays');
+  await page.locator('#stayQuick [data-stay-near]').tap();
+  await page.locator('#tab-flights').tap();
+  await page.evaluate(coords => window.sendPosition({ coords }), data);
+  await page.locator('#tab-stays').tap();
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+  assert.equal(await page.locator('#stayCalendar').isVisible(), false);
+  await page.locator('#stayAllCities').tap();
+  await page.locator('#stayCities [data-stay-near]').tap();
+  await page.evaluate(coords => window.sendPosition({ coords }), data);
+  await page.locator('#stayCalendar[open]').waitFor();
+  assert.equal(await page.locator('#stayCities').isVisible(), false);
+  assert.match(await page.locator('#stayPlace').innerText(), /Казань, рядом со мной/);
+  assert.equal(await page.locator('#stayResults').isVisible(), false);
+});
+
+test('недоступный каталог можно загрузить повторно, у недоступного фото остаётся карта', async t => {
+  const page = await setup(t, chromium, 390);
+  await page.route('**/data/stay-catalog.json', route => route.abort(), { times: 1 });
+  await page.route('**/data/stay-rates.json', route => route.abort());
+  await page.route('**/photos/stays/kzn6.jpg', route => route.abort());
+  await page.goto(base + path);
+  await page.locator('#stayLoad button').waitFor();
+  assert.ok(await page.locator('#stayPartner').isVisible());
+  await page.locator('#stayLoad button').click();
+  const first = page.locator('[data-hotel=kzn6]');
+  await first.locator('.stay-map').waitFor();
+  assert.ok(await first.locator('.stay-photo').isHidden());
+  assert.ok(await first.locator('.stay-map img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+  assert.match(await first.locator('.stay-cost').innerText(), /≈/);
+  assert.ok(await first.locator('.stay-check').isVisible());
+});
+
+test('город и сезон запрашивают перелёт только после выбора, прямой маршрут важнее сохранённого', async t => {
+  const page = await setup(t, chromium, 390);
+  const routes = [];
+  await page.route('**/api/v1/season/KZN/fares?*', route => {
+    const from = new URL(route.request().url()).searchParams.get('from');
+    routes.push(from);
+    return route.fulfill({ json: { month_fares: {}, origin: { from: from === 'LED' ? 'Петербурга' : 'Москвы' } } });
+  });
+  await page.route('**/api/v1/city/KZN?*', route => {
+    routes.push(new URL(route.request().url()).searchParams.get('from'));
+    return route.fulfill({ json: { price: '<button data-origin-pick>Из Петербурга</button>' } });
+  });
+  await page.goto(base + '/city/kazan');
+  await page.locator('#fares [data-origin-pick]').first().waitFor();
+  await page.goto(base + '/season/KZN?month=1');
+  await page.locator('#seasonFareNote [data-origin-pick]').click();
+  assert.deepEqual(routes, []);
+  await page.locator('#originSheet [data-origin=LED]').first().click();
+  await page.locator('#seasonFareNote').getByText(/Петербурга/).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('from'), 'LED');
+  await page.goto(base + '/city/kazan');
+  await page.locator('#fares').getByText('Из Петербурга').waitFor();
+  await page.goto(base + '/season/KZN?month=1&from=SVO&fc=MOW');
+  await page.locator('#seasonFareNote').getByText(/Москвы/).waitFor();
+  assert.deepEqual(routes, ['LED', 'LED', 'SVO']);
+});

@@ -39,7 +39,9 @@ async function openPage(t, engine, width, initialOrigin = moscow, homeResponse =
   const browser = await engine.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width, height: 580 } });
-  await page.route('**/api/v1/origin', route => route.fulfill({ json: initialOrigin }));
+  await page.addInitScript(city => {
+    if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+  }, initialOrigin);
   await page.route('**/api/v1/home?*', route => {
     const origin = new URL(route.request().url()).searchParams.get('from') === 'KZN' ? kazan : moscow;
     return route.fulfill({ json: homeResponse(origin) });

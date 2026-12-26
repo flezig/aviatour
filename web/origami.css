@@ -1,4 +1,4 @@
-/* Выбранный сервис связан с формой и отмечен линией. */
+/* Цвет активного сервиса совпадает с логотипом. */
 .service-nav { padding-top: var(--s-4); }
 .service-tabs {
   display: flex; width: fit-content; padding-inline: 6px;
@@ -11,11 +11,7 @@
   color: var(--ink-2); font: 600 var(--fs-small)/1.2 var(--f-text);
 }
 .service-tabs button:hover:not([aria-selected="true"]) { color: var(--ink); background: var(--fill); }
-.service-tabs button[aria-selected="true"] { color: var(--accent); }
-.service-tabs button[aria-selected="true"]::after {
-  content: ""; position: absolute; inset: auto var(--s-4) -1px; height: 2px;
-  background: currentColor; border-radius: var(--r-round);
-}
+.service-tabs button[aria-selected="true"] { color: var(--brand); }
 .service-tabs button:focus-visible { outline-offset: -3px; }
 body.other-service .service-tabs { border-radius: var(--r-pass); }
 body.other-service:not(.favorites-page) :is(#results,#showcase), .service-panel[hidden], #flight-service[hidden] { display:none; }
@@ -25,7 +21,6 @@ body.other-service:not(.favorites-page) :is(#results,#showcase), .service-panel[
   .service-tabs button { flex: 1 1 0; gap: var(--s-1); padding-inline: 0; font-size: 14px; }
   .service-tabs .icon { width: 18px; height: 18px; }
   .service-tabs .flight-label-end { display: none; }
-  .service-tabs button[aria-selected="true"]::after { inset-inline: var(--s-3); }
 }
 @media (max-width: 359px) {
   .service-tabs button { font-size: var(--fs-cap); }

@@ -472,9 +472,6 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         cheapest, received, cache = await city_quotes(city, origin)
         return city_pages.fares(catalog, city, origin, cheapest, received, fixed), cache
 
-    def default_origin(city):
-        return catalog.origin_by_code['LED' if city['code'] == catalog.default_origin else catalog.default_origin]
-
     @app.get('/season/', response_class=HTMLResponse)
     async def season_index(month: int | None = Query(None, ge=1, le=12), q: str = Query('', max_length=100),
                            full: bool = False, page: int = Query(1, ge=1, le=10000)):
@@ -521,8 +518,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         if not city:
             return not_found()
         origin = origin_for(departure, fc)
-        if not origin or origin['code'] == code:
-            origin = default_origin({'code': code})
+        if origin and origin['code'] == code:
+            origin = None
         current = month or now().astimezone(ZoneInfo(city['timezone'] or 'UTC')).month
         rating = await monthly_city_rating(code, current, year)
         other_month = None
@@ -563,11 +560,13 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         return HTMLResponse(city_pages.index_page(catalog, q, region, guide, page, photos=photos), headers={'Cache-Control': page_cache})
 
     @app.get('/city/{name}', response_class=HTMLResponse)
-    async def city_page(name: str):
+    async def city_page(name: str, departure: str | None = Query(None, alias='from'), fc: str | None = None):
         city = catalog.by_slug.get(name)
         if not city:
             return not_found()
-        origin = default_origin(city)
+        origin = origin_for(departure, fc)
+        if not origin or origin['code'] == city['code']:
+            return HTMLResponse(city_pages.page(catalog, city), headers={'Cache-Control': page_cache})
         parts, cache_control = await city_fares(city, origin)
         return HTMLResponse(city_pages.page(catalog, city, origin, parts), headers={'Cache-Control': cache_control})
 

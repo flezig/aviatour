@@ -8,7 +8,9 @@ const origin = { code: 'MOW', iata: 'SVO', all: true, name: 'Москва', from
 
 async function openPage(browser, viewport, touch, density = 1) {
   const page = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch, deviceScaleFactor: density, reducedMotion: 'reduce' });
-  await page.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+  await page.addInitScript(city => {
+    if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+  }, origin);
   await page.route('**/api/v1/home?*', route => route.fulfill({ json: {
     origin, rows: [], offers: {}, notes: {}, usual: {}, received_at: new Date().toISOString(),
   } }));
@@ -102,9 +104,10 @@ test('Шапка одинакова на страницах сайта, вкла
       assert.equal(new Set(tabPositions.map(([top]) => top)).size, 1);
       assert.ok(tabPositions.every(([, right]) => right <= width));
       assert.deepEqual(await tab.evaluate(el => {
-        const line = getComputedStyle(el, '::after');
-        return [line.height, line.backgroundColor === getComputedStyle(el).color];
-      }), ['2px', true]);
+        const other = el.parentElement.querySelector('[aria-selected=false]');
+        return [getComputedStyle(el).color !== getComputedStyle(other).color,
+          getComputedStyle(el).textDecorationLine, getComputedStyle(el, '::after').content];
+      }), [true, 'none', 'none']);
       if (panel === '#panel-cars') {
         assert.equal(await tab.innerText(), 'Авто');
         assert.match(await page.locator('.intro-lead').innerText(), /бета-версии/);

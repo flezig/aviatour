@@ -35,6 +35,7 @@
   <link rel="modulepreload" href="/js/lib/stickers.js">
 <link rel="stylesheet" href="/flight-calendar.css"><link rel="stylesheet" href="/stay-calendar.css">
   <link rel="stylesheet" href="/results.css">
+  <link rel="stylesheet" href="/stay-feed.css">
 </head>
 <body class="has-hero">
 <!-- icons:start -->
@@ -95,6 +96,7 @@
         <a href="/#fav"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg>Избранное</a>
         <a href="/trip.html"><svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg><span><span class="nav-extra">Мои </span>поездки</span></a>
       </nav>
+      <span class="ai-hint ai-header">ИИ-помощник <small>Скоро</small></span>
     </div>
   </header>
 
@@ -113,9 +115,6 @@
         <h1></h1>
         <p class="intro-lead"></p>
       </div>
-      <!-- Место под поиск словами. Скрыто до запуска функции (решение владельца 16.11.2026): выключенное поле на первом экране
-           выглядит как поломка. Чтобы показать — убрать hidden. Языковые модели сайт не вызывает. -->
-      <p class="ai" aria-disabled="true" hidden><svg class="icon" aria-hidden="true"><use href="#ui-pen"></use></svg><span>Опишите поездку словами</span><span class="ai-note">пока недоступно</span></p>
     </section>
 
     <section role="tabpanel" id="flight-service" aria-labelledby="tab-flights"><form class="search search--collapsed" id="search" novalidate aria-label="Поиск поездок">
@@ -125,7 +124,7 @@
         <span class="search-summary-edit">Изменить</span>
       </button>
       <div class="search-line" id="searchLine">
-        <button type="button" class="line-field" data-field="origin" aria-haspopup="dialog" aria-controls="picker"><span class="label">Откуда</span><span class="line-value"><b class="code" id="lineCode">MOW</b> <span id="lineOrigin">Москва</span></span></button>
+        <button type="button" class="line-field" data-field="origin" aria-haspopup="dialog" aria-controls="picker"><span class="label">Откуда</span><span class="line-value"><b class="code" id="lineCode"></b> <span id="lineOrigin">Выберите город</span></span></button>
         <button type="button" class="line-field" data-field="destination" aria-haspopup="dialog" aria-controls="picker"><span class="label">Куда</span><span class="line-value" id="lineTo">Куда угодно</span></button>
         <button type="button" class="line-field flight-when" data-field="when" aria-haspopup="dialog" aria-controls="flightCalendar"><svg class="icon date-field-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg><span class="label" id="whenCaption">Когда</span><span class="line-value" id="lineWhen"></span></button>
         <button type="button" class="line-field" data-field="returning" aria-haspopup="dialog" aria-controls="flightCalendar" hidden><span class="label">Обратно</span><span class="line-value" id="returnValue"></span></button>
@@ -135,7 +134,7 @@
       <div class="search-fields" id="searchFields">
         <div class="field-group">
           <button type="button" class="pick" id="originPick" aria-haspopup="dialog" aria-controls="picker">
-            <span class="pick-text"><span class="label">Откуда</span><span class="pick-value" id="originLabel">Москва, все аэропорты</span></span>
+            <span class="pick-text"><span class="label">Откуда</span><span class="pick-value" id="originLabel">Выберите город</span></span>
             <svg class="icon" aria-hidden="true"><use href="#ui-chevron-down"></use></svg>
           </button>
         </div>
@@ -205,7 +204,7 @@
         <button class="stay-field stay-date" type="button" data-stay-date="checkin" aria-haspopup="dialog" aria-controls="stayCalendar"><span>Заезд</span><b id="stayCheckin">Выберите дату</b></button>
         <button class="stay-field stay-date" type="button" data-stay-date="checkout" aria-haspopup="dialog" aria-controls="stayCalendar"><span>Выезд</span><b id="stayCheckout">Выберите дату</b></button>
         <label class="stay-field stay-guests"><span>Гости</span><select name="adults"></select></label>
-        <button type="submit" class="btn-primary stay-submit">Найти жильё на Авиасейлс</button>
+        <button type="submit" class="btn-primary stay-submit">Показать отели</button>
       </form>
       <div class="stay-meta">
         <p class="caption" id="stayNights" aria-live="polite" hidden></p>
@@ -213,6 +212,7 @@
         <p class="caption" id="stayStatus" role="status" hidden></p>
       </div>
       <div class="stay-quick" id="stayQuick" role="group" aria-label="Быстрый выбор города" hidden>
+        <button type="button" class="stay-near" data-stay-near><svg class="icon" aria-hidden="true"><use href="#ui-pin"></use></svg>Отели рядом со мной</button>
         <button class="stay-quick-city" type="button" data-stay-city="KZN"><img src="/photos/s/KZN.webp" alt="" width="144" height="56" loading="lazy"><span>Казань</span></button>
         <button class="stay-quick-city" type="button" data-stay-city="AER"><img src="/photos/s/AER.webp" alt="" width="144" height="56" loading="lazy"><span>Сочи</span></button>
         <button class="stay-quick-city" type="button" data-stay-city="IST"><img src="/photos/s/IST.webp" alt="" width="144" height="56" loading="lazy"><span>Стамбул</span></button>
@@ -223,10 +223,26 @@
         <div class="sheet-body">
           <label for="stayCityQuery" class="sr-only">Найти город</label>
           <input id="stayCityQuery" type="search" placeholder="Найти город" autocomplete="off" autofocus>
+          <button type="button" class="stay-near" data-stay-near><svg class="icon" aria-hidden="true"><use href="#ui-pin"></use></svg>Отели рядом со мной</button>
+          <p class="caption" id="stayGeoStatus" role="status" hidden></p>
           <div id="stayCityList"></div>
           <p id="stayCityStatus" role="status"></p>
         </div>
       </dialog>
+      <dialog class="sheet" id="stayPhoto" aria-labelledby="stayPhotoName">
+        <div class="sheet-bar"><h2 id="stayPhotoName"></h2><button class="sheet-done" type="button" data-close>Закрыть</button></div>
+        <div class="sheet-body">
+          <img alt="">
+          <p class="caption"></p>
+        </div>
+      </dialog>
+      <section id="stayResults" aria-label="Подборка отелей" tabindex="-1" hidden>
+        <p id="stayLoad" role="status"></p>
+        <div id="stayFeed" hidden></div>
+        <div id="stayAlso">
+          <button type="button" id="stayPartner">Найти жильё на Авиасейлс</button>
+        </div>
+      </section>
     </section>
     <section class="service-panel" role="tabpanel" id="panel-cars" aria-labelledby="tab-cars" hidden><form class="service-form"><label><span>Место получения</span><select name="place"><option>Стамбул</option><option>Анталья</option><option>Дубай</option><option>Сочи</option></select></label><label><span>Получение</span><input type="date" name="start" required></label><label><span>Возврат</span><input type="date" name="end" required></label><label><span>Класс авто</span><select><option>Любой класс</option><option>Компакт</option><option>Семейный</option><option>Внедорожник</option></select></label><button type="submit" class="btn-primary">Найти авто</button></form><p class="service-result" role="status" hidden></p></section>
     <section class="service-panel" role="tabpanel" id="panel-tours" aria-labelledby="tab-tours" hidden>
@@ -247,6 +263,7 @@
 
   <footer class="wrap footer footer--accordion">
     <div class="footer-surface">
+      <p class="ai-hint ai-mobile">ИИ-помощник <small>Скоро</small></p>
       <h2 id="footerTitle">Об Aviator и поездках</h2>
       <div class="footer-sections">
         <div class="footer-column">
