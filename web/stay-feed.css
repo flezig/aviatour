@@ -91,16 +91,19 @@
   #stayToolbar #stayNext {display:none}
 }
 #stayToolbar #stayReset {color:var(--ink);padding-inline:6px}
-#stayCards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;scroll-margin-top:68px}
+#stayCards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px;scroll-margin-top:68px}
 .stay-empty {grid-column:1/-1}
 .stay-card, .stay-empty {background:var(--card);border-radius:var(--r-pass);box-shadow:var(--sh-pass)}
 .stay-card {
-  display:grid;grid-template-columns:clamp(130px,13vw,180px) minmax(0,1fr);
-  grid-template-areas:"map cost" "map info" "map facts";grid-template-rows:auto auto 1fr;
-  gap:8px 14px;padding:13px;scroll-margin-top:72px;
+  display:grid;grid-template-columns:clamp(90px,14vw,116px) minmax(0,1fr);
+  grid-template-areas:"cost cost" "map info" "facts facts";grid-template-rows:auto auto 1fr;
+  gap:10px;padding:13px;scroll-margin-top:72px;
 }
-.stay-card:has(.stay-gallery:not([hidden])) {grid-template-columns:clamp(214px,17vw,254px) minmax(0,1fr)}
-.stay-gallery {grid-area:map;min-height:165px;min-width:0}
+.stay-card:has(.stay-gallery:not([hidden])) {
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "cost" "info" "facts";
+  grid-template-rows:auto auto auto 1fr;gap:8px;
+}
+.stay-gallery {grid-area:map;min-width:0;aspect-ratio:1.84;width:100%;max-height:300px}
 .stay-gallery,.stay-stage {position:relative;overflow:hidden;border-radius:16px;background:var(--accent-soft)}
 .stay-photo,.stay-track {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 .stay-track {
@@ -130,7 +133,7 @@
 [data-hotel=kzn8] .stay-photo img:first-child, [data-hotel=ayt6] .stay-photo img:first-child {object-position:50% 15%}
 [data-hotel=kzn6] .stay-photo img:first-child {object-position:50% 32%}
 .stay-map {
-  grid-area:map;display:grid;place-items:center;place-self:center;
+  grid-area:map;display:grid;place-items:center;place-self:start center;
   width:100%;max-width:180px;aspect-ratio:1;
   /* На узких экранах нижнее скругление не должно задевать подпись Яндекса. */
   border-radius:10px 10px 3% 3%;
@@ -236,21 +239,22 @@ a.stay-address:hover {color:var(--ink)}
   .stay-check:hover {color:var(--ink);text-decoration-color:currentColor}
   .stay-map:hover span, .stay-near:hover {text-decoration:underline;text-underline-offset:3px}
 }
+@media (min-width:700px) {
+  .stay-card {background:transparent;box-shadow:none;padding:0}
+  .stay-description h3 {font:600 17px/1.2 var(--f-text)}
+  .stay-feature {background:var(--card)}
+}
+@media (max-width:1059px) {
+  #stayCards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:1239px) {
-  .stay-card {gap:10px;grid-template-columns:clamp(90px,14vw,138px) minmax(0,1fr);
-    grid-template-areas:"cost cost" "map info" "facts facts";grid-template-rows:auto auto 1fr}
-  .stay-card:has(.stay-gallery:not([hidden])) {
-    grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "cost" "info" "facts";
-    grid-template-rows:auto auto auto 1fr;gap:8px;
-  }
-  .stay-gallery {min-height:0;aspect-ratio:1.72;width:100%;max-height:300px}
-  .stay-gallery:not([hidden]) ~ .stay-cost {margin-block:-4px}
-  .stay-gallery:not([hidden]) ~ .stay-description h3 {margin-top:-4px}
-  .stay-map {align-self:start}
-  .stay-cost strong {font-size:21px}
   #stayExplanation,.stay-notice {font-size:14px}
 }
 @media (max-width:699px) {
+  .stay-gallery {aspect-ratio:1.72}
+  .stay-gallery:not([hidden]) ~ .stay-cost {margin-block:-4px}
+  .stay-gallery:not([hidden]) ~ .stay-description h3 {margin-top:-4px}
+  .stay-cost strong {font-size:21px}
   .stay-search {grid-template-areas:"place guests" "in out" "submit submit"}
   .stay-place {grid-area:place;border-inline-end:1px solid var(--line)}
   .stay-guests {grid-area:guests}

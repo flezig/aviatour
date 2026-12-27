@@ -163,6 +163,16 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     const card = page.locator('[data-hotel=kzn6]');
     assert.equal(await page.locator('#stayCards .stay-card').count(), 12);
     const rating = card.locator('.stay-score');
+    const layout = await card.evaluate(el => {
+      const { top } = el.getBoundingClientRect();
+      const rect = selector => el.querySelector(selector).getBoundingClientRect();
+      return {
+        columns: [...el.parentElement.children].filter(c => c.getBoundingClientRect().top === top).length,
+        photoThenPrice: rect('.stay-gallery').bottom <= rect('.stay-cost strong').top,
+        priceThenTitle: rect('.stay-cost strong').bottom <= rect('h3').top
+      };
+    });
+    assert.deepEqual(layout, { columns: width < 700 ? 1 : 3, photoThenPrice: true, priceThenTitle: true });
     assert.equal(await rating.locator('b').getAttribute('title'), 'Оценка гостей 4,55 из 5');
     assert.equal(await rating.locator('b [aria-hidden=true]').textContent(), '4.6');
     assert.equal((await rating.locator('.stay-reviews').innerText()).replace(/\s+/g,' '), '1 346 отзывов');
