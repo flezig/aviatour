@@ -11,9 +11,11 @@ function controls(count) {
 
 export function galleryCover(hotel, rating) {
   const count = 1 + (hotel.photo.more?.length || 0);
+  // Полоса должна прокручиваться ещё до первого касания. Снимки подставим по запросу.
+  const slots = '<span aria-hidden="true"></span>'.repeat(count - 1);
   return `<div class="stay-gallery">
     <button type="button" class="stay-photo" aria-label="Фото отеля, ${esc(hotel.name)}" aria-haspopup="dialog" aria-controls="stayPhoto">
-      <span class="stay-track"><img src="${path(hotel.id, 0)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="stay-track"><img src="${path(hotel.id, 0)}" alt="" loading="lazy" decoding="async" draggable="false">${slots}</span>
     </button>
     ${rating}${controls(count)}
   </div>`;
@@ -56,12 +58,14 @@ function carousel(box, frames, initial, onChange, onEmpty) {
     if (loaded) return;
     loaded = true;
     for (const [index, frame] of frames.entries()) {
-      if (track.children[index]) continue;
+      const slot = track.children[index];
+      if (slot instanceof HTMLImageElement) continue;
       const image = new Image();
       image.alt = '';
       image.draggable = false;
       image.decoding = 'async';
-      track.append(image);
+      if (slot) slot.replaceWith(image);
+      else track.append(image);
       image.src = frame.src;
     }
   }
@@ -101,6 +105,7 @@ function carousel(box, frames, initial, onChange, onEmpty) {
     step(event.key === 'ArrowLeft' ? -1 : 1);
   };
   track.onscroll = () => {
+    loadRest();
     const frame = frames[Math.round(track.scrollLeft / track.clientWidth)];
     if (!frame || frame === current) return;
     current = frame;
