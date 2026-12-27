@@ -3,7 +3,7 @@ import { ticketLink } from './lib/links.js';
 import { $, esc, icon, adMark } from './lib/ui.js';
 import { portrait, loadPortraits } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
-import { daysLabel, fmtDate, fmtDay, fmtMoney, nightsLabel, zoned, addDays, localZone } from './lib/format.js';
+import { daysLabel, fmtDate, fmtDay, moneyHtml, nightsLabel, zoned, addDays, localZone } from './lib/format.js';
 import { budget, countdown, decodeTrip, savedTrips, saveTrip, tripDates, tripPath } from './lib/trip.js';
 import { localActivities, planCatalog } from './lib/plan-links.js';
 import { cityRating } from './lib/city-rating.js';
@@ -34,10 +34,10 @@ function updateLinks() {
 }
 function showBudget() {
   const b = budget(plan);
-  $('planTickets').textContent = fmtMoney(plan.fare);
-  $('planTotal').textContent = plan.people > 1
-    ? (plan.stay !== null || plan.food !== null ? 'Жильё и питание по вашим оценкам ≈ ' + fmtMoney(b.total) + '. ' : '') + 'Билеты на всех уточните на Aviasales.'
-    : (b.complete ? 'Бюджет поездки ≈ ' : 'Учтено расходов на ') + fmtMoney(b.total);
+  $('planTickets').innerHTML = moneyHtml(plan.fare);
+  $('planTotal').innerHTML = plan.people > 1
+    ? (plan.stay !== null || plan.food !== null ? 'Жильё и питание по вашим оценкам — ' + moneyHtml(b.total) + '. ' : '') + 'Билеты на всех уточните на Aviasales.'
+    : (b.complete ? 'Планируемый бюджет — ' : 'Учтено расходов на ') + moneyHtml(b.total);
   const ticket = $('planTicketLink');
   const p = plan.passengers;
   const href = p && Date.parse(plan.out) > Date.now() && ticketLink({

@@ -113,7 +113,7 @@ def survey_cost(city, year, month, today):
         return None
     period = observed.strftime("%d.%m.%Y")
     rates = SURVEY_RATES[city]
-    units = {"hotel": "ночь в гостинице 3★ на человека", "meal": "обед в столовой или кафе", "bus": "поездка на городском автобусе"}
+    units = {"hotel": "ночь в трёхзвёздочной гостинице на человека", "meal": "обед в столовой или кафе", "bus": "поездка на городском автобусе"}
     if any(key not in rates for key in units):
         details = ", ".join(f"{label} — {rubles(rates[key])}" for key, label in units.items() if key in rates)
         absent = ", ".join(label for key, label in units.items() if key not in rates)
@@ -136,7 +136,7 @@ def survey_cost(city, year, month, today):
     reference = median(peers)
     basket = dict(rows)[city]
     score = min(10, max(0, 5 + 5 * math.log2(reference / basket)))
-    detail = (f'Средние городские цены Росстата на {period}. Две ночи в гостинице 3★ по '
+    detail = (f'Средние городские цены Росстата на {period}. Две ночи в трёхзвёздочной гостинице по '
               f'{rubles(rates["hotel"])} с человека, четыре обеда в столовой или кафе по {rubles(rates["meal"])} '
               f'и четыре поездки на автобусе по {rubles(rates["bus"])}. Корзина — {rubles(basket)}, '
               f'медиана группы сравнения — {rubles(reference)} (других городов: {len(peers)}). '
@@ -222,7 +222,7 @@ def costs(evidence, month, year, today, survey_city, world_prices):
                            "Условия и даты приведены у каждого источника.")
         part["sources"].extend(dict(source(obs["label"], obs["url"]), note=obs["detail"]) for obs in observations)
         part["missing"] = [
-            "Нужны сопоставимые городские цены на проживание одного человека в гостинице 3★ и на обычный обед.",
+            "Нужны сопоставимые городские цены на проживание одного человека в трёхзвёздочной гостинице и на обычный обед.",
             "Нужна полная корзина и сопоставимая группа минимум из 20 городов за тот же период.",
         ]
         if "bus" not in kinds and not fare_current:
@@ -464,7 +464,7 @@ def walking_table(routes):
             f'</table></div><p>{esc(routes["scope"])}</p></details>')
 
 
-def report_html(data, today, origin, other_month):
+def report_html(data, today, origin, other_month, *, photo=False):
     def row(c):
         score = f'{number(c["score"])}/10' if c["score"] is not None else "Недостаточно данных"
         items = "".join(f'<li><a href="{esc(s["url"])}">{esc(s["label"])}</a>'
@@ -488,23 +488,29 @@ def report_html(data, today, origin, other_month):
                       '<thead><tr><th scope="col">Город</th><th scope="col">2 ночи</th><th scope="col">4 обеда</th><th scope="col">4 поездки</th><th scope="col">Итого</th></tr></thead>'
                       f'<tbody>{items}</tbody></table></div></details>')
     rows = "".join(row(c) for c in data["components"])
+    icons = {"activities": "ticket", "cost": "wallet", "climate": "sun", "mobility": "pin"}
     cells = []
     for c in data["components"]:
-        score = f'{c["score"]:.1f}'.replace(".", ",") if c["score"] is not None else "—"
-        cells.append(f'<tr><th scope="row">{esc(c["label"])}<small>{esc(c["fact"])}</small></th>'
-                     f'<td>{score}</td><td>{c["weight"]}%</td></tr>')
+        score = c["score"]
+        value = f"{score:.1f}".replace(".", ",") if score is not None else "—"
+        scale = (f'<svg class="rating-scale" aria-hidden="true"><rect width="{round(score * 10)}%" height="100%"/></svg>'
+                 if score is not None else '<span class="rating-scale is-missing" aria-hidden="true"></span>')
+        cells.append(f'<tr><th scope="row"><svg class="icon" aria-hidden="true"><use href="/icons.svg#{icons[c["key"]]}"></use></svg>'
+                     f'{esc(c["label"])}</th><td>{value}</td><td>{scale}{esc(c["fact"])}</td></tr>')
+    cover = (f'<img src="/photos/{esc(data["code"])}.jpg" loading="lazy" decoding="async" alt="">' if photo else "")
     numeric = data["score"]
     value = f"{numeric:.1f}".replace(".", ",") + "<small>/10</small>" if numeric is not None else f'{data["available"]} из 4'
     formula = (" + ".join(f'{c["score"]:.1f} × {c["weight"]}%'.replace(".", ",") for c in data["components"])
-               + f' ≈ {numeric:.1f}.'.replace(".", ",")) if numeric is not None else ""
-    return (f'<section class="season-method city-rating-report" id="city-rating"><h2>Рейтинг города</h2>'
+               + '. После округления до десятых — ' + f'{numeric:.1f}'.replace('.', ',') + '.') if numeric is not None else ""
+    return ('<section class="season-method city-rating-report" id="city-rating">'
+            f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'
             f'<p>{esc(data["city"])}</p><p><time datetime="{data["year"]}-{data["month"]:02d}">{MONTH_NAMES[data["month"] - 1]} {data["year"]}</time></p>'
-            f'<div class="rating-lead"><strong>{value}</strong><span>{esc(data["notice"] or data["verdict"])}</span></div>'
-            '<div class="city-rating-criteria"><table><thead><tr><th scope="col">Показатель</th>'
-            '<th scope="col">Балл /10</th><th scope="col">Вес</th></tr></thead>'
-            f'<tbody>{"".join(cells)}</tbody></table></div>'
+            f'</header><div class="rating-lead"><strong>{value}</strong><span>{esc(data["notice"] or data["verdict"])}</span></div></div>'
+            '<div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th>'
+            '<th scope="col">Балл из 10</th><th scope="col">Основание</th></tr></thead>'
+            f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
-            '<p>Умножаем баллы на веса, складываем и округляем результат до десятых. '
+            '<p>Умножаем баллы на веса и складываем. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 

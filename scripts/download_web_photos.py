@@ -96,7 +96,7 @@ def main():
     cities = {a['city_code']: a for a in airports}
     lines = CREDITS.read_text().splitlines() if CREDITS.exists() else [
         '## Города на сайте', '', 'Добавлено 26.10.2026 для сайта. Изображение города из Wikidata или Wikimedia Commons; рейсы не подтверждает.', '']
-    reviewed = dict(re.findall(r'^- \*\*([A-Z]{3})\*\*: \[(File:[^\]]+)\]', '\n'.join(lines), re.M))
+    reviewed = dict(re.findall(r'^- \*\*([A-ZА-ЯЁ]{3})\*\*: \[(File:[^\]]+)\]', '\n'.join(lines), re.M))
     wanted = sys.argv[1:] or list(dict.fromkeys([*CITIES, *reviewed]))
     for code in wanted:
         if (OUT / f'{code}.jpg').exists() and len(sys.argv) == 1:

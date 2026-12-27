@@ -48,19 +48,20 @@ def write_portrait_index(cities):
 def web_photo_credits():
     path = OUT / 'credits-web.md'
     web_credits = path.read_text() if path.exists() else ''
-    overrides = set(re.findall(r'^- \*\*([A-Z]{3})\*\*:', web_credits, re.M))
+    overrides = set(re.findall(r'^- \*\*([A-ZА-ЯЁ]{3})\*\*:', web_credits, re.M))
     shared = (ROOT / 'Aviator/Resources/credits.md').read_text().replace('**GYD**', '**BAK**')
     # A credit can include multiple paragraphs, e.g. separate authors of a sculpture and its photo.
     blocks = re.split(r'(?=^- |^## )', shared, flags=re.M)
     kept = []
     for block in blocks:
-        city = re.match(r'- \*\*([A-Z]{3})\*\*:', block)
+        city = re.match(r'- \*\*([A-ZА-ЯЁ]{3})\*\*:', block)
         if city is None or city[1] not in overrides:
             kept.append(block)
     credits = ''.join(kept)
     if 'MRV' in overrides:
         credits = credits.replace(' MRV иллюстрирует регион Кавказских Минеральных Вод.', '')
-    return overrides, credits.rstrip() + '\n\n' + web_credits
+    views = (OUT / 'credits-views.md').read_text()
+    return overrides, '\n\n'.join((credits.rstrip(), web_credits.rstrip(), views))
 
 
 def main():

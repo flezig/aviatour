@@ -8,7 +8,9 @@ const origin = { code: 'MOW', iata: 'SVO', all: true, name: 'Москва', from
 
 async function openPage(browser, viewport, touch, density = 1) {
   const page = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch, deviceScaleFactor: density, reducedMotion: 'reduce' });
-  await page.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+  await page.addInitScript(city => {
+    if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+  }, origin);
   await page.route('**/api/v1/home?*', route => route.fulfill({ json: {
     origin, rows: [], offers: {}, notes: {}, usual: {}, received_at: new Date().toISOString(),
   } }));
@@ -42,7 +44,8 @@ test('Шапка одинакова на страницах сайта, вкла
     const header = page.locator('.site-header');
     const nav = header.getByRole('navigation', { name: 'Разделы сайта' });
     const links = nav.getByRole('link');
-    const baseLinks = ['Билеты', 'Города', 'Избранное', 'Мои поездки'];
+    const mobile = width < 900;
+    const baseLinks = ['Поиск', 'Города', 'Избранное', 'Мои поездки'].slice(mobile ? 1 : 0);
     const services = page.getByRole('tablist', { name: 'Что ищем' });
     const geometry = () => header.evaluate(el => [el, ...el.querySelectorAll('a')].map(link => {
       const { x, y, width, height } = link.getBoundingClientRect();
@@ -51,6 +54,13 @@ test('Шапка одинакова на страницах сайта, вкла
 
     await visit(page, '/');
     assert.deepEqual(await links.allTextContents(), baseLinks);
+    if (mobile) {
+      assert.equal(await header.getByRole('link', { name: 'Поиск', exact: true }).count(), 0);
+      assert.equal(await links.locator('svg:visible').count(), 3);
+      assert.ok((await rect(page, '.site-header')).height <= 60);
+      assert.ok(await links.evaluateAll(items => items.every(a => a.offsetHeight >= 44 && a.offsetWidth >= 44)));
+      assert.equal(await services.locator('svg:visible').count(), 4);
+    }
     const menuPositions = await links.evaluateAll(items => items.map(item => {
       const { top, right } = item.getBoundingClientRect();
       return [top, right];
@@ -64,7 +74,7 @@ test('Шапка одинакова на страницах сайта, вкла
     for (const [path, current] of [
       ['/city/', 'Города'], ['/city/kazan', 'Города'], ['/season/compare/', 'Города'],
       ['/trip.html', 'Мои поездки'], ['/how-we-count.html', null],
-      ['/about.html', null], ['/#fav', 'Избранное'], ['/', 'Билеты'],
+      ['/about.html', null], ['/#fav', 'Избранное'], ['/', 'Поиск'],
     ]) {
       await visit(page, path);
       assert.deepEqual(await links.allTextContents(), baseLinks, path);
@@ -93,6 +103,15 @@ test('Шапка одинакова на страницах сайта, вкла
       }));
       assert.equal(new Set(tabPositions.map(([top]) => top)).size, 1);
       assert.ok(tabPositions.every(([, right]) => right <= width));
+      assert.deepEqual(await tab.evaluate(el => {
+        const other = el.parentElement.querySelector('[aria-selected=false]');
+        return [getComputedStyle(el).color !== getComputedStyle(other).color,
+          getComputedStyle(el).textDecorationLine, getComputedStyle(el, '::after').content];
+      }), [true, 'none', 'none']);
+      if (panel === '#panel-cars') {
+        assert.equal(await tab.innerText(), 'Авто');
+        assert.match(await page.locator('.intro-lead').innerText(), /бета-версии/);
+      }
     }
 
     const flights = services.getByRole('tab', { name: 'Авиабилеты' });
@@ -102,9 +121,10 @@ test('Шапка одинакова на страницах сайта, вкла
     await page.locator('#favoriteTitle').waitFor();
     assert.equal(await services.isVisible(), false);
     assert.equal(await page.locator('#panel-stays').isVisible(), false);
-    await nav.getByRole('link', { name: 'Билеты' }).click();
+    const home = mobile ? header.getByRole('link', { name: /Aviator/ }) : nav.getByRole('link', { name: 'Поиск' });
+    await home.click();
     await services.waitFor();
-    assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), ['Билеты']);
+    assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), ['Поиск']);
   }
 });
 
@@ -115,6 +135,9 @@ test('Поиск городов обновляет карточки на мес�
     const page = await openPage(browser, { width, height: 720 }, width === 320);
     await visit(page, '/city/');
     const query = page.getByRole('searchbox');
+    await query.click();
+    assert.deepEqual(await query.evaluate(el =>
+      [getComputedStyle(el).outlineStyle, getComputedStyle(el).borderTopWidth]), ['none', '0px']);
     const results = page.locator('#cityResults');
     assert.equal(await page.getByRole('button', { name: 'Найти', exact: true }).count(), 0);
     await page.evaluate(() => { window.catalogPage = true; });
@@ -148,6 +171,14 @@ test('iPhone и один экран Duo: страницы, навигация, �
     for (const url of ['/', '/#fav', '/trip.html', '/kuda/', '/about.html', '/credits.html',
       '/how-we-count.html', '/season/', '/season/compare/', '/season/KZN', '/city/', '/city/kazan']) {
       await visit(page, url);
+      if (url === '/season/') {
+        assert.ok(await page.locator('.rating-filters select').evaluate(el => {
+          const s = getComputedStyle(el), context = document.createElement('canvas').getContext('2d');
+          context.font = s.fontSize + ' ' + s.fontFamily;
+          const available = el.clientWidth - parseFloat(s.paddingInlineStart) - parseFloat(s.paddingInlineEnd);
+          return [...el.options].every(o => context.measureText(o.label).width <= available);
+        }), 'В списке месяцев год должен быть виден целиком при ширине ' + width);
+      }
     }
     const footer = page.locator('.footer nav a').last();
     await footer.scrollIntoViewIfNeeded();

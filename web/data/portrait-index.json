@@ -142,6 +142,7 @@
     "GE",
     "Грузия"
   ],
+  "BZK": null,
   "CAI": [
     "EG",
     "Египет"
@@ -270,6 +271,7 @@
     "DE",
     "Германия"
   ],
+  "GDX": null,
   "GDZ": null,
   "GME": [
     "BY",
@@ -360,6 +362,8 @@
   ],
   "KHV": null,
   "KJA": null,
+  "KLF": null,
+  "KMW": null,
   "KQT": [
     "TJ",
     "Таджикистан"
@@ -710,6 +714,7 @@
   ],
   "ULY": null,
   "URJ": null,
+  "URS": null,
   "USK": null,
   "UTP": [
     "TH",
@@ -721,11 +726,13 @@
     "IT",
     "Италия"
   ],
+  "VGD": null,
   "VIE": [
     "AT",
     "Австрия"
   ],
   "VOG": null,
+  "VOZ": null,
   "VVO": null,
   "WAS": [
     "US",
@@ -747,5 +754,6 @@
   "ZRH": [
     "CH",
     "Швейцария"
-  ]
+  ],
+  "ВЛМ": null
 }

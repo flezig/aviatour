@@ -25,7 +25,9 @@ for (const mobile of [false, true]) {
     const context = await browser.newContext(mobile
       ? { isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 375, height: 812 } }
       : { viewport: { width: 1280, height: 850 } });
-    await context.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+    await context.addInitScript(city => {
+      if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+    }, origin);
     await context.route('**/api/v1/home?*', route => route.fulfill({ json: home }));
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));
@@ -39,7 +41,7 @@ for (const mobile of [false, true]) {
     const panel = page.locator('#city-rating-popover:popover-open');
     await card.waitFor();
     assert.match(await card.getAttribute('aria-label'), /^Рейтинг города Казань, /);
-    assert.doesNotMatch(await card.innerText(), /Рейтинг города/);
+    assert.doesNotMatch(await card.innerText(), /Рейтинг города|[★☆⭐]/);
     assert.equal(await firstTile.locator('.flight-transfers').innerText(), 'Без пересадок');
     assert.equal(await page.locator('.tile--pass .flight-transfers').nth(1).innerText(), 'На пути туда — 1 пересадка');
     assert.equal(await page.locator('.tile--pass .flight-transfers').nth(2).innerText(), 'Пересадки неизвестны');
@@ -57,6 +59,12 @@ for (const mobile of [false, true]) {
     if (mobile) await card.tap(); else await card.hover();
     await panel.locator('tbody tr').first().waitFor();
     assert.equal(await panel.locator('tbody tr').count(), 4);
+    assert.equal(await panel.locator('tbody .rating-scale').count(), 4);
+    assert.ok(await panel.locator('tbody tr').evaluateAll(rows => rows.every(row => {
+      const label = row.querySelector('th'), scale = row.querySelector('.rating-scale');
+      return label.querySelector('use') && scale.getBoundingClientRect().width <= row.clientWidth &&
+        scale.getBoundingClientRect().width > 160 && scale.getBoundingClientRect().top >= label.getBoundingClientRect().bottom;
+    })));
     assert.equal(await panel.locator('h2').innerText(), 'Казань');
     assert.equal(await panel.locator('.rating-caption').innerText(), 'декабрь 2026');
     if (await panel.locator('.city-rating-gaps').count()) {
@@ -91,6 +99,7 @@ for (const mobile of [false, true]) {
     await page.locator('[data-row-all="hot"]').click();
     const resultBadge = page.locator('#results .offer .portrait > .city-rating--photo[data-rating-city="KZN"]');
     await resultBadge.waitFor();
+    assert.equal(await resultBadge.innerText(), await resultBadge.locator('.city-rating-value').innerText());
     const style = () => resultBadge.evaluate(el => {
       const value = el.querySelector('.city-rating-value').getBoundingClientRect();
       const photo = el.parentElement.getBoundingClientRect();
@@ -101,7 +110,9 @@ for (const mobile of [false, true]) {
         fits: value.right < photo.right && value.bottom < photo.bottom,
       };
     });
-    const expected = { corner: '0px', textDecoration: 'none', surface: 'rgb(245, 246, 248)', fits: true };
+    const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert.equal(surface, 'rgb(245, 246, 247)');
+    const expected = { corner: '0px', textDecoration: 'none', surface, fits: true };
     assert.deepEqual(await style(), expected);
     if (mobile) await resultBadge.tap(); else await resultBadge.hover();
     await panel.locator('tbody').waitFor();
@@ -149,7 +160,28 @@ test('широкая таблица маршрутов прокручивает�
   const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
   const url = new URL('/season/KGD?month=12&year=2026', base);
   await page.goto(url.href);
+  for (const width of [320, 390, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.equal(await page.locator('#city-rating .rating-scale').count(), 4);
+    assert.ok(await page.locator('.rating-overview').evaluate(el => el.scrollWidth <= el.clientWidth));
+    const comparison = page.locator('#city-weekend-comparison table');
+    assert.ok(await comparison.evaluate(table => {
+      const months = [...table.querySelectorAll('thead th:not(:first-child)')];
+      return table.scrollWidth <= table.parentElement.clientWidth && months.length === 2 &&
+        months.every(th => {
+          const range = document.createRange();
+          range.selectNodeContents(th);
+          return range.getClientRects().length === 1;
+        });
+    }), 'Месяцы без разрыва слова при ширине ' + width);
+  }
   const evidence = page.locator('#city-rating .rating-evidence');
+  assert.ok(await page.locator('.season-method, #city-rating details').evaluateAll(nodes =>
+    nodes.length >= 2 && nodes.every(details => {
+      const trigger = details.querySelector('summary');
+      return getComputedStyle(trigger).listStyleType === 'none' &&
+        (details.classList.contains('season-method') || getComputedStyle(trigger, '::after').content === 'none');
+    })));
   await evidence.locator('summary').first().tap();
 
   // The layout also applies after the current route observations expire.

@@ -7,10 +7,10 @@ body.favorites-page { background: #f4f6fa; }
 }
 .favorite-heading h1 { font-size: clamp(36px, 4vw, 58px); letter-spacing: -.045em; }
 .favorite-heading p { color: var(--ink-2); margin-top: 4px; }
-.favorite-link { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--cobalt); text-decoration: none; font-weight: 600; text-align: left; }
+.favorite-link { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--accent); text-decoration: none; font-weight: 600; text-align: left; }
 .favorite-link:hover { text-decoration: underline; }
 .favorite-panel, .favorite-undo { border: 1px solid var(--line); background: var(--card); border-radius: 14px; overflow: hidden; }
-.favorite-summary { background: #f6f8ff; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.favorite-summary { background: var(--paper); padding: 16px 24px; border-bottom: 1px solid var(--line); }
 .favorite-summary h2 { font: 600 18px/1.35 var(--f-text); }
 .favorite-summary p { margin-top: 4px; color: var(--ink-2); font-size: 14px; }
 .favorite-actions { justify-content: flex-start; gap: 4px 16px; }
@@ -33,14 +33,14 @@ body.favorites-page { background: #f4f6fa; }
 .favorite-comparison table { table-layout: fixed; }
 .favorite-comparison .compare th, .favorite-comparison .compare td { white-space: normal; overflow-wrap: anywhere; }
 .favorite-comparison thead small { display: block; margin-top: 6px; color: var(--ink-2); font: 400 12px/1.4 var(--f-text); }
-.favorite-comparison thead th, .favorite-comparison thead td { background: #f6f8ff; }
+.favorite-comparison thead th, .favorite-comparison thead td { background: var(--paper); }
 .favorite-details { padding: 4px 16px; }
 .favorite-scroll-hint { display: none; }
 .favorite-picker { background: var(--card); }
 .favorite-picker .sheet-body { padding: 16px; }
 .favorite-picker .sheet-body > p { margin-bottom: 12px; }
 .favorite-option { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
-.favorite-option input { width: 20px; height: 20px; flex: none; accent-color: var(--cobalt); }
+.favorite-option input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
 .favorite-option small { display: block; color: var(--ink-2); }
 .favorite-picker-actions { padding: 12px 16px; border-top: 1px solid var(--line); }
 @media (max-width: 700px) {
