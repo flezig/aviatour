@@ -835,7 +835,7 @@ function passTile(offer, row, photos) {
   return `<article class="tile tile--pass"><div class="pass">
     <div class="pass-main">
       <div class="pass-cover">
-        ${photos(offer, { action: offerRating(offer, true) })}
+        ${photos(offer, { action: offerRating(offer, true), alternate: POPULAR.includes(offer.city_code) })}
         <h3 class="cities">${origin}<span>${esc(offer.city)}</span></h3>
       </div>
       <div class="pass-details">

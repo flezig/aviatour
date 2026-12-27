@@ -8,11 +8,14 @@ const views = new Map([
   ['CSY', ['trinity']],
   ['EVN', ['square']],
   ['GOJ', ['kremlin', 'stairs']],
+  ['KGD', ['village']],
   ['KUF', ['iveron']],
   ['KVX', ['rotunda']],
   ['KZN', ['palace', 'tower', 'center', 'kaban', 'quay']],
   ['LED', ['palace', 'square', 'bridge']],
+  ['MOW', ['skyline']],
   ['NBC', ['cathedral']],
+  ['OVB', ['bridges']],
   ['PEE', ['kama']],
   ['PKV', ['river', 'hill']],
   ['RTW', ['bridge']],
@@ -36,10 +39,10 @@ export function portraitGroup(existing = []) {
   return (offer, options = {}) => {
     const { city_code: code, city: name } = offer;
     let view;
-    if (taken.has(code)) {
+    if (taken.has(code) || options.alternate) {
       const suffix = views.get(code)?.find(key => !taken.has(code + '-' + key));
       if (suffix) view = code + '-' + suffix;
-      else return options.hideRepeat ? '' : departureMark(offer, options);
+      else if (taken.has(code)) return options.hideRepeat ? '' : departureMark(offer, options);
     }
     taken.add(view ?? code);
     return portrait(code, name, { ...options, view });

@@ -77,6 +77,9 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 320]]) {
     await hot.getByRole('heading', { name: 'Ближайшие вылеты' }).waitFor();
     assert.equal(await hot.locator('.row-mark, .row-hint').count(), 0);
     assert.equal(await hot.locator('.pass').count(), 4);
+    // Города, которые уже видны в расположенной выше мозаике, получают второй ракурс.
+    assert.deepEqual(await hot.locator('.portrait[data-view]').evaluateAll(photos => photos.map(p => p.dataset.cityCode)),
+      ['UFA', 'AER', 'KUF', 'OVB']);
     assert.equal(await hot.locator('.cities > span:first-child').nth(1).innerText(), 'Из Казани');
     assert.equal(await page.locator('#lineOrigin').textContent(), 'Выберите город');
     assert.equal(await page.evaluate(() => localStorage.getItem('aviator.origin')), null);
