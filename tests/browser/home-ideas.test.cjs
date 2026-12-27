@@ -19,6 +19,16 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     await page.goto(base + '/');
     await page.locator('#part-popular + #part-climate').waitFor();
     assert.equal(await page.locator('#part-popular').count(), 1);
+    const icons = await page.evaluate(() => {
+      const picture = selector => getComputedStyle(document.querySelector(selector), '::before').backgroundImage;
+      return [picture('.month-word'), picture('#part-guide h2'), picture('#part-weekends h2')];
+    });
+    assert.match(icons[0], /idea-calendar\.svg/);
+    assert.equal(icons[1], 'none');
+    assert.match(icons[2], /idea-weekender\.svg/);
+    const title = await page.locator('.month-word').boundingBox();
+    const picker = await page.locator('#weatherMonth').boundingBox();
+    assert.ok(picker.height >= 44 && picker.x <= title.x && picker.width >= title.width);
     assert.equal(await page.locator('[data-explore]').count(), 16);
     await page.locator('#homeIdeas img').evaluateAll(nodes => Promise.all(nodes.map(img => {
       img.loading = 'eager';
