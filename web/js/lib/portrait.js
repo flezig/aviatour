@@ -24,6 +24,11 @@ const views = new Map([
   ['VOG', ['station']],
 ]);
 
+export function cityViews(code) {
+  const city = encodeURIComponent(code);
+  return ['/photos/' + city + '.jpg', ...(views.get(code) || []).map(view => '/photos/views/' + city + '-' + view + '.webp')];
+}
+
 // Состояние принадлежит конкретной подборке. При переключении выходных
 // резервируем фотографии тех рядов, которые остаются на экране.
 export function portraitGroup(existing = []) {

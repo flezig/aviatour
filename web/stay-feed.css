@@ -95,15 +95,11 @@
 .stay-empty {grid-column:1/-1}
 .stay-card, .stay-empty {background:var(--card);border-radius:var(--r-pass);box-shadow:var(--sh-pass)}
 .stay-card {
-  display:grid;grid-template-columns:clamp(90px,14vw,116px) minmax(0,1fr);
-  grid-template-areas:"cost cost" "map info" "facts facts";grid-template-rows:auto auto 1fr;
-  gap:10px;padding:13px;scroll-margin-top:72px;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "cost" "info" "facts";
+  grid-template-rows:auto auto auto 1fr;gap:8px;padding:13px;scroll-margin-top:72px;
 }
-.stay-card:has(.stay-gallery:not([hidden])) {
-  grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "cost" "info" "facts";
-  grid-template-rows:auto auto auto 1fr;gap:8px;
-}
-.stay-gallery {grid-area:map;min-width:0;aspect-ratio:1.84;width:100%;max-height:300px}
+.stay-gallery,.stay-map {grid-area:map;min-width:0;aspect-ratio:1.84;width:100%}
+.stay-gallery {max-height:300px}
 .stay-gallery,.stay-stage {position:relative;overflow:hidden;border-radius:16px;background:var(--accent-soft)}
 .stay-photo,.stay-track {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 .stay-track {
@@ -133,16 +129,21 @@
 [data-hotel=kzn8] .stay-photo img:first-child, [data-hotel=ayt6] .stay-photo img:first-child {object-position:50% 15%}
 [data-hotel=kzn6] .stay-photo img:first-child {object-position:50% 32%}
 .stay-map {
-  grid-area:map;display:grid;place-items:center;place-self:start center;
-  width:100%;max-width:180px;aspect-ratio:1;
+  position:relative;display:grid;place-items:center;overflow:hidden;
   /* На узких экранах нижнее скругление не должно задевать подпись Яндекса. */
-  border-radius:10px 10px 3% 3%;
+  border-radius:16px 16px 3% 3%;
   color:var(--ink);background:var(--accent-soft);text-decoration:none;
 }
-.stay-map span {display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600}
-.stay-map span .stay-map-icon {width:23px;height:23px}
+.stay-map span,.stay-map small {
+  position:relative;display:flex;align-items:center;gap:5px;font:600 13px/1.2 var(--f-text);
+  background:white;padding:8px 11px;border-radius:9px;
+}
+.stay-map:has(.stay-city-view) {border-radius:16px}
+.stay-map:has(.stay-city-view) span {position:absolute;bottom:10px;right:10px}
+.stay-map small {position:absolute;bottom:10px;left:10px;font-size:12px;color:#fff;background:#222b}
 /* Сохраняем картинку Яндекса целиком, включая подписи и логотип. */
-.stay-map > img {display:block;width:100%;height:auto;border-radius:inherit}
+.stay-map > img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.stay-map > .stay-city-view {object-fit:cover}
 #stayMap.sheet[open] {height:fit-content}
 #stayMap .sheet-bar > div {min-width:0;padding-block:12px;overflow-wrap:anywhere}
 #stayMapName {white-space:normal;line-height:1.2}
@@ -263,8 +264,8 @@ a.stay-address:hover {color:var(--ink)}
 }
 @media (max-width:699px) {
   .stay-gallery {aspect-ratio:1.72}
-  .stay-gallery:not([hidden]) ~ .stay-cost {margin-block:-4px}
-  .stay-gallery:not([hidden]) ~ .stay-description h3 {margin-top:-4px}
+  .stay-cost {margin-block:-4px}
+  .stay-description h3 {margin-top:-4px}
   .stay-cost strong {font-size:21px}
   .stay-search {grid-template-areas:"place guests" "in out" "submit submit"}
   .stay-place {grid-area:place;border-inline-end:1px solid var(--line)}
@@ -290,7 +291,6 @@ a.stay-address:hover {color:var(--ink)}
   #stayQuickFilters .ai-hint {font-size:14px}
   #stayQuickFilters [data-stay-filter] {min-width:clamp(112px,36vw,156px)}
   #stayCards {grid-template-columns:minmax(0,1fr);gap:12px}
-  .stay-card {grid-template-columns:clamp(90px,27vw,140px) minmax(0,1fr)}
   #stayPhoto.sheet[open] {height:fit-content;inset:auto 0 0;margin:auto auto 0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-top:0}
   #stayPhoto .stay-stage {height:clamp(190px,55dvh,510px)}
   .stay-map span {font-size:12px}
@@ -308,7 +308,7 @@ a.stay-address:hover {color:var(--ink)}
   #stayInfo .icon {width:14px;height:14px}
   .stay-sort {padding-inline:8px;font-size:13px;gap:5px}
   .stay-description h3 {font-size:16px}
-  .stay-card {padding:10px;gap:10px;grid-template-columns:83px minmax(0,1fr)}
+  .stay-card {padding:10px}
   .stay-feature, .stay-amount > span:last-child {font-size:12px}
   .stay-cost strong {font-size:19px}
   .stay-cost .caption {font-size:12px}

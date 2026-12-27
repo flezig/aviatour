@@ -57,7 +57,8 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.ok(await first.locator(':scope > img').evaluate((img, id) => {
       const box = img.getBoundingClientRect();
       return img.naturalWidth > 0 && img.getAttribute('src') === '/api/v1/stays/' + id + '/map.png' &&
-        Math.abs(box.width - box.height) <= 1 && getComputedStyle(img).filter === 'none';
+        Math.abs(box.width - box.height * 1.84) <= 1 && getComputedStyle(img).objectFit === 'contain' &&
+        getComputedStyle(img).filter === 'none';
     }, id));
     assert.equal(await page.locator('img[src*="/maps/stays/"],img[src*="apikey="]').count(), 0);
     assert.equal(await page.locator('#stayMetroCredit').isVisible(), false);
@@ -346,6 +347,24 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.match(await page.locator('.stay-check').first().getAttribute('href'), /adults=3/);
   });
 }
+
+test('карта сохраняет место обложки, при сбое виды города подписаны и не повторяются', async t => {
+  const page = await setup(t, chromium, 1280);
+  await page.route(mapRequest, route => route.fulfill({ status: 204 }));
+  await page.goto(base + path);
+  const row = page.locator('#stayCards article');
+  await row.nth(7).scrollIntoViewIfNeeded();
+  for (const id of ['kzn1', 'kzn0']) {
+    const link = page.locator(`[data-hotel="${id}"] .stay-map`);
+    await link.getByText('Вид города').waitFor();
+    assert.ok(await link.locator('.stay-city-view').evaluate(img => img.naturalWidth > 0));
+    assert.equal(await link.getAttribute('aria-controls'), 'stayMap');
+  }
+  const sources = await page.locator('.stay-city-view').evaluateAll(images => images.map(img => img.src));
+  assert.equal(new Set(sources).size, sources.length);
+  const prices = await row.evaluateAll(cards => cards.slice(6, 9).map(card => card.querySelector('.stay-cost').getBoundingClientRect().top));
+  assert.ok(Math.max(...prices) - Math.min(...prices) < 1);
+});
 
 test('недоступная обложка заменяется следующим снимком с его автором', async t => {
   const page = await setup(t, chromium, 390);

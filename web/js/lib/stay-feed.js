@@ -1,5 +1,6 @@
 import { $, esc, icon } from './ui.js';
 import { galleryCover, setupGallery } from './stay-gallery.js';
+import { cityViews } from './portrait.js';
 import { fmtDate, moneyHtml, fmtTime, localZone, nightsLabel, plural } from './format.js';
 import { METRO_METERS, NEAR_METERS, hotelMapLink, nearestCity, nights, propertyLink, selectStays, stayOptions } from './stay-results.js';
 
@@ -132,9 +133,9 @@ const credits = `<p class="stay-credits"><a href="https://yandex.ru/maps/" ${out
   <span id="stayMetroCredit" hidden>Станции метро — <a href="https://www.openstreetmap.org/copyright" ${outside}>© OpenStreetMap</a>.</span></p>`;
 
 // Миниатюра видимой карточки. На случай отказа Static API остаётся виджет той же точки.
-function loadMap(link) {
+function loadMap(link, views) {
   const id = link.closest('[data-hotel]').dataset.hotel;
-  const image = new Image(256, 256);
+  const image = new Image(368, 200);
   image.alt = '';
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
@@ -145,6 +146,19 @@ function loadMap(link) {
     link.setAttribute('aria-haspopup', 'dialog');
     link.setAttribute('aria-controls', 'stayMap');
     link.title = 'Показать на карте';
+    // У панорамы всегда есть подпись. Один и тот же кадр не повторяем в выдаче.
+    const src = views.shift();
+    if (!src) return;
+    const city = new Image();
+    city.alt = '';
+    city.className = 'stay-city-view';
+    city.onload = () => {
+      if (!link.isConnected || link.hidden) return;
+      const label = document.createElement('small');
+      label.textContent = 'Вид города';
+      link.prepend(city, label);
+    };
+    city.src = src;
   };
   image.src = '/api/v1/stays/' + encodeURIComponent(id) + '/map.png';
 }
@@ -173,11 +187,12 @@ export function createStayFeed() {
   const root = $('stayFeed');
   const load = $('stayLoad');
   const filters = new Set();
+  let views;
   const maps = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting || !target.isConnected || target.hidden) continue;
       maps.unobserve(target);
-      loadMap(target);
+      loadMap(target, views);
     }
   }, { rootMargin: '60px 0px' });
   $('stayMap').addEventListener('close', () => {
@@ -226,6 +241,7 @@ export function createStayFeed() {
       button.setAttribute('aria-pressed', String(filters.has(button.dataset.stayFilter)));
     }
     maps.disconnect();
+    views = cityViews(stay.city);
     $('stayMetroCredit').hidden = !rows.some(row => row.hotel.stationFromOsm);
     $('stayCards').innerHTML = rows.length ? rows.map(row => hotelCard(row, stay, nearby)).join('') :
       `<div class="stay-empty"><h3>${filters.size ? 'Нет совпадений' : 'На эти даты нет вариантов в подборке'}</h3>

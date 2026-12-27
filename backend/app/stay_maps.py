@@ -66,7 +66,7 @@ class StayMaps:
         # Обращаемся к транспорту напрямую, чтобы httpx не писал URL с ключом в INFO.
         request = httpx.Request('GET', 'https://static-maps.yandex.ru/v1',
             params={'lang': 'ru_RU', 'll': point, 'pt': point + ',pm2rdm', 'z': 15,
-                    'size': '256,256', 'scale': 1.5, 'apikey': self.key},
+                    'size': '368,200', 'scale': 1.5, 'apikey': self.key},
             headers={'Referer': self.referer, 'Accept': 'image/png', 'User-Agent': f'Aviator/1.0 (+{self.referer})'})
         try:
             async with asyncio.timeout(5):

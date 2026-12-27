@@ -732,5 +732,186 @@
         "year": 2008
       }
     ]
+  },
+  "mow14": {
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%9D%D0%B5%D0%B3%D0%BB%D0%B8%D0%BD%D0%BD%D0%B0%D1%8F_%D1%83%D0%BB%D0%B8%D1%86%D0%B0,_%D1%81%D0%BB%D0%B5%D0%B2%D0%B0_%D0%BE%D1%82%D0%B5%D0%BB%D1%8C_%22%D0%9F%D0%B5%D1%82%D1%80_%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9%22_-_panoramio.jpg",
+    "title": "Неглинная улица, слева отель \"Петр Первый\" - panoramio.jpg",
+    "author": "tiger rus",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "year": 2014
+  },
+  "mow4": {
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%B6%D0%B5%D0%B2%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%D0%BF%D1%80%D0%BE%D0%B5%D0%B7%D0%B4_%D0%B2%D0%B8%D0%B4_%D0%BD%D0%B0_%D0%B3%D0%BE%D1%81%D1%82%D0%B8%D0%BD%D0%B8%D1%86%D1%83.jpg",
+    "title": "Кожевнический проезд вид на гостиницу.jpg",
+    "author": "Paulstern_phys",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2018
+  },
+  "kgd14": {
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%9E%D1%82%D0%B5%D0%BB%D1%8C_%D0%B2_%D0%9A%D0%B0%D0%BB%D0%B8%D0%BD%D0%B8%D0%BD%D0%B3%D1%80%D0%B0%D0%B4%D0%B5_(52253918370).jpg",
+    "title": "Отель в Калининграде (52253918370).jpg",
+    "author": "Alexander Yampolsky from Ekaterinburg, Russia",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "year": 2022
+  },
+  "svx0": {
+    "source": "https://commons.wikimedia.org/wiki/File:Park_INN_Ekaterinburg.jpg",
+    "title": "Park INN Ekaterinburg.jpg",
+    "author": "Владислав Фальшивомонетчик",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "ovb0": {
+    "source": "https://commons.wikimedia.org/wiki/File:Park_Inn_by_Radisson_Novosibirsk_(1).jpg",
+    "title": "Park Inn by Radisson Novosibirsk (1).jpg",
+    "author": "К.Артём.1",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2017
+  },
+  "ovb11": {
+    "source": "https://commons.wikimedia.org/wiki/File:River_Park,_Novosibirsk_01.jpg",
+    "title": "River Park, Novosibirsk 01.jpg",
+    "author": "К.Артём.1",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2019
+  },
+  "ovb13": {
+    "source": "https://commons.wikimedia.org/wiki/File:Mirotel,_Novosibirsk_1.jpg",
+    "title": "Mirotel, Novosibirsk 1.jpg",
+    "author": "К.Артём.1",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2016
+  },
+  "ayt8": {
+    "source": "https://commons.wikimedia.org/wiki/File:Sealife_Family_Resort_Hotel_03.jpg",
+    "title": "Sealife Family Resort Hotel 03.jpg",
+    "author": "Insidderr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2021,
+    "more": [
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:Sealife_Family_Resort_Hotel_09.jpg",
+        "title": "Sealife Family Resort Hotel 09.jpg",
+        "author": "Insidderr",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "year": 2018
+      },
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:Sealife_Family_Resort_Hotel_01.jpg",
+        "title": "Sealife Family Resort Hotel 01.jpg",
+        "author": "Insidderr",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "year": 2019
+      },
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:Sealife_Family_Resort_Hotel_10.jpg",
+        "title": "Sealife Family Resort Hotel 10.jpg",
+        "author": "Insidderr",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "year": 2018
+      },
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:Sealife_Family_Resort_Hotel_07.jpg",
+        "title": "Sealife Family Resort Hotel 07.jpg",
+        "author": "Insidderr",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "year": 2018
+      }
+    ]
+  },
+  "svx9": {
+    "source": "https://commons.wikimedia.org/wiki/File:Angelo_Yekaterinburg.jpg",
+    "title": "Angelo Yekaterinburg.jpg",
+    "author": "Владислав Фальшивомонетчик",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "more": [
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:Angelo_Hotel_Yekaterinburg.jpg",
+        "title": "Angelo Hotel Yekaterinburg.jpg",
+        "author": "MoukhametovR at English Wikipedia",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "year": 2013
+      }
+    ]
+  },
+  "msq4": {
+    "source": "https://commons.wikimedia.org/wiki/File:Yubileiny_Hotel_Signboard_Prospekt_Pobediteley_Minsk_25_October_2026.jpg",
+    "title": "Yubileiny Hotel Signboard Prospekt Pobediteley Minsk 25 October 2026.jpg",
+    "author": "Pjotr Mahhonin",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2026,
+    "more": [
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:Yubileiny_Hotel_Signboard_Prospekt_Pobediteley_Minsk_31_October_2026.jpg",
+        "title": "Yubileiny Hotel Signboard Prospekt Pobediteley Minsk 31 October 2026.jpg",
+        "author": "Pjotr Mahhonin",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "year": 2026
+      }
+    ]
+  },
+  "msq7": {
+    "source": "https://commons.wikimedia.org/wiki/File:IBB_(Johannes_Rau_center_in_Minsk)_p02.jpg",
+    "title": "IBB (Johannes Rau center in Minsk) p02.jpg",
+    "author": "Homoatrox",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "year": 2021,
+    "more": [
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:IBB_(Johannes_Rau_center_in_Minsk)_p04.jpg",
+        "title": "IBB (Johannes Rau center in Minsk) p04.jpg",
+        "author": "Homoatrox",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "year": 2021
+      },
+      {
+        "source": "https://commons.wikimedia.org/wiki/File:IBB_center_in_Miensk_-_panoramio.jpg",
+        "title": "IBB center in Miensk - panoramio.jpg",
+        "author": "Andrej Kuźniečyk",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "ayt1": {
+    "source": "https://commons.wikimedia.org/wiki/File:Antalya_Barut_Hotel_%C4%B1n_2015_01.jpg",
+    "title": "Antalya Barut Hotel ın 2015 01.jpg",
+    "author": "Dosseman",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2015
+  },
+  "ist8": {
+    "source": "https://commons.wikimedia.org/wiki/File:CVK_Park_Bosphorus_Hotel,_2022.jpg",
+    "title": "CVK Park Bosphorus Hotel, 2022.jpg",
+    "author": "Basak",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "year": 2022
+  },
+  "evn1": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hotel_North_Avenue_(Yerevan)_June_2023.JPG",
+    "title": "Hotel North Avenue (Yerevan) June 2023.JPG",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "year": 2023
   }
 }

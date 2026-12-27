@@ -48,7 +48,7 @@ def test_yandex_thumbnails_are_scoped_to_the_hotel_and_cached(caplog):
     assert str(request.url.copy_with(query=None)) == 'https://static-maps.yandex.ru/v1'
     assert dict(request.url.params) == {
         'lang': 'ru_RU', 'll': '49.10433,55.78876', 'pt': '49.10433,55.78876,pm2rdm',
-        'z': '15', 'size': '256,256', 'scale': '1.5', 'apikey': SETTINGS.static_maps_key,
+        'z': '15', 'size': '368,200', 'scale': '1.5', 'apikey': SETTINGS.static_maps_key,
     }
     assert request.headers['referer'] == 'https://example.org/'
     assert 'cookie' not in request.headers
