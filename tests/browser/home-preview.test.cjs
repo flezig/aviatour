@@ -52,6 +52,18 @@ async function openPage(t, engine, width, initialOrigin = moscow, homeResponse =
 }
 
 for (const [engine, width] of [[chromium, 1280], [webkit, 320]]) {
+  test('Ссылка на ближайшие вылеты не подменяет сохранённый город — ' + engine.name(), async t => {
+    const page = await openPage(t, engine, width, kazan);
+    await page.goto(base + '/?departures=MOW');
+    const hot = page.locator('[data-feed=hot]');
+    await hot.getByRole('heading', { name: 'Ближайшие вылеты' }).waitFor();
+    assert.equal(await hot.locator('.pass .cities span').first().textContent(), 'Москва');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aviator.origin')).code), 'KZN');
+    await page.goto(base + '/');
+    await hot.locator('.pass').first().waitFor();
+    assert.equal(await hot.locator('.pass .cities span').first().textContent(), 'Казань');
+  });
+
   test('Рядом с авиакомпанией помещается подпись прямого рейса — ' + engine.name(), async t => {
     const page = await openPage(t, engine, width, moscow, origin => {
       const response = home(origin);

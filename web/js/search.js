@@ -1477,6 +1477,11 @@ function choose(iata, cityCode) {
   const q = state.query;
   const originChanged = state.pickerTarget === 'origin' && (q.origin !== iata || q.originCity !== cityCode);
   if (state.pickerTarget === 'origin') {
+    if (originChanged && new URLSearchParams(location.search).has('departures')) {
+      const url = new URL(location.href);
+      url.searchParams.delete('departures');
+      history.replaceState(history.state, '', url);
+    }
     q.origin = iata; q.originCity = cityCode; state.labels.origin = airportLabel(iata, cityCode);
     const airport = state.byIata.get(iata);
     if (airport && state.byIata.get(q.destination)?.city_code === airport.city_code) {
@@ -2101,20 +2106,24 @@ document.fonts?.ready.then(fitHero);
   fitHero();
   loadPortraits();
   fetch('/data/hotel-locations.json').then((response) => response.ok ? response.json() : {}).then((hotels) => { state.hotels = hotels; }).catch(() => {});
-  fetch('/data/origins.json').then(response => response.ok ? response.json() : null).then(data => {
+  const originsReady = fetch('/data/origins.json').then(response => response.ok ? response.json() : null).then(data => {
     for (const city of data?.cities ?? []) {
       state.fromNames.set(city.code, city.from);
       if (POPULAR.includes(city.code)) startingCities.set(city.code, city);
     }
     renderForm();
     if (!state.query.origin && state.view === 'showcase') showOriginChoices();
+    return data?.cities;
   }).catch(() => {});
   fetch('/data/city-guides.json').then(response => response.ok ? response.json() : {}).then(guides => { state.guides = guides; }).catch(() => {});
   if (favoritesHash()) showFavorites(false);
   const restored = await restore();
   // Ссылка имеет приоритет над сохранённым ручным выбором.
+  // Ссылка открывает подборку из конкретного города, не меняя сохранённый выбор.
+  const departures = !restored && new URLSearchParams(location.search).get('departures');
+  const sharedOrigin = departures && (await originsReady)?.find(city => city.code === departures);
   if (!restored) {
-    const origin = storedOrigin();
+    const origin = sharedOrigin || storedOrigin();
     if (origin) setHomeOrigin(origin);
   }
   originReady = true;
@@ -2134,5 +2143,10 @@ document.fonts?.ready.then(fitHero);
     showShowcase();
     if (wantRow) loadHomeThen(() => showCollection(wantRow, false));
     else if (history.state?.catalog) loadHomeThen(restoreCatalog);
+    else if (sharedOrigin) loadHomeThen(() => {
+      if (state.view === 'showcase' && state.home?.origin?.code === sharedOrigin.code && !scrollY && !document.querySelector('dialog[open]')) {
+        $('row-hot')?.closest('section').scrollIntoView({ block: 'center' });
+      }
+    });
   }
 })();

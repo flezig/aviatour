@@ -1,14 +1,32 @@
 /* На первом визите показываем выбор городов без выдачи от имени посетителя. */
 #search .needs-origin #lineOrigin {color:var(--ink-2);font-weight:500}
 .start-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.start-city {flex:0 0 clamp(144px,17vw,195px);min-width:0;display:grid;align-content:start;gap:10px;scroll-snap-align:start;text-align:start;border-radius:var(--r-pass)}
-.start-city img {width:100%;height:auto;object-fit:cover;aspect-ratio:1.38;border-radius:var(--r-pass)}
-.start-city b {font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.start-city:hover b {text-decoration:underline;text-underline-offset:4px}
-.start-city:focus-visible {outline-offset:3px}
+/* Мозаика городов сохраняет прокрутку и выбор всей карточкой. */
+.start-origins .strip {display:grid;grid-template-rows:repeat(2,117px);grid-auto-flow:column;grid-auto-columns:clamp(220px,19.5vw,260px);gap:12px}
+.start-city {position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background:#d7dfe5;display:flex;align-items:flex-end;min-width:0;scroll-snap-align:start;text-align:start;padding:14px 16px;color:#fff}
+.start-city img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.start-city::before {content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 15%,rgba(9,16,24,.12) 36%,rgba(9,16,24,.8));z-index:-1}
+.start-city b {font:800 18px/1.1 var(--f-head);letter-spacing:-.025em;overflow-wrap:anywhere;text-shadow:0 1px 5px #0002}
+.start-city:nth-child(3n+1) {grid-row:span 2}
+.start-city:nth-child(3n+1) b {font-size:clamp(17px,1.56vw,23px)}
+.start-city:nth-child(3n+1)::before {background:linear-gradient(180deg,transparent 35%,rgba(16,19,24,.02) 50%,rgba(13,20,28,.76))}
+.start-city:focus-visible {outline:2px solid #72879b;outline-offset:3px}
+[data-start-city="MOW"] img {object-position:88% 55%}
+[data-start-city="LED"] img {object-position:50% 32%}
+[data-start-city="SVX"] img {object-position:20% 62%}
+[data-start-city="KZN"] img {object-position:50% 36%}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .start-city img {transition:transform .35s ease}
+  .start-city:hover img {transform:scale(1.055)}
+}
 @media (max-width:599px) {
   .start-head h2 {font-size:var(--fs-h3)}
-  .start-city {font-size:var(--fs-small);flex-basis:142px}
+  .start-origins .strip {grid-template-rows:repeat(2,97px);grid-auto-columns:clamp(146px,43vw,196px);gap:10px}
+  .start-city {padding:10px}
+  .start-city b {font-size:15px}
+}
+@media (min-width:1200px) {
+  .start-origins .strip {grid-auto-columns:calc((100% - 48px)/5)}
 }
 .ai-hint {display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);font-size:var(--fs-small);font-weight:500}
 .ai-hint small {padding:3px 7px;border-radius:6px;color:var(--ink-2);font-size:12px;background:var(--fill);font-weight:500}

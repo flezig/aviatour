@@ -376,21 +376,49 @@ select:not([multiple]) {
 .offer .level-wrap .level { position: relative; z-index: 2; }
 .trip-leave { margin-top: var(--s-2); }
 
-/* Фото в шапке плавно переходит в цвет фона страницы. */
-.hero-photo { position: absolute; inset: 0 0 auto; z-index: -1; height: var(--hero-h, 300px); overflow: hidden; pointer-events: none; background: #413e3a; }
-.hero-photo picture { position: absolute; inset: 0; }
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 37%; }
-.hero-photo::after { content: ''; position: absolute; inset: 0;
-  background: linear-gradient(0deg, var(--paper), transparent 18%),
-    linear-gradient(180deg, var(--photo-shade) 68%, transparent 95%); }
-@media (min-width: 900px) {
-  .hero-photo::after {
-    background: linear-gradient(0deg, var(--paper), color-mix(in srgb, var(--paper) 45%, transparent) 9%, transparent 23%),
-      linear-gradient(90deg, var(--photo-shade) clamp(60%, 50% + 244px, 80%), transparent);
-  }
+/* Воздушные шары над поиском. Вкладки остаются на месте при смене сервиса. */
+.has-hero {
+  --sky-gap: clamp(90px, 12.52vw - 45px, 210px);
+  --sky-fade: 82px;
+  --sky-edge: calc(var(--sky-gap) + 49px);
 }
-.has-hero:not(.other-service) .hero-photo::after {
-  background: linear-gradient(0deg, var(--paper), transparent 25%);
+.has-hero .service-nav { padding-top: var(--sky-gap); }
+.hero-photo {
+  position: absolute;
+  inset: auto 0 auto;
+  z-index: -1;
+  height: calc(var(--sky-edge) + var(--sky-fade));
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--paper);
+}
+.hero-photo img { display: block; width: 100%; height: auto; filter: brightness(1.1); }
+.has-hero .hero-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent var(--sky-edge), var(--paper));
+}
+/* Под белым заголовком оставляем затемнение, сохраняя светлое небо над меню. */
+.other-service .hero-photo { height: calc(var(--sky-gap) + 275px); background: #516575; }
+.other-service .hero-photo img { mask-image: linear-gradient(black 68%, transparent); }
+.has-hero.other-service .hero-photo::after {
+  background: linear-gradient(to top, var(--paper), transparent 100px),
+    linear-gradient(transparent 5%, var(--photo-shade) calc(var(--sky-gap) + 62px));
+}
+@media (min-width: 700px) and (max-width: 1240px) {
+  .has-hero { --sky-gap: 11.8vw; }
+}
+@media (max-width: 699px), (horizontal-viewport-segments: 2) {
+  .has-hero {
+    --sky-gap: clamp(76px, 23.59vw, 130px);
+    --sky-edge: calc(var(--sky-gap) + 4px);
+    --sky-fade: 56px;
+  }
+  .has-hero.flight-results:not(.other-service) { --sky-gap: 24px; }
+}
+@media (horizontal-viewport-segments: 2) {
+  .has-hero { --sky-gap: 11.8vw; }
 }
 .has-hero .intro h1 { color: var(--on-photo); }
 .has-hero .intro h1 { text-shadow: 0 1px 12px rgba(34, 36, 41, .35); }
@@ -1341,4 +1369,11 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .fare-explanation summary {
   margin-top: var(--s-2); border-top: 1px solid var(--line);
   font-size: var(--fs-cap); font-weight: 600; color: var(--ink);
+}
+
+/* Переход к фону завершается до заголовка выдачи. */
+@media (min-width: 900px) {
+  .other-service:has(#panel-stays:not([hidden]) #stayResults:not([hidden])) .hero-photo {
+    height: calc(var(--sky-gap) + 205px);
+  }
 }
