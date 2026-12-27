@@ -263,7 +263,14 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     holidays = data_file('holidays.json', None)
     calendar_ru = showcase.load_calendar(holidays) if holidays else showcase.Calendar()
     city_tags, guides = data_file('city-tags.json', {}), data_file('city-guides.json', {})
-    compact = {'outbound_segments', 'inbound_segments', 'trip_rating', 'partner_url', 'source', 'currency', 'availability', 'expires_at'}
+    compact = {'outbound_segments', 'inbound_segments', 'trip_rating', 'partner_url', 'source', 'currency', 'availability'}
+
+    def live_ticket(offer, moment):
+        return (offer.departure_at > moment and offer.availability != 'unavailable'
+                and (offer.expires_at is None or offer.expires_at > moment))
+
+    def departure_row(items):
+        return dict(key='hot', title='Ближайшие вылеты', hint='', kind='pass', items=items)
 
     def web_query(origin, request, price_minor):
         """Параметры поиска сайта, который находит эту поездку: для «Поделиться» и открытия по ссылке."""
@@ -278,6 +285,56 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             params.update(month=request.month, weekend='0')
         params['budget'] = min(500000, max(5000, math.ceil(price_minor / 100000) * 1000))
         return urlencode(params)
+
+    # До выбора города у всех одна лента. Не запускаем полную сборку витрины для каждого города.
+    departure_cache = TTLCache(ttl=600, capacity=12)
+
+    @app.get('/api/v1/departures')
+    async def departures(origin: str | None = Query(None, alias='from'), fc: str | None = None):
+        moment = now()
+        chosen = origin_for(origin, fc) if origin else None
+        if (origin is not None or fc is not None) and not chosen:
+            raise SearchError('validation', 'Выберите город вылета из справочника.', 422)
+        origins = [chosen] if chosen else [catalog.origin_by_code[code] for code in ('MOW', 'LED', 'SVX')]
+
+        async def sample(origin, month):
+            query = SearchRequest(origin=origin['iata'], origin_city_code=origin['code'] if origin['all'] else None,
+                                  month=month, weekend_only=False, max_budget_minor=50000000)
+            async def load():
+                pages_limiter.check()
+                async with asyncio.timeout(5):
+                    return await app.state.upstream.search(query, page_limit=1, row_limit=500)
+            try:
+                result = await departure_cache.get_or_create((origin['iata'], origin['all'], month), load)
+            except (SearchError, TimeoutError):
+                return []
+            return [(offer, query) for offer in result.offers if live_ticket(offer, moment)]
+
+        async def per_origin(origin):
+            today = moment.astimezone(ZoneInfo(BY_IATA[origin['iata']]['timezone'])).date()
+            months = sorted({(today + timedelta(days=n)).strftime('%Y-%m') for n in (1, showcase.HOT_DAYS)})
+            batches = await asyncio.gather(*(sample(origin, month) for month in months))
+            found = {offer.id: (offer, query) for batch in batches for offer, query in batch}
+            best = showcase.nearby_departures((offer for offer, _ in found.values()), today)
+            return [(offer, origin, found[offer.id][1]) for offer in best[:showcase.ROW_MAX]]
+
+        groups = await asyncio.gather(*(per_origin(origin) for origin in origins))
+        # Чередуем города вылета, без повторных фотографий одного направления.
+        offers, seen = {}, set()
+        queues = [iter(group) for group in groups]
+        for _ in range(max(map(len, groups))):
+            for queue in queues:
+                entry = next((item for item in queue if item[0].city_code not in seen), None)
+                if not entry or len(offers) >= showcase.ROW_MAX:
+                    continue
+                offer, origin, query = entry
+                seen.add(offer.city_code)
+                offers[offer.id] = offer.model_dump(mode='json', exclude=compact) | {'q': web_query(origin, query, offer.price_minor)}
+        rows = [departure_row(list(offers))] if len(offers) >= showcase.ROW_MIN else []
+        ttl = 600 if rows and all(groups) else 60
+        return JSONResponse({'origin': city_pages.origin_public(chosen) if chosen else None,
+                             'rows': rows, 'offers': offers if rows else {}, 'notes': {}, 'usual': {}},
+                            headers={'Cache-Control': f'public, max-age=30, s-maxage={ttl}, stale-while-revalidate=60'})
 
     async def build_home(origin):
         moment = now()
@@ -308,7 +365,6 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         found, late = await run(requests, 15)
         if not any(result for _, result in found):
             raise SearchError('upstream_http', 'Не удалось собрать подборки. Попробуйте позже.', 503)
-        live = lambda offer: offer.departure_at > moment and offer.availability != 'unavailable' and (offer.expires_at is None or offer.expires_at > moment)
         pool, origin_of, received = {}, {}, []
         def collect(results):
             for request, result in results:
@@ -316,7 +372,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
                     continue
                 received.append(result.received_at)
                 for offer in result.offers:
-                    if live(offer) and (offer.id not in pool or offer.price_minor < pool[offer.id].price_minor):
+                    if live_ticket(offer, moment) and (offer.id not in pool or offer.price_minor < pool[offer.id].price_minor):
                         pool[offer.id], origin_of[offer.id] = offer, request
         collect(found)
         offers = list(pool.values())
@@ -352,12 +408,16 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             if key not in targets and len(targets) < 24:
                 targets[key] = SearchRequest(month=key[1], destination=offer.destination_airport, destination_city_code=offer.city_code, **base)
         routes, late_routes = await run(list(targets.values()), 6)
-        route_offers = [offer for _, result in routes if result for offer in result.offers if live(offer)]
+        route_offers = [offer for _, result in routes if result for offer in result.offers if live_ticket(offer, moment)]
         usual = showcase.usual_prices(route_offers)
         collect(routes)
         hot = showcase.hot_tickets(list(pool.values()), usual, today)
+        if len(hot) < 6:
+            # Сначала подтверждённые выгодные рейсы. Для остальных скидку не заявляем.
+            cities = {offer.city_code for offer in hot}
+            hot.extend(offer for offer in showcase.nearby_departures(pool.values(), today) if offer.city_code not in cities)
         if len(hot) >= showcase.ROW_MIN:
-            rows.insert(0, dict(key='hot', title='Горячие билеты', hint='Вылет в ближайшие две недели, цена заметно ниже обычной', items=hot, kind='pass'))
+            rows.insert(0, departure_row(hot))
         shown = {offer.id: offer for row in rows for offer in row['items'][:showcase.ROW_MAX]}
         body = {
             'origin': city_pages.origin_public(origin), 'today': today.isoformat(), 'complete': not late and not late_routes,

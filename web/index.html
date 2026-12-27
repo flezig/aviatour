@@ -282,7 +282,15 @@
         <p class="caption tour-prompt" id="tourOriginPrompt" role="status">Для поиска выберите Москву или Санкт-Петербург.</p>
       </div>
     </section>
-    <div class="showcase" id="showcase" hidden></div>
+    <div class="showcase" id="showcase" hidden>
+      <section class="start-origins" aria-labelledby="origin-title">
+        <div class="start-head"><h2 id="origin-title">Откуда летим?</h2>
+          <button type="button" class="row-all" data-all-origins>Все города<svg class="icon" aria-hidden="true"><use href="#ui-arrow-right"></use></svg></button></div>
+        <div class="strip" id="startCities"></div>
+      </section>
+      <div id="departureRow"></div>
+      <div id="showcaseRows"></div>
+    </div>
     <div id="homeIdeas"></div>
     <dialog id="ideaPlan" aria-labelledby="ideaTitle"></dialog>
     <p class="sr-only" role="status" id="resultsStatus"></p>
