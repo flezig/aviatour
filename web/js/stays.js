@@ -5,6 +5,7 @@ import { partnerLink } from './lib/links.js';
 import { openStayCalendar } from './lib/stay-calendar.js';
 import { createStayFeed, locateStayCity } from './lib/stay-feed.js';
 import { NEAR_METERS } from './lib/stay-results.js';
+import { matchStayCities } from './lib/stay-city-search.js';
 
 const form = $('hotelSearch');
 const citiesDialog = $('stayCities');
@@ -51,7 +52,6 @@ function setupStays() {
   if (stay.checkin && validDate(source?.checkout) && source.checkout > stay.checkin) stay.checkout = source.checkout;
   let catalog;
   let request;
-  const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 
   function loadCities() {
     if (!request) request = Promise.all(['cities', 'hotel-locations', 'origins'].map(async name => {
@@ -188,11 +188,12 @@ function setupStays() {
         <img src="/photos/s/${encodeURIComponent(city.code)}.webp" width="56" height="40" alt="" loading="lazy" decoding="async">
         <b>${esc(city.name)}</b></button>`).join('');
     }
-    const term = normalize(query.value);
+    const term = query.value.trim();
+    const matches = new Set(matchStayCities(catalog, term).map(city => city.code));
     citiesDialog.querySelector('[data-stay-near]').hidden = Boolean(term);
     for (const button of list.children) {
       const code = button.dataset.stayCity;
-      button.hidden = !normalize(button.textContent).includes(term) && !normalize(code).includes(term);
+      button.hidden = !matches.has(code);
       if (code === stay.city) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
     }

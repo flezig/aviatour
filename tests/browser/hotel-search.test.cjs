@@ -33,6 +33,12 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     const original = await dubai.locator('img').elementHandle();
     await query.fill('нет такого города');
     assert.equal(await page.locator('#stayCityList button:visible').count(), 0);
+    for (const [text, expected] of [['Пинск', ''], ['Питер', 'LED'], ['rfpfym', 'KZN'], ['Мосвка', 'MOW'], ['Dubai', 'DXB']]) {
+      await query.fill(text);
+      const codes = await page.locator('#stayCityList button:visible').evaluateAll(nodes => nodes.map(n => n.dataset.stayCity));
+      assert.deepEqual(codes, expected ? [expected] : []);
+      assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+    }
     await query.fill('LED');
     await query.press('Enter');
     assert.ok(await page.locator('#stayCityList [data-stay-city="LED"]').evaluate(el => el === document.activeElement));
