@@ -180,31 +180,45 @@ body.other-service #homeIdeas {
 :where(#homeIdeas, #ideaPlan) .shortnote {
   margin: 11px 0 0;
 }
-:where(#homeIdeas, #ideaPlan) .month-word {
+#part-climate .month-word,
+#part-weekends .ih h2 {
   display: inline-flex;
-  position: relative;
   align-items: center;
-  gap: 0.28em;
-  color: #9e3542;
-  white-space: nowrap;
-  vertical-align: baseline;
+  line-height: 1.16;
 }
-:where(#homeIdeas, #ideaPlan) .month-word svg {
-  width: 0.78em;
-  height: 0.78em;
+#part-climate .month-word::before,
+#part-weekends .ih h2::before {
+  content: '';
   flex: none;
+  width: 1.24em;
+  height: 1.24em;
+  margin-right: 0.37em;
+  background: url('/idea-calendar.svg') center / contain no-repeat;
 }
-:where(#homeIdeas, #ideaPlan) .month-word select {
+#part-weekends .ih h2::before {
+  background-image: url('/idea-weekender.svg');
+}
+#part-climate .month-word {
+  position: relative;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+#part-climate .month-word span {
+  margin-left: 0.23em;
+  color: #9e3542;
+}
+#part-climate .month-word select {
   position: absolute;
   inset: 50% 0 auto;
   transform: translateY(-50%);
   width: 100%;
   height: 44px;
+  border: 0;
   cursor: pointer;
   opacity: 0;
   font: 400 16px var(--f-text);
 }
-:where(#homeIdeas, #ideaPlan) .month-word:has(select:focus-visible) {
+#part-climate .month-word:has(select:focus-visible) {
   outline: 2px solid #7990a7;
   outline-offset: 3px;
   border-radius: 4px;
@@ -237,7 +251,7 @@ body.other-service #homeIdeas {
   #homeIdeas .weather-modes button[aria-pressed='false']:hover {
     color: #30343b;
   }
-  #part-climate .month-word:hover {
+  #part-climate .month-word:hover span {
     color: #7d1e2d;
   }
 }
@@ -626,6 +640,10 @@ body.other-service #homeIdeas {
   }
 }
 @media (max-width: 365px) {
+  #homeIdeas #part-climate .ih h2,
+  #homeIdeas #part-weekends .ih h2 {
+    font-size: 17px;
+  }
   #homeIdeas .day-switch button {
     font-size: 12px;
   }

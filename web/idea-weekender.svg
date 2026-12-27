@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+ <defs>
+  <linearGradient id="leather" x1=".6" y1=".08" x2=".56" y2="1">
+   <stop stop-color="#f5bc83"/><stop offset=".44" stop-color="#ed9f6b"/><stop offset="1" stop-color="#e18758"/>
+  </linearGradient>
+ </defs>
+ <g transform="rotate(6 16 16)">
+  <path d="M10.7 11c0-5.1 1.9-7.4 5.3-7.3s5.6 2.1 5.5 7" stroke="#34303a" stroke-width="2.1"/>
+  <path fill="url(#leather)" d="M2.3 21.8c.7-4.6 1-8.5 3.9-11.3C7.8 9 11.6 9.1 16 9c7.5-.1 10.1-.5 11.9 4.1 1.5 3.4 2.2 8.4 2.1 10.8-.2 3.7-3.6 3.7-7.2 3.8H7.1c-4.3-.1-5.6-1.8-4.8-5.9"/>
+  <path fill="#ba5945" opacity=".37" d="M24.9 9.7q-2.7 1.7-2.5 17.9c5.9.4 8.1-.9 7.6-4.7-.4-5-1.2-10.2-5.1-13.2"/>
+  <path fill="#ffdb9c" opacity=".48" d="M7.8 9.8c1.1-.6 2.9-.5 4.5-.6l-1.8 18.5H6.7Z"/>
+  <g stroke="#373039" stroke-width="1.8" stroke-linecap="round">
+   <path d="M2.2 22.8q-.9 5.1 4.1 5l19.3-.2c3.4-.2 4.8-1.6 4.3-5"/>
+   <path d="m9.4 10.4-1 16.4m12.2-16.5.8 16.6M11.5 15h6.3"/>
+  </g>
+  <path fill="#ffebce" d="m19.4 12.4 3-1.4 2.9 5.8-3.2 1.6Z"/>
+ </g>
+</svg>

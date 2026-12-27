@@ -120,13 +120,10 @@ function climate() {
   const options = monthNames
     .map((name, i) => '<option value="' + i + '"' + (month === i ? ' selected' : '') + '>' + name + '</option>')
     .join('');
-  const calendar =
-    '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5h2"/></svg>';
   const picker =
-    '<label class="month-word"><span aria-hidden="true">' +
+    '<label class="month-word">Куда поехать в <span aria-hidden="true">' +
     months[month] +
     '</span>' +
-    calendar +
     '<select id="weatherMonth" aria-label="Месяц поездки">' +
     options +
     '</select></label>';
@@ -135,7 +132,7 @@ function climate() {
     links(['В тепло', 'Для прогулок', 'За прохладой'], 'range', range) +
     '</div>';
   return (
-    head('Куда поехать в ' + picker, modes) +
+    head(picker, modes) +
     '<div class="seasons" aria-live="polite">' +
     climateResults() +
     '</div>'
