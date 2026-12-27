@@ -72,14 +72,16 @@ export function checkedQuote(q, stay, now) {
 export function stayOptions(catalog, quotes, stay, point = null, now = Date.now()) {
   const variants = [];
   let refreshAt = Infinity;
-  const nightsCount = nights(stay);
+  // Без дат сравниваем справочные цены за ночь, не подставляя даты проживания.
+  const preview = !stay.checkout;
+  const nightsCount = preview ? 1 : nights(stay);
   if (!Number.isInteger(nightsCount) || nightsCount < 1 || !stay.city) return { variants, refreshAt };
   const date = Date.parse(catalog.observed);
   const limit = date + 30 * DAY;
   const canEstimate = now >= date && now < limit && !stay.ages.length && stay.adults <= 2 && nightsCount <= 30;
   if (canEstimate) refreshAt = limit;
   const rates = new Map();
-  for (const raw of quotes) {
+  for (const raw of preview ? [] : quotes) {
     const quote = checkedQuote(raw, stay, now);
     if (!quote) continue;
     if (!rates.has(raw.hotelId)) rates.set(raw.hotelId, new Map());

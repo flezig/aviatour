@@ -19,6 +19,9 @@ function setupStays() {
   const partner = $('stayPartner');
   const feed = createStayFeed();
   const nearButtons = document.querySelectorAll('[data-stay-near]');
+  const quickNear = quick.querySelector('[data-stay-near]');
+  const panel = $('panel-stays');
+  let autoStarted = false;
   let point = null;
   let attempt = 0;
   const query = $('stayCityQuery');
@@ -79,7 +82,7 @@ function setupStays() {
     const selected = catalog?.find(city => city.code === stay.city);
     const quickName = !catalog ? quick?.querySelector(`[data-stay-city="${stay.city}"]`)?.textContent.trim() : null;
     $('stayPlace').textContent = selected?.name ?? quickName ?? (stay.city && !catalog ? 'Загружаем город…' : 'Куда едете?');
-    if (selected && point) $('stayPlace').textContent = selected.name + ', рядом со мной';
+    submit.textContent = selected && !stay.checkout ? 'Выбрать даты' : 'Показать отели';
     if (quick) quick.hidden = Boolean(selected || (stay.city && !catalog));
     $('stayCheckin').textContent = stay.checkin ? fmtDay(date(stay.checkin), 'UTC', true) : 'Выберите дату';
     $('stayCheckout').textContent = stay.checkout ? fmtDay(date(stay.checkout), 'UTC', true) : 'Выберите дату';
@@ -104,7 +107,10 @@ function setupStays() {
   function cancelLocation() {
     ++attempt;
     $('stayGeoStatus').hidden = true;
-    if (nearButtons[0]?.disabled) status();
+    if (quickNear.disabled) {
+      status();
+      quickNear.hidden = false;
+    }
     for (const button of nearButtons) button.disabled = false;
   }
 
@@ -115,41 +121,38 @@ function setupStays() {
     changed();
   }
 
-  function findNearby() {
+  function findNearby(automatic = false) {
     if (!window.isSecureContext || !navigator.geolocation) {
-      locationMessage('Браузер не поддерживает поиск рядом. Выберите город вручную.');
+      quickNear.hidden = true;
+      locationMessage('Геолокация недоступна. Выберите город.');
       return;
     }
     const token = ++attempt;
     for (const button of nearButtons) button.disabled = true;
-    locationMessage('Определяем местоположение…');
-    function fail(message) {
+    quickNear.hidden = true;
+    locationMessage('Ищем отели рядом…');
+    function fail(message, denied = false) {
       if (token !== attempt) return;
       cancelLocation();
-      locationMessage(message + ' Выберите город вручную или повторите поиск.');
+      quickNear.hidden = denied;
+      locationMessage(message + ' Выберите город.');
     }
-    const failed = error => fail(error?.code === 1 ? 'Нет доступа к геопозиции.' :
-      error?.code === 3 ? 'Браузер не успел определить местоположение.' : 'Местоположение недоступно.');
+    const failed = error => error?.code === 1 ? fail('Нет доступа к геопозиции.', true) :
+      fail(error?.code === 3 ? 'Браузер не успел определить местоположение.' : 'Местоположение недоступно.');
     async function found({ coords }) {
       if (token !== attempt) return;
       if (!Number.isFinite(coords.accuracy) || coords.accuracy < 0 || coords.accuracy > 5000) { fail('Недостаточная точность геопозиции.'); return; }
       const position = { lat: coords.latitude, lon: coords.longitude };
       try {
         const [city, cities] = await Promise.all([locateStayCity(position), loadCities()]);
-        if (token !== attempt) return;
+        if (token !== attempt || panel.hidden) return;
         if (!cities.some(item => item.code === city)) {
           fail('В нашей подборке пока нет отелей в пределах ' + NEAR_METERS / 1000 + ' км.');
           return;
         }
         chooseCity(city, position);
         if (citiesDialog.open) citiesDialog.close();
-        if (!stay.checkout) {
-          checkin.focus({ preventScroll: true });
-          pickDates(checkin);
-        } else {
-          submit.focus({ preventScroll: true });
-          $('stayResults').scrollIntoView({ block: 'nearest' });
-        }
+        if (!automatic) $('stayResults').focus({ preventScroll: true });
       } catch { fail('Не удалось загрузить отели.'); }
     }
     try {
@@ -159,16 +162,23 @@ function setupStays() {
     } catch { failed(); }
   }
 
-  for (const button of nearButtons) button.addEventListener('click', findNearby);
-  // Ответ на запрос разрешения может прийти уже после перехода в другой раздел.
-  const panel = $('panel-stays');
-  new MutationObserver(() => {
-    if (panel.hidden) cancelLocation();
-  }).observe(panel, { attributeFilter: ['hidden'] });
+  for (const button of nearButtons) button.addEventListener('click', () => findNearby());
+  // Не запрашиваем геопозицию на соседних вкладках и не заменяем выбранный город.
+  function syncLocation() {
+    if (panel.hidden || location.hash.startsWith('#fav') || document.body.classList.contains('favorites-page')) {
+      // Прерванный поиск возобновляем при возвращении. После отказа не спрашиваем повторно.
+      if (quickNear.disabled) autoStarted = false;
+      cancelLocation();
+    } else if (!autoStarted && !stay.city && !document.hidden && !citiesDialog.open) {
+      autoStarted = true;
+      findNearby(true);
+    }
+  }
+  const visibility = new MutationObserver(syncLocation);
+  visibility.observe(panel, { attributeFilter: ['hidden'] });
+  visibility.observe(document.body, { attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', syncLocation);
   window.addEventListener('pagehide', cancelLocation);
-  new MutationObserver(() => {
-    if ($('panel-stays').hidden) cancelLocation();
-  }).observe($('panel-stays'), { attributes: true, attributeFilter: ['hidden'] });
 
   function showCities() {
     if (!catalog) return;
@@ -247,11 +257,7 @@ function setupStays() {
     const choice = event.target.closest('[data-stay-city]');
     if (!choice) return;
     chooseCity(choice.dataset.stayCity);
-    if (stay.checkout) submit.focus({ preventScroll: true });
-    else {
-      checkin.focus({ preventScroll: true });
-      pickDates(checkin);
-    }
+    submit.focus({ preventScroll: true });
     if (!catalog) loadCities().then(render).catch(() => status('Города пока не загрузились. Попробуйте открыть список городов.'));
   });
   form.querySelectorAll('[data-stay-date]').forEach(button => button.addEventListener('click', () => pickDates(button)));
@@ -303,6 +309,7 @@ function setupStays() {
     history.replaceState(history.state, '', url);
   }
   render();
+  syncLocation();
   if (stay.city || url.searchParams.get('service') === 'stays') {
     loadCities().then(render).catch(() => status('Города пока не загрузились. Попробуйте открыть список городов.'));
   }

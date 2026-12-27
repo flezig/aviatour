@@ -88,7 +88,7 @@ test('Потеря миниатюры оставляет название и в�
   assert.equal(await page.locator('#stayPlace').innerText(), 'Владивосток');
 });
 
-test('Быстрый город заполняет жильё и открывает календарь только без дат', async t => {
+test('Быстрый город сразу показывает отели и сохраняет ранее выбранные даты', async t => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -111,9 +111,12 @@ test('Быстрый город заполняет жильё и открыва�
   await page.keyboard.press('Escape');
   await page.locator('#stayCities').waitFor({ state: 'hidden' });
   await quick.getByRole('button', { name: 'Казань' }).press('Enter');
-  await calendar.waitFor();
+  await page.locator('#stayCards article').first().waitFor();
+  assert.equal(await calendar.isVisible(), false);
   assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
   assert.equal(await quick.isVisible(), false);
+  await page.getByRole('button', { name: 'Выбрать даты', exact: true }).click();
+  await calendar.waitFor();
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('[data-stay-date=checkin]').evaluate(button => button === document.activeElement));
 

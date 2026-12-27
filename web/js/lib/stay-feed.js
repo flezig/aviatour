@@ -75,7 +75,8 @@ function amount({ price, quote }, count) {
   const old = quote?.previous ? `<span class="stay-before"><del>${moneyHtml(quote.previous)}</del>${discount ? ' −' + discount + '%' : ''}</span>` : '';
   const estimate = quote ? '' : ' title="Расчёт по средней цене за ночь"';
   const label = quote ? '' : '<span class="sr-only">Средняя стоимость </span>';
-  return `${old}<span class="stay-amount"${estimate}>${label}<strong>${moneyHtml(price)}</strong> <span>за ${nightsLabel(count)}</span></span>`;
+  const period = count ? nightsLabel(count) : 'ночь';
+  return `${old}<span class="stay-amount"${estimate}>${label}<strong>${moneyHtml(price)}</strong> <span>за ${period}</span></span>`;
 }
 
 function guestRating({ hotel, flags }) {
@@ -94,6 +95,8 @@ function hotelCard(row, stay, nearby) {
   const position = nearby
     ? `${meters < 100 ? 'Менее 100 м' : distance(Math.round(meters / 100) * 100)} от вас`
     : `${distance(hotel.centerM)} до центра`;
+  const besidePrice = nearby && !stay.checkout;
+  const location = besidePrice ? station : nearby ? [position, station].filter(Boolean).join(', ') : station || position;
   const source = propertyLink(hotel, stay);
   const check = source ? `<a class="stay-check" href="${esc(source)}" ${outside}
     aria-label="К номерам на 101Hotels, ${esc(hotel.name)}">К номерам</a>` : '';
@@ -113,10 +116,11 @@ function hotelCard(row, stay, nearby) {
       <h3>${esc(hotel.name)}</h3>
       ${photo ? '' : rating}
       ${address}
-      <p class="stay-distance">${nearby ? position + (station ? ', ' + station : '') : station || position}</p>
+      ${location ? `<p class="stay-distance">${location}</p>` : ''}
     </div>
     <div class="stay-features">${quote ? `<b>${esc(quote.room)}</b>` : ''}${features(row)}${scarcity}</div>
-    <div class="stay-cost"><div>${amount(row, nights(stay))}</div>${check}</div>
+    <div class="stay-cost"><div>${amount(row, stay.checkout ? nights(stay) : 0)}</div>
+      ${besidePrice ? `<span class="stay-proximity">${position}</span>` : check}</div>
   </article>`;
 }
 
@@ -234,7 +238,7 @@ export function createStayFeed() {
   function showRows(stay, nearby) {
     const rows = selectStays(variants, filters, order);
     const count = hotelsLabel(rows.length);
-    $('stayCount').textContent = count;
+    $('stayCount').textContent = nearby ? count + ' рядом' : count;
     $('stayReset').hidden = !filters.size;
     $('stayReset').textContent = 'Сбросить (' + filters.size + ')';
     for (const button of root.querySelectorAll('[data-stay-filter]')) {
@@ -244,6 +248,7 @@ export function createStayFeed() {
     views = cityViews(stay.city);
     $('stayMetroCredit').hidden = !rows.some(row => row.hotel.stationFromOsm);
     $('stayCards').innerHTML = rows.length ? rows.map(row => hotelCard(row, stay, nearby)).join('') :
+      !stay.checkout && !filters.size ? '<div class="stay-empty"><h3>В этом городе пока нет подборки</h3><p>Выберите даты для поиска на Авиасейлс.</p></div>' :
       `<div class="stay-empty"><h3>${filters.size ? 'Нет совпадений' : 'На эти даты нет вариантов в подборке'}</h3>
         ${filters.size ? '<p>Попробуйте убрать одно из условий.</p><button type="button" class="btn-primary" data-reset-stays>Сбросить фильтры</button>' : '<p>Выберите другие даты или проверьте весь город на Авиасейлс.</p>'}</div>`;
     const cards = $('stayCards').children;
@@ -358,7 +363,9 @@ export function createStayFeed() {
     const id = ++generation;
     clearTimeout(timer);
     refreshAt = Infinity;
-    panel.hidden = !stay.city || !stay.checkout;
+    panel.hidden = !stay.city;
+    $('stayEditDates').hidden = !stay.checkout;
+    $('stayAlso').hidden = !stay.checkout;
     root.hidden = true;
     info.hidden = true;
     info.setAttribute('aria-expanded', 'false');
@@ -375,7 +382,7 @@ export function createStayFeed() {
     retry = () => render(stay, point, true);
     try {
       const [catalog, rates] = await Promise.all([
-        loadHotels(), dataFile('rates', { cache: 'no-store', signal: AbortSignal.timeout?.(4000) }).catch(() => null)
+        loadHotels(), stay.checkout ? dataFile('rates', { cache: 'no-store', signal: AbortSignal.timeout?.(4000) }).catch(() => null) : null
       ]);
       if (id !== generation) return;
       build(catalog, Array.isArray(rates?.quotes) ? rates.quotes : [], stay, point);

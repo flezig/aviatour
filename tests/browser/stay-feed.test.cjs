@@ -240,6 +240,8 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.equal(await viewer.locator('.stay-counter').textContent(), (count - 1) + '/' + count);
     await page.keyboard.press('Escape');
     await page.locator('#stayPhoto').waitFor({ state: 'hidden' });
+    // Удаление содержимого и возврат кадра происходят в асинхронном событии close.
+    await viewer.locator('.sheet-body:empty').waitFor({ state: 'attached' });
     assert.ok(await card.locator('.stay-photo').evaluate(el => el === document.activeElement));
     assert.equal(await card.locator('.stay-counter').textContent(), (count - 1) + '/' + count);
     if (width > 700) {
@@ -461,20 +463,18 @@ test('даты двух месяцев, источник и сортировка
   }
 });
 
-test('ближайшие отели только после нажатия, координаты не уходят в запросы и хранилища', async t => {
+test('ближайшие отели сразу по ссылке с датами, координаты не уходят в запросы и хранилища', async t => {
   const page = await setup(t, chromium, 390, { permissions: ['geolocation'], geolocation: data });
   const requests = [];
   page.on('request', req => requests.push([req.url(), req.postData()]));
   await page.goto(base + '/?service=stays&checkin=2027-01-15&checkout=2027-01-17&stay-city=');
-  assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
-  assert.equal(await page.locator('#stayResults').isVisible(), false);
-  assert.ok(!requests.some(([url]) => url.includes('stay-catalog')));
-  await page.locator('#stayQuick [data-stay-near]').tap();
   await page.locator('#stayCards .stay-card').first().waitFor();
   assert.equal((await ids(page))[0], 'kzn6');
   const nearbyMap = page.locator('[data-hotel=kzn6] .stay-address');
   assert.equal(new URL(await nearbyMap.getAttribute('href')).searchParams.get('pt'), '49.12434,55.78643');
-  assert.match(await page.locator('#stayPlace').innerText(), /Казань, рядом со мной/);
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
+  assert.match(await page.locator('#stayCount').innerText(), /отелей рядом/);
+  assert.match(await page.locator('.stay-cost').first().innerText(), /за 2 ночи/);
   assert.equal(await page.locator('#stayOrder').inputValue(), 'distance');
   assert.match(await page.locator('.stay-distance').first().innerText(), /Менее 100 м от вас/);
   await filter(page, 'near').tap();
@@ -482,8 +482,10 @@ test('ближайшие отели только после нажатия, ко
   const local = await page.evaluate(() => [localStorage, sessionStorage, location.href, history.state]);
   for (const value of [data.latitude, data.longitude]) assert.ok(!JSON.stringify([local, requests]).includes(String(value)));
   await page.reload();
-  await page.locator('#stayQuick').waitFor();
-  assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+  await page.locator('#stayCards article').first().waitFor();
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
+  assert.equal(await page.locator('#stayOrder').inputValue(), 'distance');
+  assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('aviator.stay')).city), '');
 });
 
 test('WebKit не меняет город после отказа, ошибки или запоздавшего ответа геопозиции', async t => {
@@ -495,23 +497,28 @@ test('WebKit не меняет город после отказа, ошибки 
     } });
   });
   await page.goto(base + '/?service=stays');
-  assert.equal(await page.evaluate(() => window.geoCount), 0);
+  assert.equal(await page.evaluate(() => window.geoCount), 1);
   const near = page.locator('#stayQuick [data-stay-near]');
-  await near.tap();
   await page.evaluate(() => window.lose({ code: 1 }));
   assert.match(await page.locator('#stayStatus').innerText(), /Нет доступа/);
-  await near.tap();
-  await page.evaluate(() => window.lose({ code: 3 }));
-  assert.match(await page.locator('#stayStatus').innerText(), /не успел/);
-  await near.tap();
-  await page.evaluate(() => window.win({ coords: {latitude: 0, longitude: 0, accuracy: 50} }));
-  assert.match(await page.locator('#stayStatus').innerText(), /15 км/);
+  assert.equal(await near.isVisible(), false);
+  await page.locator('#tab-flights').tap();
+  await page.locator('#tab-stays').tap();
+  assert.equal(await page.evaluate(() => window.geoCount), 1);
   await page.locator('#stayAllCities').tap();
+  await page.locator('#stayCities [data-stay-near]').tap();
+  await page.evaluate(() => window.lose({ code: 3 }));
+  assert.match(await page.locator('#stayGeoStatus').innerText(), /не успел/);
+  await page.locator('#stayCities [data-stay-near]').tap();
+  await page.evaluate(() => window.win({ coords: {latitude: 0, longitude: 0, accuracy: 50} }));
+  assert.match(await page.locator('#stayGeoStatus').innerText(), /15 км/);
   await page.locator('#stayCities [data-stay-near]').tap();
   await page.locator('#stayCityList [data-stay-city=AER]').tap();
   await page.evaluate(coords => window.win({ coords }), data);
   assert.equal(await page.locator('#stayPlace').innerText(), 'Сочи');
-  assert.equal(await page.locator('#stayResults').isVisible(), false);
+  await page.locator('#stayCards article').first().waitFor();
+  assert.equal(await page.locator('#stayCalendar').isVisible(), false);
+  assert.doesNotMatch(await page.locator('#stayCount').innerText(), /рядом/);
 });
 
 test('свежий тариф даёт зачёркнутую цену, остаток и условия только для своей даты и гостей', async t => {
@@ -541,27 +548,70 @@ test('свежий тариф даёт зачёркнутую цену, оста
   assert.match(await current.locator('.stay-amount[title]').innerText(), /за 2 ночи/);
 });
 
-test('геолокация до выбора дат открывает календарь только на активной вкладке жилья', async t => {
+test('на вкладке жилья до выбора дат сразу видны ближайшие варианты, без календаря и тарифов', async t => {
+  const page = await setup(t, chromium, 1280, { permissions: ['geolocation'], geolocation: data });
+  const calls = [];
+  page.on('request', request => calls.push(request.url()));
+  await page.goto(base + '/');
+  assert.ok(!calls.some(url => url.includes('stay-catalog')));
+  await page.locator('#tab-stays').click();
+  await page.locator('#stayCards article').first().waitFor();
+  assert.equal((await ids(page))[0], 'kzn6');
+  assert.equal(await page.locator('#stayOrder').inputValue(), 'distance');
+  assert.equal(await page.locator('#stayCalendar').isVisible(), false);
+  assert.equal(await page.locator('#stayEditDates').isVisible(), false);
+  assert.equal(await page.locator('#stayPartner').isVisible(), false);
+  assert.equal(await page.locator('.stay-check').count(), 0);
+  assert.match(await page.locator('.stay-cost').first().innerText(), /за ночь/);
+  assert.match(await page.locator('.stay-proximity').first().innerText(), /Менее 100 м от вас/);
+  assert.ok(!calls.some(url => url.includes('stay-rates')));
+  await page.locator('#hotelSearch [type=submit]').click();
+  const cal = page.locator('#stayCalendar[open]');
+  for (let i = 0; i < 2; i++) await cal.locator('[data-day]:not([disabled])').first().click();
+  await cal.locator('[data-apply]').click();
+  await page.locator('.stay-check').first().waitFor();
+  assert.equal(await page.locator('#stayEditDates').isVisible(), true);
+  assert.ok(calls.some(url => url.includes('stay-rates')));
+  assert.equal(await page.locator('#stayOrder').inputValue(), 'distance');
+});
+
+test('местоположение не запрашиваем для заданного города, в том числе при перезагрузке', async t => {
+  const page = await setup(t, chromium, 390);
+  await page.addInitScript(() => {
+    window.calls = 0;
+    Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition() { window.calls++; } } });
+  });
+  await page.goto(base + path);
+  for (let i = 0; i < 2; i++) {
+    if (i) await page.reload();
+    await page.locator('#stayCards article').first().waitFor();
+    assert.equal(await page.evaluate(() => window.calls), 0);
+    assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
+  }
+});
+
+test('ответ геопозиции после ухода с вкладки игнорируется, повторный запрос открывает ленту', async t => {
   const page = await setup(t, webkit, 390);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'geolocation', { value: {
       getCurrentPosition(win) { window.sendPosition = win; }
     } });
   });
-  await page.goto(base + '/?service=stays');
-  await page.locator('#stayQuick [data-stay-near]').tap();
+  await page.goto(base + '/');
+  assert.equal(await page.evaluate(() => typeof window.sendPosition), 'undefined');
+  await page.locator('#tab-stays').tap();
   await page.locator('#tab-flights').tap();
   await page.evaluate(coords => window.sendPosition({ coords }), data);
+  await page.evaluate(() => { delete window.sendPosition; });
   await page.locator('#tab-stays').tap();
   assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
   assert.equal(await page.locator('#stayCalendar').isVisible(), false);
-  await page.locator('#stayAllCities').tap();
-  await page.locator('#stayCities [data-stay-near]').tap();
   await page.evaluate(coords => window.sendPosition({ coords }), data);
-  await page.locator('#stayCalendar[open]').waitFor();
+  await page.locator('#stayCards article').first().waitFor();
   assert.equal(await page.locator('#stayCities').isVisible(), false);
-  assert.match(await page.locator('#stayPlace').innerText(), /Казань, рядом со мной/);
-  assert.equal(await page.locator('#stayResults').isVisible(), false);
+  assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
+  assert.equal(await page.locator('#stayCalendar').isVisible(), false);
+  assert.match(await page.locator('#stayCount').innerText(), /отелей рядом/);
 });
 
 test('недоступный каталог можно загрузить повторно, у недоступного фото остаётся карта', async t => {

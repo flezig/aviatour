@@ -80,6 +80,19 @@ test('порог 4,5 проверяется до округления, рядо�
   assert.equal(nights({ checkin: '2028-02-28', checkout: '2028-03-01' }), 2);
 });
 
+test('до выбора дат доступны средние цены за ночь, без тарифов и фиктивных ссылок', () => {
+  const preview = { ...stay, checkin: '', checkout: '' };
+  const row = (changes = {}, at = now) => stayOptions({ ...catalog, hotels: [hotel] }, [quote],
+    { ...preview, ...changes }, hotel, at).variants[0];
+  assert.equal(row().price, hotel.nightRub * 100);
+  assert.equal(row().quote, null);
+  assert.equal(row().distance, 0);
+  assert.equal(propertyLink(hotel, preview), null);
+  assert.equal(row({ ages: [5] }).price, null);
+  assert.equal(row({ adults: 3 }).price, null);
+  assert.equal(row({}, Date.parse('2027-02-01')).price, null);
+});
+
 test('не экстраполируем стоимость на семью, длинное размещение или устаревшие данные', () => {
   for (const changes of [{ adults: 3 }, { ages: [1, 6] }, { checkout: '2027-02-16' }]) {
     const { variants } = stayOptions(catalog, [], { ...stay, ...changes }, null, now);
