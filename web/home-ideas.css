@@ -1,0 +1,1122 @@
+@font-face {
+  font-family: 'Golos Text Medium';
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/golos-text-cyrillic-500-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Golos Text Medium';
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/golos-text-latin-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Golos Text Medium';
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/golos-text-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+#homeIdeas {
+  --ink: #30343b;
+  color: var(--ink);
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+#homeIdeas:empty,
+#showcase[hidden] + #homeIdeas,
+body.other-service #homeIdeas {
+  display: none;
+}
+#homeIdeas button,
+#ideaPlan button {
+  color: inherit;
+}
+#homeIdeas .tiles img {
+  display: block;
+}
+#homeIdeas .tiles button {
+  min-width: 0;
+}
+#homeIdeas .plan-date:hover b,
+#homeIdeas .stops a:hover b {
+  color: #435f73;
+}
+#homeIdeas .savegrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#homeIdeas .savegrid button {
+  font-weight: 600;
+  display: grid;
+  gap: 6px;
+}
+#homeIdeas .savegrid img {
+  width: 128px;
+  height: 80px;
+  border-radius: 12px;
+}
+#ideaPlan .dhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#ideaPlan .ad-mark {
+  margin: 0;
+  font-size: 12px;
+}
+#ideaPlan [hidden] {
+  display: none;
+}
+#ideaPlan .explain-deals {
+  padding: 0 20px 20px;
+}
+#homeIdeas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 54px;
+  margin-top: 44px;
+}
+#homeIdeas > section {
+  min-width: 0;
+}
+#homeIdeas img,
+#ideaPlan img {
+  display: block;
+  object-fit: cover;
+}
+#homeIdeas button,
+#ideaPlan button {
+  font-family: var(--f-text);
+  text-align: left;
+}
+#homeIdeas button:focus-visible,
+#ideaPlan button:focus-visible {
+  outline: 2px solid #7990a7;
+  outline-offset: 2px;
+}
+#homeIdeas .ih,
+:where(#homeIdeas, #ideaPlan) .dhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#homeIdeas .ih {
+  margin-bottom: 18px;
+}
+#homeIdeas h2,
+#ideaPlan h2 {
+  font: 800 25px/1.15 var(--f-head);
+  letter-spacing: -0.03em;
+}
+#homeIdeas .quiet,
+#ideaPlan .quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #444b53;
+  min-height: 36px;
+}
+:where(#homeIdeas, #ideaPlan) .quiet span {
+  font-size: 21px;
+}
+#homeIdeas .subt,
+:where(#homeIdeas, #ideaPlan) .shortnote {
+  color: #676e77;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#homeIdeas .story {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 28px;
+  color: white;
+  background: #56626e;
+  min-height: 314px;
+}
+#homeIdeas .story img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: -2;
+}
+#homeIdeas .story:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 28%, rgba(15, 24, 29, 0.07) 47%, rgba(11, 19, 25, 0.8));
+  z-index: -1;
+}
+#homeIdeas .story strong {
+  display: block;
+  font: 800 clamp(26px, 3.3vw, 42px) / 1.07 var(--f-head);
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+:where(#homeIdeas, #ideaPlan) .tiles b {
+  font: 600 19px/1.2 var(--f-text);
+  letter-spacing: -0.025em;
+  display: block;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+:where(#homeIdeas, #ideaPlan) .shortnote {
+  margin: 11px 0 0;
+}
+:where(#homeIdeas, #ideaPlan) .month-word {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 0.28em;
+  color: #9e3542;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+:where(#homeIdeas, #ideaPlan) .month-word svg {
+  width: 0.78em;
+  height: 0.78em;
+  flex: none;
+}
+:where(#homeIdeas, #ideaPlan) .month-word select {
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  width: 100%;
+  height: 44px;
+  cursor: pointer;
+  opacity: 0;
+  font: 400 16px var(--f-text);
+}
+:where(#homeIdeas, #ideaPlan) .month-word:has(select:focus-visible) {
+  outline: 2px solid #7990a7;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+#homeIdeas #part-climate .ih {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+:where(#homeIdeas, #ideaPlan) .weather-modes {
+  display: flex;
+  align-items: center;
+  column-gap: 26px;
+}
+#homeIdeas .weather-modes button {
+  min-height: 44px;
+  padding: 0;
+  white-space: nowrap;
+  background: transparent;
+  color: #626974;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+#homeIdeas .weather-modes [aria-pressed='true'] {
+  color: #9e3542;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  #homeIdeas .weather-modes button[aria-pressed='false']:hover {
+    color: #30343b;
+  }
+  #part-climate .month-word:hover {
+    color: #7d1e2d;
+  }
+}
+@media (max-width: 820px) {
+  #homeIdeas #part-climate .ih {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 6px;
+  }
+  #homeIdeas #part-climate .ih h2 {
+    display: block;
+    line-height: 44px;
+  }
+  :where(#homeIdeas, #ideaPlan) .weather-modes {
+    width: min(100%, 358px);
+    justify-content: space-between;
+    column-gap: 0;
+  }
+  #homeIdeas .weather-modes button {
+    font-size: clamp(13px, 3.8vw, 15px);
+  }
+}
+#homeIdeas .tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+:where(#homeIdeas, #ideaPlan) .tiles img {
+  aspect-ratio: 1.42;
+  width: 100%;
+  border-radius: 16px;
+}
+:where(#homeIdeas, #ideaPlan) .tiles span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 12px;
+}
+:where(#homeIdeas, #ideaPlan) .tiles strong {
+  font: 800 22px/1.2 var(--f-head);
+  letter-spacing: -0.03em;
+}
+#ideaPlan {
+  border: 0;
+  width: min(460px, calc(100vw - 28px));
+  max-height: 88dvh;
+  border-radius: 20px;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #323840;
+  background: white;
+  margin: auto;
+}
+#ideaPlan::backdrop {
+  background: rgb(24 30 36/0.4);
+}
+#ideaPlan .dhead {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 3;
+  padding: 10px 20px;
+}
+#ideaPlan .dhead strong {
+  font: 800 19px var(--f-head);
+}
+:where(#homeIdeas, #ideaPlan) .din {
+  padding: 0 20px 22px;
+}
+@media (max-width: 730px) {
+  #homeIdeas {
+    gap: 35px;
+    margin-top: 32px;
+  }
+  #homeIdeas .ih {
+    margin-bottom: 12px;
+    min-height: 28px;
+  }
+  #homeIdeas .ih h2 {
+    font-size: 19px;
+    max-width: 100%;
+    line-height: 1.15;
+  }
+  #homeIdeas .quiet {
+    font-size: 13px;
+    gap: 4px;
+    white-space: nowrap;
+    min-height: 34px;
+  }
+  #homeIdeas .quiet svg {
+    width: 16px;
+  }
+  #homeIdeas .subt {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #homeIdeas .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #homeIdeas .tiles img {
+    border-radius: 12px;
+    aspect-ratio: 1.25;
+  }
+  :where(#homeIdeas, #ideaPlan) .tiles strong {
+    font-size: 18px;
+  }
+  :where(#homeIdeas, #ideaPlan) .tiles span {
+    margin-top: 7px;
+    gap: 3px;
+  }
+  :where(#homeIdeas, #ideaPlan) .tiles b {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  :where(#homeIdeas, #ideaPlan) .shortnote {
+    font-size: 12px;
+  }
+}
+#homeIdeas #part-guide .ih {
+  gap: 4px;
+}
+#homeIdeas .tripbox {
+  display: grid;
+  grid-template-columns: 1fr 1.06fr;
+  background: white;
+  overflow: hidden;
+  border-radius: 20px;
+}
+#homeIdeas .story {
+  border-radius: 0;
+  min-height: 346px;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 4px;
+}
+#homeIdeas .story span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  line-height: 1.4;
+  font-size: 16px;
+}
+#homeIdeas .story:focus-visible {
+  outline-offset: -5px;
+}
+:where(#homeIdeas, #ideaPlan) .trip-plan {
+  padding: 10px clamp(22px, 3vw, 40px) 17px;
+}
+:where(#homeIdeas, #ideaPlan) .day-switch {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+#homeIdeas .day-switch button {
+  min-height: 54px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #68717c;
+}
+#homeIdeas .day-switch button[aria-pressed='true'] {
+  color: #9e3542;
+  font-weight: 700;
+}
+:where(#homeIdeas, #ideaPlan) .stops {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+:where(#homeIdeas, #ideaPlan) .stops li {
+  border-top: 1px solid #e8ebee;
+}
+:where(#homeIdeas, #ideaPlan) .stops a {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 28px);
+  min-height: 88px;
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: none;
+}
+:where(#homeIdeas, #ideaPlan) .stops small,
+:where(#homeIdeas, #ideaPlan) .stops b {
+  display: block;
+}
+:where(#homeIdeas, #ideaPlan) .stops small {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #626974;
+  margin: 0 0 3px;
+}
+:where(#homeIdeas, #ideaPlan) .stops b {
+  font-size: clamp(16px, 1.52vw, 19px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+@media (max-width: 980px) {
+  #homeIdeas .story {
+    padding: 22px;
+  }
+}
+@media (max-width: 730px) {
+  #homeIdeas .tripbox {
+    display: block;
+    border-radius: 16px;
+  }
+  #homeIdeas .story {
+    width: 100%;
+    min-height: 190px;
+    padding: 16px;
+    gap: 0;
+  }
+  #homeIdeas .story strong {
+    font-size: 28px;
+  }
+  #homeIdeas .story span {
+    font-size: 14px;
+  }
+  :where(#homeIdeas, #ideaPlan) .trip-plan {
+    padding: 2px 16px 7px;
+  }
+  #homeIdeas .day-switch {
+    gap: 26px;
+  }
+  #homeIdeas .day-switch button {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  :where(#homeIdeas, #ideaPlan) .stops a {
+    gap: 14px;
+    min-height: 72px;
+  }
+  :where(#homeIdeas, #ideaPlan) .stops small {
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+  :where(#homeIdeas, #ideaPlan) .stops b {
+    font-size: 16px;
+  }
+}
+#homeIdeas .day-switch button[aria-pressed='true'],
+#homeIdeas .day-switch button:hover,
+#homeIdeas .stops a:hover b {
+  color: #30343b;
+}
+#homeIdeas .day-switch button[aria-pressed='false'] {
+  color: #707883;
+  font-weight: 400;
+}
+#homeIdeas .day-switch {
+  gap: 30px;
+}
+#homeIdeas .stops a {
+  gap: 19px;
+}
+#homeIdeas .stops img {
+  width: 86px;
+  height: 62px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+#homeIdeas .stops small {
+  font-size: 13px;
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+#homeIdeas .stops b {
+  font-size: 18px;
+}
+#homeIdeas #part-weekends .ih {
+  margin-bottom: 13px;
+}
+#homeIdeas .plan-date {
+  width: 100%;
+  line-height: 1.25;
+  color: #30343b;
+}
+#homeIdeas .plan-date small {
+  display: block;
+  color: #626974;
+  font-size: 14px;
+  margin-top: 4px;
+}
+#homeIdeas .breaks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 42px;
+}
+#homeIdeas .month-set {
+  min-width: 0;
+}
+#homeIdeas .month-set h3 {
+  font: 600 16px/1.35 var(--f-text);
+  color: #646b75;
+  letter-spacing: 0;
+  padding: 0 0 9px;
+  border-bottom: 1px solid #dce1e6;
+}
+#homeIdeas .month-set button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 92px 96px 1fr;
+  gap: 18px;
+  padding: 13px 0;
+}
+#homeIdeas .month-set button + button {
+  border-top: 1px solid #e4e6eb;
+}
+:where(#homeIdeas, #ideaPlan) .month-set img {
+  border-radius: 8px;
+  width: 96px;
+  height: 60px;
+}
+:where(#homeIdeas, #ideaPlan) .break-days b {
+  font: 800 23px/1.05 var(--f-head);
+  letter-spacing: -0.035em;
+}
+:where(#homeIdeas, #ideaPlan) .break-where b {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 980px) {
+  #homeIdeas .stops img {
+    width: 70px;
+    height: 55px;
+  }
+  #homeIdeas .stops b {
+    font-size: 16px;
+  }
+  #homeIdeas .breaks {
+    gap: 22px;
+  }
+  #homeIdeas .month-set button {
+    grid-template-columns: 64px 67px 1fr;
+    gap: 12px;
+  }
+  :where(#homeIdeas, #ideaPlan) .month-set img {
+    width: 67px;
+    height: 55px;
+  }
+  :where(#homeIdeas, #ideaPlan) .break-days b {
+    font-size: 19px;
+  }
+  #homeIdeas .month-set small {
+    font-size: 13px;
+  }
+}
+@media (max-width: 730px) {
+  #homeIdeas .stops img {
+    width: 68px;
+    height: 50px;
+  }
+  #homeIdeas .stops a {
+    gap: 14px;
+  }
+  #homeIdeas .stops b {
+    font-size: 15px;
+  }
+  #homeIdeas .stops small {
+    margin-bottom: 3px;
+  }
+  #homeIdeas .day-switch {
+    gap: 23px;
+  }
+  #homeIdeas .day-switch button {
+    font-size: 15px;
+  }
+  #homeIdeas .plan-date small {
+    font-size: 13px;
+  }
+  #homeIdeas .breaks {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  #homeIdeas .month-set h3 {
+    font-size: 14px;
+    padding-bottom: 7px;
+  }
+  #homeIdeas .month-set button {
+    padding: 11px 0;
+  }
+}
+@media (max-width: 365px) {
+  #homeIdeas .day-switch button {
+    font-size: 12px;
+  }
+  #homeIdeas .stops img {
+    width: 54px;
+    height: 46px;
+  }
+  #homeIdeas .stops b {
+    font-size: 14px;
+  }
+  #homeIdeas .month-set button {
+    grid-template-columns: 58px 53px 1fr;
+    gap: 9px;
+  }
+  :where(#homeIdeas, #ideaPlan) .month-set img {
+    width: 53px;
+    height: 48px;
+  }
+  #homeIdeas .month-set small {
+    font-size: 12px;
+  }
+}
+@media (min-width: 1000px) {
+  #homeIdeas .breaks {
+    grid-template-columns: 2fr 1fr;
+    gap: 26px;
+  }
+  #homeIdeas .month-set {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  #homeIdeas .month-set:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #homeIdeas .month-set h3 {
+    grid-column: 1/-1;
+  }
+  #homeIdeas .month-set button {
+    grid-template-columns: 65px 72px 1fr;
+    gap: 11px;
+    padding: 17px 0 2px;
+  }
+  #homeIdeas .month-set button + button {
+    border: 0;
+  }
+  #homeIdeas .month-set img {
+    width: 72px;
+    height: 58px;
+  }
+  #homeIdeas .month-set small {
+    font-size: 13px;
+  }
+  :where(#homeIdeas, #ideaPlan) .break-days b {
+    font-size: 20px;
+  }
+  :where(#homeIdeas, #ideaPlan) .break-where b {
+    font-size: 18px;
+  }
+}
+@media (max-width: 365px) {
+  #homeIdeas .trip-plan .day-switch button {
+    font-size: 14px;
+  }
+}
+/* Popular destinations */
+#homeIdeas #part-popular {
+  margin-inline: max(-32px, 8px - var(--gutter));
+  min-width: 0;
+}
+:where(#homeIdeas, #ideaPlan) .city-band {
+  padding: 15px 16px 16px 32px;
+  border-radius: 32px;
+  background: #fff;
+}
+#homeIdeas .city-band h2 {
+  color: #090909;
+  font: 700 20px/24px var(--f-text);
+  letter-spacing: -0.025em;
+  margin: 0 0 13px;
+}
+:where(#homeIdeas, #ideaPlan) .city-window {
+  overflow: hidden;
+}
+:where(#homeIdeas, #ideaPlan) .city-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:where(#homeIdeas, #ideaPlan) .city-rail::-webkit-scrollbar,
+:where(#homeIdeas, #ideaPlan) .hotel-shelf::-webkit-scrollbar {
+  display: none;
+}
+#homeIdeas .city-rail button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 136px;
+  height: 136px;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 0;
+  position: relative;
+  scroll-snap-align: start;
+}
+:where(#homeIdeas, #ideaPlan) .city-rail button img {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+:where(#homeIdeas, #ideaPlan) .city-rail button span {
+  z-index: 1;
+  display: block;
+  padding: 4px 8px;
+  background: #fff;
+  color: #0b0b0b;
+  border-radius: 6px;
+  white-space: nowrap;
+  font:
+    500 12px/15px 'Golos Text Medium',
+    var(--f-text);
+  letter-spacing: -0.029em;
+}
+#homeIdeas .city-rail.scrubbing {
+  scroll-snap-type: none;
+}
+#homeIdeas .city-rail.scrubbing button {
+  cursor: grabbing;
+}
+#homeIdeas .city-rail button:focus-visible {
+  outline-offset: -3px;
+  outline-color: #6484a1;
+}
+#homeIdeas .city-rail button:focus-visible span {
+  box-shadow: 0 0 0 2px #6484a1;
+}
+:where(#homeIdeas, #ideaPlan) .city-rail button[data-explore='AER'] img {
+  object-position: center 73%;
+}
+:where(#homeIdeas, #ideaPlan) .city-rail button[data-explore='MOW'] img {
+  object-position: 44% center;
+}
+#homeIdeas #part-hotelDeals .ih {
+  gap: 8px;
+  min-height: 36px;
+  margin-bottom: 16px;
+}
+#homeIdeas #part-hotelDeals .method-link {
+  font-size: 14px;
+  color: #535d68;
+  white-space: nowrap;
+  flex: none;
+}
+:where(#homeIdeas, #ideaPlan) .hotel-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+#homeIdeas .hotel-shelf .foreign-stay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-cover,
+:where(#homeIdeas, #ideaPlan) .intent-picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  border-radius: 16px;
+  aspect-ratio: 1.84;
+  background: #e6e9ec;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-cover img,
+:where(#homeIdeas, #ideaPlan) .intent-picture img {
+  width: 100%;
+  height: 100%;
+}
+:where(#homeIdeas, #ideaPlan) .guest-mark {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  letter-spacing: -0.01em;
+}
+:where(#homeIdeas, #ideaPlan) .guest-mark b,
+:where(#homeIdeas, #ideaPlan) .guest-mark > span {
+  display: flex;
+  align-items: center;
+  font: 600 12px/15px var(--f-text);
+  background: white;
+  color: #687789;
+  padding: 3px 6px;
+  border-radius: 6px;
+  gap: 4px;
+}
+:where(#homeIdeas, #ideaPlan) .guest-mark b {
+  color: #fff;
+  background: #11995a;
+  font-weight: 700;
+}
+:where(#homeIdeas, #ideaPlan) .guest-mark .excellent {
+  background: #00bb52;
+}
+:where(#homeIdeas, #ideaPlan) .guest-mark svg {
+  color: #99a5b1;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 11px 0 6px;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-price b {
+  font: 700 22px/1.2 var(--f-text);
+  letter-spacing: -0.035em;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-price span,
+:where(#homeIdeas, #ideaPlan) .foreign-city {
+  color: #646e79;
+  font-size: 14px;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-name {
+  font-weight: 600;
+  font-size: 17px;
+}
+:where(#homeIdeas, #ideaPlan) .foreign-city {
+  margin-top: 4px;
+}
+#part-hotelDeals .shortnote {
+  margin: 15px 0 0;
+  font-size: 13px;
+}
+#ideaPlan:has(.intent) .dhead {
+  padding: 6px 20px;
+}
+#ideaPlan .intent {
+  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#ideaPlan .intent h2 {
+  font-size: 23px;
+}
+#ideaPlan .intent-picture {
+  height: 160px;
+  border-radius: 13px;
+}
+#ideaPlan .intent p {
+  color: #616c77;
+  line-height: 1.4;
+  font-size: 14px;
+  margin: -6px 0 0;
+}
+#ideaPlan .intent .rate-basis {
+  margin: 0;
+  color: #363d45;
+}
+:where(#homeIdeas, #ideaPlan) .intent label {
+  font-size: 13px;
+  color: #58626d;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+#ideaPlan .intent select,
+#ideaPlan .intent input {
+  border: 0;
+  border-radius: 10px;
+  background: #f2f4f6;
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding: 0 10px;
+  color: #30343b;
+  font: 500 16px/1.3 var(--f-text);
+  appearance: none;
+  box-sizing: border-box;
+}
+#ideaPlan .intent select {
+  cursor: pointer;
+}
+#ideaPlan .intent :is(select, input, a):focus-visible {
+  outline: 2px solid #7990a7;
+  outline-offset: 1px;
+}
+#ideaPlan .intent input::-webkit-date-and-time-value {
+  text-align: left;
+}
+:where(#homeIdeas, #ideaPlan) .intent-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#ideaPlan .intent .go-price {
+  min-height: 46px;
+  color: white;
+  text-align: center;
+  background: #444a53;
+  border-radius: 10px;
+  font: 600 16px/1.25 var(--f-text);
+  padding: 10px 12px;
+}
+#ideaPlan .intent .go-price:disabled {
+  opacity: 0.55;
+}
+#ideaPlan .intent .intent-state {
+  font-size: 13px;
+  margin: 0;
+}
+:where(#homeIdeas, #ideaPlan) .more-plans {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+:where(#homeIdeas, #ideaPlan) .more-plans:has(a[hidden]):not(:has(button)) {
+  display: none;
+}
+#ideaPlan .more-plans :is(button, a) {
+  color: #444b53;
+  text-decoration: none;
+  font: 600 14px/1.2 var(--f-text);
+}
+:where(#homeIdeas, #ideaPlan) .more-plans a:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+#ideaPlan .explain-deals p {
+  margin: 13px 0;
+  color: #424954;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(#homeIdeas, #ideaPlan) .city-rail img,
+  :where(#homeIdeas, #ideaPlan) .foreign-cover img {
+    transition: transform 0.28s;
+  }
+  :where(#homeIdeas, #ideaPlan) .city-rail:not(.scrubbing) button:hover img,
+  #homeIdeas .foreign-stay:hover img {
+    transform: scale(1.035);
+  }
+}
+@media (max-width: 980px) {
+  #homeIdeas #part-popular {
+    margin-inline: max(-16px, 8px - var(--gutter));
+  }
+  :where(#homeIdeas, #ideaPlan) .city-band {
+    padding: 15px 14px 16px 16px;
+    border-radius: 24px;
+  }
+  :where(#homeIdeas, #ideaPlan) .hotel-shelf {
+    gap: 14px;
+  }
+  :where(#homeIdeas, #ideaPlan) .foreign-cover {
+    aspect-ratio: 1.36;
+  }
+}
+@media (max-width: 730px) {
+  #homeIdeas #part-popular {
+    margin-inline: -10px;
+  }
+  :where(#homeIdeas, #ideaPlan) .city-band {
+    padding: 14px 10px 12px;
+    border-radius: 20px;
+  }
+  #homeIdeas .city-band h2 {
+    font-size: 19px;
+    line-height: 23px;
+    margin-bottom: 12px;
+  }
+  #homeIdeas .city-rail button {
+    height: 124px;
+    flex-basis: 124px;
+  }
+  :where(#homeIdeas, #ideaPlan) .city-rail button span {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  #homeIdeas #part-hotelDeals .ih {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    margin-bottom: 11px;
+  }
+  #homeIdeas #part-hotelDeals .method-link {
+    font-size: 13px;
+    min-height: 32px;
+  }
+  :where(#homeIdeas, #ideaPlan) .hotel-shelf {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 12px;
+  }
+  #homeIdeas .hotel-shelf .foreign-stay {
+    flex: 0 0 min(78vw, 310px);
+    scroll-snap-align: start;
+  }
+  #homeIdeas .hotel-shelf .foreign-stay:focus-visible {
+    outline-offset: -3px;
+    border-radius: 14px;
+  }
+  :where(#homeIdeas, #ideaPlan) .foreign-cover {
+    aspect-ratio: 1.65;
+    border-radius: 14px;
+  }
+  :where(#homeIdeas, #ideaPlan) .foreign-price b {
+    font-size: 21px;
+  }
+  :where(#homeIdeas, #ideaPlan) .foreign-price {
+    margin: 9px 0 5px;
+  }
+  #part-hotelDeals .shortnote {
+    font-size: 12px;
+    margin: 12px 0 0;
+  }
+  #ideaPlan .intent {
+    padding: 0 16px 14px;
+    gap: 10px;
+  }
+  #ideaPlan .intent-picture {
+    height: 134px;
+  }
+  #ideaPlan .intent-dates {
+    gap: 6px;
+  }
+  #ideaPlan .intent input {
+    padding: 0 6px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 360px) {
+  :where(#homeIdeas, #ideaPlan) .city-rail button span {
+    font-size: 11.5px;
+  }
+  #homeIdeas .city-band h2 {
+    font-size: 18px;
+  }
+  #ideaPlan .intent input {
+    font-size: 14px;
+  }
+  #ideaPlan .intent .go-price {
+    font-size: 15px;
+  }
+}
+
+:where(#homeIdeas, #ideaPlan) .intent-dates .local-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  height: 46px;
+  white-space: nowrap;
+  font: 500 15px var(--f-text);
+  border-radius: 10px;
+  background: #f2f4f6;
+  color: #30343b;
+}
+#ideaPlan .intent .local-date input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:where(#homeIdeas, #ideaPlan) .intent-dates .local-date:has(:focus-visible) {
+  outline: 2px solid #7990a7;
+  outline-offset: 1px;
+}
+@media (max-width: 370px) {
+  .intent-dates .local-date {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+}
