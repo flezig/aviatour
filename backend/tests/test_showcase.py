@@ -142,6 +142,65 @@ def row(city, dep, ret, price, airport=None):
             'link': f'/search/MOW{dep[8:10]}{dep[5:7]}{city}{ret[8:10]}{ret[5:7]}1'}
 
 
+def test_departures_before_city_choice_are_bounded_cached_and_keep_each_origin():
+    calls = []
+    def handler(request):
+        params = dict(request.url.params)
+        calls.append(params)
+        origin = params['origin']
+        cities = {'MOW': ('KZN', 'LED'), 'LED': ('AER', 'KZN'), 'SVX': ('UFA', 'OVB')}[origin]
+        def ticket(city, price, day=20):
+            item = row(city, f'2026-11-{day}T08:00:00+03:00', '2026-11-23T12:00:00+03:00', price)
+            item.update(origin=origin, origin_airport='SVO' if origin == 'MOW' else origin, link=item['link'].replace('MOW', origin))
+            return item
+        data = [ticket(cities[0], 3500), ticket(cities[0], 3000), ticket(cities[1], 3700), ticket('GOJ', 1500, 16)]
+        return httpx.Response(200, json={'success': True, 'data': data})
+    with TestClient(create_app(Settings(token='fixture'), transport=httpx.MockTransport(handler), now=lambda: NOW)) as client:
+        response = client.get('/api/v1/departures')
+        body = response.json()
+        assert body['origin'] is None and 's-maxage=600' in response.headers['Cache-Control']
+        feed, = body['rows']
+        assert (feed['title'], feed['hint'], feed['kind']) == ('Ближайшие вылеты', '', 'pass')
+        offers = [body['offers'][key] for key in feed['items']]
+        assert [o['origin_city_code'] for o in offers[:3]] == ['MOW', 'LED', 'SVX']
+        assert [o['price_minor'] for o in offers[:3]] == [300000] * 3
+        assert [o['city_code'] for o in offers] == ['KZN', 'AER', 'UFA', 'LED', 'OVB']
+        assert offers[0]['q'].startswith('from=SVO&fc=MOW&month=2026-11')
+        assert offers[1]['q'].startswith('from=LED&month=2026-11')
+        assert client.get('/api/v1/departures').json() == body
+        assert client.get('/api/v1/departures?from=XXX').status_code == 422
+        assert client.get('/api/v1/departures?from=LED&fc=MOW').status_code == 422
+        assert client.get('/api/v1/departures?fc=MOW').status_code == 422
+        assert client.get('/api/v1/departures?from=SVO&fc=MOW').json()['origin']['code'] == 'MOW'
+        assert len(calls) == 3 and all(c['page'] == '1' for c in calls)
+
+
+def test_departures_cross_year_and_skip_invalid_stays():
+    current = datetime(2026, 12, 27, 8, tzinfo=timezone.utc)
+    calls = []
+    def handler(request):
+        params = request.url.params
+        calls.append((params['origin'], params['departure_at']))
+        if params['origin'] != 'MOW':
+            return httpx.Response(200, json={'success': True, 'data': []})
+        rows = [row('KZN', '2026-12-28T09:00:00+03:00', '2027-01-04T10:00:00+03:00', 4500),
+                row('LED', '2027-01-10T09:00:00+03:00', '2027-01-12T10:00:00+03:00', 4000),
+                row('AER', '2027-01-01T10:00:00+03:00', '2027-01-02T10:00:00+03:00', 5000),
+                row('GOJ', '2027-01-11T09:00:00+03:00', '2027-01-14T10:00:00+03:00', 2000),
+                row('OVB', '2027-01-01T09:00:00+03:00', '2027-01-09T10:00:00+03:00', 1000)]
+        return httpx.Response(200, json={'success': True, 'data': rows})
+    with TestClient(create_app(Settings(token='fixture'), transport=httpx.MockTransport(handler), now=lambda: current)) as client:
+        body = client.get('/api/v1/departures').json()
+        assert [o['city_code'] for o in body['offers'].values()] == ['LED', 'KZN', 'AER']
+        chosen = client.get('/api/v1/departures?from=SVO&fc=MOW').json()
+        assert chosen['offers'] == body['offers']
+        assert client.get('/api/v1/departures?from=LED').json()['offers'] == {}
+        assert len(calls) == 6 and len(set(calls)) == 6
+    with TestClient(create_app(Settings(token=''), now=lambda: current)) as client:
+        body = client.get('/api/v1/departures').json()
+        assert body['rows'] == [] and body['offers'] == {}
+
+
 def test_home_endpoint_builds_rows_hides_short_ones_and_checks_hot_with_route_searches():
     rows = [row(city, '2026-11-20T19:00:00+03:00', '2026-11-22T18:00:00+03:00', price) for city, price in (('KZN', 3000), ('LED', 3500), ('UFA', 4000), ('AER', 9000))]
     rows += [row('KZN', f'2026-11-{day}T10:00:00+03:00', f'2026-11-{day + 2}T10:00:00+03:00', 5000 + day) for day in range(17, 27)]
@@ -157,6 +216,9 @@ def test_home_endpoint_builds_rows_hides_short_ones_and_checks_hot_with_route_se
         body = response.json()
         assert response.status_code == 200 and 's-maxage' in response.headers['Cache-Control']
         keys = {r['key']: r for r in body['rows']}
+        assert body['rows'][0] == keys['hot'] and keys['hot']['hint'] == ''
+        assert keys['hot']['title'] == 'Ближайшие вылеты'
+        assert len({body['offers'][key]['city_code'] for key in keys['hot']['items']}) == 4
         assert keys['weekend1']['items'] and keys['weekend1']['title'] == 'На эти выходные' and keys['weekend1']['hint'] == '20–22 ноября'
         assert 'budget20000' not in keys  # меньше трёх вариантов — подборки нет
         assert all(len(r['items']) >= 3 for r in body['rows'])

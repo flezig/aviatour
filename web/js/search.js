@@ -329,7 +329,8 @@ function offerCard(offer, holiday, photos) {
   const timing = searchResult || state.view === 'collection' && state.collection?.startsWith('weekend');
   const departure = fmtTime(x.dep, offer.origin_timezone);
   const dates = shortRange(x.out.key, x.back.key);
-  const label = `${offer.city}, ${dates}, вылет в ${departure}, ${fmtMoney(offer.price_minor)}. Открыть билет`;
+  const route = state.view === 'collection' && !state.home?.origin ? `${offer.origin_city} → ${offer.city}` : offer.city;
+  const label = `${route}, ${dates}, вылет в ${departure}, ${fmtMoney(offer.price_minor)}. Открыть билет`;
   const price = `<span class="offer-price">от ${moneyHtml(offer.price_minor)}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
   if (searchResult && state.performed.destination) {
     // У одного направления различаются даты и рейсы. Используем талон из карточки поездки.
@@ -348,7 +349,7 @@ function offerCard(offer, holiday, photos) {
     ${photos(offer, { action: offerRating(offer, true) })}
     <div class="offer-body">
       <div class="offer-head">
-        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}">${esc(offer.city)}</button></h3>
+        <h3 class="offer-city"><button type="button" class="offer-open" data-offer="${esc(offer.id)}" aria-label="${esc(label)}">${esc(route)}</button></h3>
         ${price}
       </div>
       <div>
@@ -819,24 +820,32 @@ function openLinked(id) {
 const homeOffer = (id) => state.home?.offers.get(id);
 const feedOffer = (key, id) => key === 'recent' ? state.recentOffers.get(id) : homeOffer(id);
 const homeRow = (key) => state.home?.rows.find((row) => row.key === key) ?? null;
-const rowOffers = (row) => row.items.map(homeOffer).filter((offer) => offer && facts(offer).dep > Date.now());
+const rowOffers = (row) => row.items.map(homeOffer).filter(offer => offer && facts(offer).dep > Date.now()
+  && (!offer.expires_at || Date.parse(offer.expires_at) > Date.now()));
 
 const tripLabel = offer => `${offer.city}: ${fmtMoney(offer.price_minor)}, ${fmtRange(facts(offer).dep, facts(offer).ret, offer.origin_timezone, offer.destination_timezone)}`;
-const openButton = (offer, row) => `<button type="button" class="tile-open" data-open="${esc(offer.id)}" data-row="${esc(row)}" aria-label="${esc(tripLabel(offer))}"></button>`;
+const openButton = (offer, row) => `<button type="button" class="tile-open" data-open="${esc(offer.id)}" data-row="${esc(row)}" aria-label="${row === 'hot' ? esc(offer.origin_city) + ' → ' : ''}${esc(tripLabel(offer))}"></button>`;
 
 // Ближайшие вылеты показываем как посадочные талоны.
 function passTile(offer, row, photos) {
   const x = facts(offer);
+  const from = state.fromNames.get(offer.origin_city_code);
+  const origin = state.home.origin ? `<span class="sr-only">${esc(offer.origin_city)}</span>`
+    : `<span>${esc(from ? 'Из ' + from : offer.origin_city + ' →')}</span>`;
   return `<article class="tile tile--pass"><div class="pass">
     <div class="pass-main">
-      ${photos(offer, { action: offerRating(offer, true) })}
-      <div class="codes"><span>${esc(offer.origin_city_code ?? offer.origin_airport)}</span><span class="flight">${icon('plane')}</span><span>${esc(offer.city_code)}</span></div>
-      <div class="cities"><span>${esc(offer.origin_city)}</span><span>${esc(offer.city)}</span></div>
+      <div class="pass-cover">
+        ${photos(offer, { action: offerRating(offer, true) })}
+        <h3 class="cities">${origin}<span>${esc(offer.city)}</span></h3>
+      </div>
+      <div class="pass-details">
+        <div class="legs"><strong>${esc(fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone))}</strong>${esc(stayLabel(offer))}</div>
+        <p class="pass-price"><small>от </small>${moneyHtml(offer.price_minor)}</p>
+      </div>
     </div>
     <div class="pass-stub">
-      <p class="pass-price">от ${moneyHtml(offer.price_minor)}</p>
-      <div class="legs"><span><small>Туда</small><b>${esc(fmtDay(x.dep, offer.origin_timezone, true))}</b></span><span><small>Обратно</small><b>${esc(fmtDay(x.ret, offer.destination_timezone, true))}</b></span><span><small>На месте</small><b>${esc(stayLabel(offer))}</b></span></div>
       ${flightMeta(offer)}
+      <div class="codes"><span>${esc(offer.origin_city_code ?? offer.origin_airport)}</span><span class="flight">${icon('plane')}</span><span>${esc(offer.city_code)}</span></div>
     </div></div>${openButton(offer, row)}</article>`;
 }
 // Остальные подборки — марки: фото, город, цена, даты.
@@ -855,7 +864,7 @@ function stampTile(offer, row, note, photos) {
 function rowSection(key, title, hint, tiles, action, pass = false, mark = 'weekend', controls = '') {
   const label = pairLabel(key);
   return `<section class="row" data-feed="${esc(key)}" aria-labelledby="row-${key}">
-    <div class="row-head"><span class="row-mark">${sticker(mark)}</span><h2 id="row-${key}">${esc(title)}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}${action}</div>
+    <div class="row-head">${pass ? '' : `<span class="row-mark">${sticker(mark)}</span>`}<h2 id="row-${key}">${esc(title)}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}${action}</div>
     ${controls}<div class="strip ${pass ? 'strip--pass' : 'strip--stamps'}">${tiles}</div>
     <div class="compare-prompt"${label ? '' : ' hidden'}>
       <span class="compare-count">${icon('heart')}Выбрано 2 поездки</span>
@@ -922,7 +931,19 @@ function directionList(catalog = false) {
     <div id="direction-links" class="direction-links" data-expanded="false">${links}</div>${toggle}</section>`;
 }
 function renderShowcase() {
-  const section = $('showcase');
+  const section = $('showcaseRows'), tickets = $('departureRow');
+  const mixed = !state.query.origin;
+  for (const tile of $('startCities').children) {
+    const city = startingCities.get(tile.dataset.startCity);
+    tile.setAttribute('aria-pressed', String(city.iata === state.query.origin && (city.all ? city.code : null) === state.query.originCity));
+  }
+  section.setAttribute('aria-busy', String(state.homeStatus === 'loading' || state.homeStatus === 'partial'));
+  if (!state.home) { tickets.replaceChildren(); tickets.renderedRow = null; }
+  if (mixed && (state.homeStatus !== 'done' || !state.home)) {
+    section.innerHTML = recentRow();
+    $('resultsStatus').textContent = 'Выберите город вылета';
+    return;
+  }
   if (state.homeStatus === 'loading') {
     section.innerHTML = '<p class="caption" role="status">Подбираем билеты из вашего города…</p>' + recentRow();
     $('resultsStatus').textContent = 'Подбираем билеты';
@@ -938,11 +959,18 @@ function renderShowcase() {
   const weekend = weekends.find(row => row.key === state.weekendKey) ?? weekends[0];
   const first = [available.find(row => row.key === 'hot'), weekend, available.find(row => row.key.startsWith('budget'))].filter(Boolean);
   const ordered = [...first, ...available.filter(row => !first.includes(row) && !weekends.includes(row))];
-  const visible = state.allRows ? ordered : ordered.slice(0, 4);
+  const visible = ordered.slice(0, state.allRows ? ordered.length : 4);
   const hidden = ordered.length - visible.length;
   const photos = portraitGroup();
+  const shown = new Set(state.recent.map(item => item.offer.city_code));
+  const hot = visible[0]?.key === 'hot' ? visible.shift() : null;
+  const departures = hot ? showcaseRow(hot, [], shown, photos) : '';
+  // Сохраняем фокус и горизонтальную прокрутку первого ряда, пока загружаются остальные.
+  if (tickets.renderedRow !== hot || (!tickets.firstElementChild && departures)) {
+    tickets.innerHTML = departures;
+    tickets.renderedRow = hot;
+  }
   const recent = recentRow(photos);
-  const shown = new Set([...state.recentOffers.values()].map(offer => offer.city_code));
   // В небольших подборках заменить фото нечем. Учитываем их при выборе соседних рядов.
   for (const row of ordered.slice(0, 4)) {
     const offers = rowOffers(row);
@@ -953,9 +981,10 @@ function renderShowcase() {
     if (row === weekend) state.weekendReservedCities = new Set(shown);
     return showcaseRow(row, row === weekend ? weekends : [], shown, photos);
   }).join('');
-  section.innerHTML = recent + (rows ? rows + (hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '') : statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.'))
-    + directionList();
-  $('resultsStatus').textContent = 'Подборки загружены';
+  const empty = !mixed && !departures && !rows ? statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.') : '';
+  const more = hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '';
+  section.innerHTML = recent + rows + more + empty + (mixed || state.homeStatus === 'partial' ? '' : directionList());
+  $('resultsStatus').textContent = mixed && !departures ? 'Выберите город вылета' : 'Подборки загружены';
 }
 // До выбора города не делаем предположений о маршруте, ценах и местоположении.
 const startingCities = new Map();
@@ -964,25 +993,38 @@ function originButton() {
     .find(el => el?.getClientRects().length);
 }
 function showOriginChoices() {
-  const tiles = POPULAR.map(code => startingCities.get(code)).filter(Boolean).map(city =>
+  $('startCities').innerHTML = POPULAR.map(code => startingCities.get(code)).filter(Boolean).map(city =>
     `<button class="start-city" type="button" data-start-city="${esc(city.code)}">
       <img src="/photos/s/${encodeURIComponent(city.code)}.webp" width="195" height="138" loading="lazy" decoding="async" alt=""><b>${esc(city.name)}</b></button>`).join('');
-  $('showcase').innerHTML = `<section class="start-origins" aria-labelledby="origin-title">
-    <div class="start-head"><h2 id="origin-title">Откуда летим?</h2>
-      <button type="button" class="row-all" data-all-origins>Все города${icon('arrow-right')}</button></div>
-    <div class="strip">${tiles}</div>
-  </section>` + recentRow();
-  $('resultsStatus').textContent = 'Выберите город вылета';
 }
 const homeWaiters = [];
 function loadHomeThen(callback) { if (state.homeStatus === 'done') callback(); else homeWaiters.push(callback); }
 let homeRequest;
+function scrollToDepartures() {
+  const row = $('row-hot')?.closest('section');
+  if (!row || state.view !== 'showcase' || document.querySelector('dialog[open]')) return;
+  const shared = new URLSearchParams(location.search).get('departures');
+  if (shared && state.home?.origin?.code === shared && !scrollY) row.scrollIntoView({ block: 'center' });
+  else if (document.activeElement?.matches('[data-start-city][aria-pressed=true]')) row.scrollIntoView({ block: 'nearest' });
+}
+async function requestRows(url, signal) {
+  const response = await fetch(url, { signal });
+  const data = response.ok ? await response.json() : null;
+  if (!Array.isArray(data?.rows)) throw new Error('home');
+  const rows = data.rows.map(row => {
+    if (row.key === 'hot') return { ...row, title: 'Ближайшие вылеты', hint: '' };
+    if (row.key.startsWith('weekend') && row.hint) return { ...row, hint: row.hint.split(',')[0] };
+    if (row.key.startsWith('budget') && row.hint?.startsWith('От ')) return { ...row, hint: '' };
+    return row;
+  });
+  return { ...data, rows, offers: new Map(Object.entries(data.offers)) };
+}
 async function loadHome() {
-  if (!state.query.origin) { showOriginChoices(); return; }
-  const q = state.query, params = new URLSearchParams({ from: q.origin });
+  const q = state.query, params = new URLSearchParams();
+  if (q.origin) params.set('from', q.origin);
   if (q.originCity) params.set('fc', q.originCity);
   const key = params.toString();
-  if (state.homeStatus === 'loading' && homeRequest?.key === key) return;
+  if (['loading', 'partial'].includes(state.homeStatus) && homeRequest?.key === key) return;
   if (homeRequest?.key !== key) {
     rowPicks.clear();
     state.weekendKey = null;
@@ -991,26 +1033,37 @@ async function loadHome() {
   homeRequest?.controller.abort();
   const controller = new AbortController();
   homeRequest = { key, controller };
+  state.home = null;
   state.homeStatus = 'loading';
   renderShowcase();
+  // Обычно /home уже в кеше. При холодной загрузке не ждём расчёта всех подборок ради первой ленты.
+  const early = key && setTimeout(async () => {
+    try {
+      const sample = await requestRows('/api/v1/departures?' + key, controller.signal);
+      if (controller.signal.aborted || state.homeStatus !== 'loading' || !sample.rows.length) return;
+      state.home = sample;
+      state.homeStatus = 'partial';
+      if (state.view === 'showcase') { renderShowcase(); scrollToDepartures(); }
+    } catch { /* Основной запрос ещё выполняется. */ }
+  }, 900);
   try {
-    const response = await fetch('/api/v1/home?' + params, { signal: controller.signal });
-    const data = response.ok ? await response.json() : null;
+    const data = await requestRows(key ? '/api/v1/home?' + key : '/api/v1/departures', controller.signal);
     if (controller.signal.aborted) return;
-    if (!Array.isArray(data?.rows)) throw new Error('home');
-    const rows = data.rows.map(row => {
-      if (row.key === 'hot') return { ...row, title: 'Ближайшие вылеты', hint: 'Вылет в ближайшие 14 дней' };
-      if (row.key.startsWith('weekend') && row.hint) return { ...row, hint: row.hint.split(',')[0] };
-      if (row.key.startsWith('budget') && row.hint?.startsWith('От ')) return { ...row, hint: '' };
-      return row;
-    });
-    state.home = { ...data, rows, offers: new Map(Object.entries(data.offers)) };
+    if (state.homeStatus === 'partial') {
+      data.rows = [...state.home.rows, ...data.rows.filter(row => row.key !== 'hot')];
+      for (const [id, offer] of state.home.offers) data.offers.set(id, offer);
+    }
+    state.home = data;
     state.homeStatus = 'done';
-  } catch { if (controller.signal.aborted) return; state.homeStatus = 'error'; state.home = null; }
-  if (state.view === 'showcase') renderShowcase();
+  } catch {
+    if (controller.signal.aborted) return;
+    state.homeStatus = state.home ? 'done' : 'error';
+  } finally { clearTimeout(early); }
+  if (state.view === 'showcase') { renderShowcase(); scrollToDepartures(); }
   if (state.homeStatus === 'done') for (const callback of homeWaiters.splice(0)) callback();
-  const wanted = state.recent.filter((item) => item.offer.origin_city_code === state.home?.origin.code).map((item) => item.offer.id);
-  if (state.home && wanted.length) {
+  if (!state.home?.origin) return;
+  const wanted = state.recent.filter((item) => item.offer.origin_city_code === state.home.origin.code).map((item) => item.offer.id);
+  if (wanted.length) {
     fetch(`/api/v1/home/prices?${params}&ids=${wanted.join(',')}`, { signal: controller.signal }).then((response) => response.ok ? response.json() : null)
       .then(data => {
         if (controller.signal.aborted) return;
@@ -1070,14 +1123,15 @@ function showShowcase() {
   renderQuickFilters();
   collapseForm(true);
   const origin = state.home?.origin;
-  if (state.homeStatus === 'done' && origin && origin.iata === state.query.origin && (origin.all ? origin.code : null) === state.query.originCity) renderShowcase();
+  const same = origin ? origin.iata === state.query.origin && (origin.all ? origin.code : null) === state.query.originCity : !state.query.origin;
+  if (state.homeStatus === 'done' && same) renderShowcase();
   else loadHome();
 }
 function showCollection(key, push = true) {
   if (!homeRow(key)) return;
   Object.assign(state, { collection: key, page: 1 });
   if (push && key === 'holidays') state.holidaySort = 'leave';
-  if (push) history.pushState({ row: key }, '', `${location.pathname}#row=${key}`);
+  if (push) history.pushState({ row: key }, '', `${location.pathname}${location.search}#row=${key}`);
   setView('collection');
   renderResults();
   $('results').scrollIntoView({ block: 'start' });
@@ -1093,7 +1147,7 @@ function syncView() {
   const row = /^#row=([a-z0-9]+)$/.exec(location.hash)?.[1];
   if (row && homeRow(row)) { if (state.view !== 'collection' || state.collection !== row) showCollection(row, false); return; }
   if (favoritesHash()) { showFavorites(); return; }
-  if ((homeVariant === 'B' || !state.query.origin) && !location.search) { if (state.view !== 'showcase') showShowcase(); return; }
+  if ((homeVariant === 'B' || !state.query.origin) && (!location.search || new URLSearchParams(location.search).has('departures'))) { if (state.view !== 'showcase') showShowcase(); return; }
   if (state.view === 'fav' && !location.search && !state.performed) { search({ scroll: false, auto: true }); return; }
   if ((location.search || state.view === 'fav') && state.view !== 'results' && state.performed) { setView('results'); renderResults(); }
 }
@@ -1473,15 +1527,17 @@ function openPicker(target, trigger) {
   picker.querySelector('.sheet-body').scrollTop = 0;
   loadPickerCities();
 }
+function clearSharedOrigin() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('departures')) return;
+  url.searchParams.delete('departures');
+  history.replaceState(history.state, '', url);
+}
 function choose(iata, cityCode) {
   const q = state.query;
   const originChanged = state.pickerTarget === 'origin' && (q.origin !== iata || q.originCity !== cityCode);
   if (state.pickerTarget === 'origin') {
-    if (originChanged && new URLSearchParams(location.search).has('departures')) {
-      const url = new URL(location.href);
-      url.searchParams.delete('departures');
-      history.replaceState(history.state, '', url);
-    }
+    if (originChanged) clearSharedOrigin();
     q.origin = iata; q.originCity = cityCode; state.labels.origin = airportLabel(iata, cityCode);
     const airport = state.byIata.get(iata);
     if (airport && state.byIata.get(q.destination)?.city_code === airport.city_code) {
@@ -1739,7 +1795,7 @@ catalog?.addEventListener('close', () => {
 });
 function restoreCatalog() {
   const saved = history.state?.catalog;
-  if (!saved || state.view !== 'showcase' || !state.home) return;
+  if (!saved || state.view !== 'showcase' || !state.home?.origin) return;
   const { iata, code, all } = state.home.origin;
   if (saved.iata !== iata || saved.code !== code || saved.all !== all) {
     clearCatalogHistory();
@@ -1785,6 +1841,7 @@ $('showcase').addEventListener('click', (event) => {
   }
   const start = startingCities.get(event.target.closest('[data-start-city]')?.dataset.startCity);
   if (start) {
+    clearSharedOrigin();
     const q = state.query;
     if (q.destination && (q.destinationCity || state.byIata.get(q.destination)?.city_code) === start.code) {
       q.destination = q.destinationCity = state.labels.destination = null;
@@ -1793,8 +1850,11 @@ $('showcase').addEventListener('click', (event) => {
     saveOrigin(start, true);
     renderForm();
     if (q.destination || q.region !== 'any' || q.exact || q.friday || q.direct || q.budget !== null) search();
-    else showShowcase();
-    originButton()?.focus({ preventScroll: true });
+    else {
+      event.target.closest('[data-start-city]').focus({ preventScroll: true });
+      showShowcase();
+      scrollToDepartures();
+    }
     return;
   }
   const period = event.target.closest('[data-weekend]');
@@ -2112,7 +2172,8 @@ document.fonts?.ready.then(fitHero);
       if (POPULAR.includes(city.code)) startingCities.set(city.code, city);
     }
     renderForm();
-    if (!state.query.origin && state.view === 'showcase') showOriginChoices();
+    showOriginChoices();
+    if (state.view === 'showcase') renderShowcase();
     return data?.cities;
   }).catch(() => {});
   fetch('/data/city-guides.json').then(response => response.ok ? response.json() : {}).then(guides => { state.guides = guides; }).catch(() => {});
@@ -2125,6 +2186,8 @@ document.fonts?.ready.then(fitHero);
   if (!restored) {
     const origin = sharedOrigin || storedOrigin();
     if (origin) setHomeOrigin(origin);
+    // В общей ленте сразу подписываем каждый город вылета в родительном падеже.
+    else await originsReady;
   }
   originReady = true;
   renderForm();
@@ -2140,13 +2203,17 @@ document.fonts?.ready.then(fitHero);
   // Эксперимент home: A — прежняя главная (форма и сразу список), B — витрина с подборками.
   else if (homeVariant === 'A' && state.query.origin) search({ scroll: false, auto: true });
   else {
-    showShowcase();
+    // На прямой ссылке в «Жильё», «Авто» или «Туры» ждём фактического открытия «Авиа».
+    if (['stays', 'cars', 'tours'].includes(new URLSearchParams(location.search).get('service'))) {
+      setView('showcase');
+      const visible = new ResizeObserver(() => {
+        if (!$('showcase').getClientRects().length) return;
+        visible.disconnect();
+        showShowcase();
+      });
+      visible.observe($('showcase'));
+    } else showShowcase();
     if (wantRow) loadHomeThen(() => showCollection(wantRow, false));
     else if (history.state?.catalog) loadHomeThen(restoreCatalog);
-    else if (sharedOrigin) loadHomeThen(() => {
-      if (state.view === 'showcase' && state.home?.origin?.code === sharedOrigin.code && !scrollY && !document.querySelector('dialog[open]')) {
-        $('row-hot')?.closest('section').scrollIntoView({ block: 'center' });
-      }
-    });
   }
 })();

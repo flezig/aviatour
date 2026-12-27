@@ -51,7 +51,88 @@ async function openPage(t, engine, width, initialOrigin = moscow, homeResponse =
   return page;
 }
 
+function sample() {
+  const data = home(moscow);
+  data.origin = null;
+  data.rows = [data.rows[0]];
+  data.rows[0].hint = 'Из Москвы в ближайшие 14 дней';
+  Object.assign(data.offers.UFA, { city: 'Уфа', q: 'from=SVO&fc=MOW&month=' + month });
+  Object.assign(data.offers.AER, { city: 'Сочи', origin_city: 'Казань', origin_city_code: 'KZN', origin_airport: 'KZN', q: 'from=KZN&month=' + month });
+  Object.assign(data.offers.KUF, { city: 'Петропавловск-Камчатский', price_minor: 10350000 });
+  data.offers.PEE.expires_at = '2020-01-01T00:00:00Z';
+  return data;
+}
+
 for (const [engine, width] of [[chromium, 1280], [webkit, 320]]) {
+  test('Ближайшие вылеты сразу за выбором города, без подписи и автоподстановки — ' + engine.name(), async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/api/v1/departures', route => route.fulfill({ json: sample() }));
+    await page.route('**/api/v1/home?*', route => route.fulfill({ json: home(kazan) }));
+    await page.goto(base);
+    const hot = page.locator('.start-origins + #departureRow [data-feed=hot]');
+    await hot.getByRole('heading', { name: 'Ближайшие вылеты' }).waitFor();
+    assert.equal(await hot.locator('.row-mark, .row-hint').count(), 0);
+    assert.equal(await hot.locator('.pass').count(), 4);
+    assert.equal(await hot.locator('.cities > span:first-child').nth(1).innerText(), 'Из Казани');
+    assert.equal(await page.locator('#lineOrigin').textContent(), 'Выберите город');
+    assert.equal(await page.evaluate(() => localStorage.getItem('aviator.origin')), null);
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await hot.evaluate(row => {
+      const rect = el => el.getBoundingClientRect();
+      const tickets = [...row.querySelectorAll('.tile')];
+      return document.documentElement.scrollWidth <= innerWidth &&
+        rect(tickets[innerWidth > 900 ? 2 : 0]).right <= innerWidth &&
+        tickets.every(t => {
+          const box = s => rect(t.querySelector(s));
+          return box('.cities').bottom <= box('.pass-cover').bottom && box('.cities').top >= box('.pass-cover').top &&
+            box('.pass-cover').bottom <= box('.legs').top && box('.legs').right < box('.pass-price').left &&
+            box('.pass-price').right <= rect(t).right && box('.pass-price').bottom <= box('.pass-stub').top;
+        });
+    }));
+    await hot.locator('[data-open=AER]').click();
+    await page.locator('#detail[open]').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('from'), 'KZN');
+    await page.goBack();
+    await hot.locator('.row-all').click();
+    await page.locator('#results .offer-city').filter({ hasText: 'Казань → Сочи' }).waitFor();
+    await page.goBack();
+    await page.locator('[data-start-city=KZN]').click();
+    await hot.locator('.cities .sr-only').first().waitFor({ state: 'attached' });
+    assert.ok((await hot.locator('.cities span:first-child').allTextContents()).every(city => city === 'Казань'));
+    assert.equal(await page.locator('[data-start-city=KZN]').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(errors, []);
+  });
+
+  test('Быстрые вылеты сохраняют карточки и прокрутку до загрузки остальных подборок — ' + engine.name(), async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width, height: 740 } });
+    let finish;
+    const full = new Promise(resolve => { finish = resolve; });
+    const quick = home(moscow);
+    quick.rows = [quick.rows[0]];
+    quick.rows[0].items.reverse();
+    await page.route('**/api/v1/departures?from=SVO&fc=MOW', route => route.fulfill({ json: quick }));
+    await page.route('**/api/v1/home?*', async route => { await full; await route.fulfill({ json: home(moscow) }); });
+    await page.goto(base + '/?departures=MOW');
+    const strip = page.locator('[data-feed=hot] .strip');
+    await strip.waitFor();
+    const ticket = await strip.locator('.tile').first().elementHandle();
+    await strip.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+    await page.waitForFunction(() => document.querySelector('[data-feed=hot] .strip').scrollLeft > 10);
+    finish();
+    await page.locator('[data-feed=weekend-1]').waitFor();
+    assert.ok(await ticket.evaluate(el => el.isConnected));
+    assert.ok(await strip.evaluate(el => el.scrollLeft > 10));
+    assert.equal(await strip.locator('[data-open]').first().getAttribute('data-open'), 'OVB');
+    await strip.locator('[data-open=OVB]').click();
+    await page.locator('#detail[open]').waitFor();
+  });
+
   test('Ссылка на ближайшие вылеты не подменяет сохранённый город — ' + engine.name(), async t => {
     const page = await openPage(t, engine, width, kazan);
     await page.goto(base + '/?departures=MOW');

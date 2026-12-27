@@ -98,6 +98,12 @@ def hot_tickets(offers, usual, today):
     return discounted(offers, usual, today, HOT_DISCOUNT)
 
 
+def nearby_departures(offers, today):
+    """По одному билету на город, туда и обратно, без обещания скидки."""
+    return one_per_city(offer for offer in offers if row_trip(offer)
+                        and 1 <= (offer.departure_at.date() - today).days <= HOT_DAYS)
+
+
 # --- Календарь: выходные, праздники, переносы (web/data/holidays.json) ---
 @dataclass(frozen=True)
 class Calendar:
