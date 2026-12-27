@@ -917,8 +917,15 @@ function setHomeOrigin(origin) {
   originHint = origin;
   if (origin.from) state.fromNames.set(origin.code, origin.from);
 }
+let ideasRequest;
 function showShowcase() {
   setView('showcase');
+  ideasRequest ??= import('./home-ideas.js')
+    .then(({ showIdeas }) => showIdeas(state.query))
+    .catch(error => {
+      ideasRequest = null;
+      console.warn('Подборки для поездки недоступны', error);
+    });
   collapseForm(true);
   const origin = state.home?.origin;
   if (state.homeStatus === 'done' && origin && origin.iata === state.query.origin && (origin.all ? origin.code : null) === state.query.originCity) renderShowcase();
