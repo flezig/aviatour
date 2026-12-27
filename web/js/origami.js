@@ -8,7 +8,7 @@ const heading = intro.querySelector('h1');
 const lead = intro.querySelector('.intro-lead');
 const labels = {
   stays: ['Где остановиться', 'Выберите город, даты проживания и количество гостей.'],
-  cars: ['Аренда авто', 'Тестируем раздел и решаем, подключать ли поиск авто.'],
+  cars: ['Аренда авто', 'Раздел в бета-версии. Пока можно выбрать параметры аренды, бронирование недоступно.'],
   tours: ['Пакетные туры', 'Выберите страну. Даты и состав туристов укажите на Travelata.']
 };
 let selected = 'flights';
@@ -17,7 +17,11 @@ function sizeHero() {
     if (!document.querySelector('.search--collapsed')) return;
   }
   const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
-  const panel = document.getElementById(active.getAttribute('aria-controls'));
+  let panel = document.getElementById(active.getAttribute('aria-controls'));
+  // Фотография заканчивается под поиском, независимо от длины списка отелей.
+  if (selected === 'stays' && !document.getElementById('stayResults')?.hidden) {
+    panel = panel.querySelector('.stay-meta:has(> p:not([hidden]))') ?? panel.querySelector('#hotelSearch') ?? panel;
+  }
   if (panel.offsetHeight) document.documentElement.style.setProperty('--hero-h', (panel.getBoundingClientRect().bottom + scrollY + 28) + 'px');
 }
 function choose(tab) {

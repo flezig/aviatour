@@ -4,8 +4,8 @@ import json
 import math
 import re
 from urllib.parse import urlencode
-from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from contextlib import asynccontextmanager, nullcontext
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import httpx
@@ -13,7 +13,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from .catalog import AIRPORTS, BY_IATA
 from .errors import SearchError
@@ -27,6 +27,7 @@ from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
 from .rating_sources import RatingSources, load_reviewed_data
 from .hotel_source import AmadeusHotels
+from .stay_maps import StayMaps, MapUnavailable
 from .social_preview import city_metadata
 from .trip_weather import TripWeather
 from .city_insights import CityInsights, InsightRequest
@@ -41,7 +42,11 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     catalog, pages_limiter = city_pages.load(), RateLimiter(120)
     @asynccontextmanager
     async def lifespan(app):
-        async with httpx.AsyncClient(transport=transport, follow_redirects=False, timeout=5, headers={'Accept-Encoding': 'gzip, deflate'}) as client:
+        maps_transport = httpx.AsyncHTTPTransport() if settings.static_maps_key and transport is None else nullcontext(transport)
+        async with (httpx.AsyncClient(transport=transport, follow_redirects=False, timeout=5, headers={'Accept-Encoding': 'gzip, deflate'}) as client,
+                    maps_transport as maps_client):
+            app.state.stay_maps = StayMaps(data_file('stay-catalog.json', {}).get('hotels', []), settings,
+                                           maps_client, now)
             app.state.upstream = Travelpayouts(client, settings, now)
             app.state.hotel_source = AmadeusHotels(client, settings.amadeus_client_id, settings.amadeus_client_secret)
             app.state.rating_sources = RatingSources(client, settings.gpm_key)
@@ -104,14 +109,15 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             return app.state.upstream.search_region(broad) if request.region in REGION_CITIES and not request.destination else app.state.upstream.search(broad)
         return await cache.get_or_create(key, load, refresh=request.force_refresh)
 
-    async def search(request: SearchRequest, check=None, pool=None):
+    async def search(request: SearchRequest, check=None, pool=None, *, weekend_only=False, friday=None):
         result = await source(request, check)
         if pool is not None:
             # Unfiltered trips of this search (any budget, length or transfers), for hints beyond the visitor's filters.
             pool.extend(result.offers)
         # A valid cached response can become stale before TTL expires.
         offers = []
-        for offer in result.offers:
+        candidates_for_dates = showcase.weekend_trips(result.offers, friday) if weekend_only or friday else result.offers
+        for offer in candidates_for_dates:
             if not matches(offer, request, now()):
                 continue
             candidates = app.state.rating_data.get(offer.city_code, [])
@@ -155,20 +161,56 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     async def search_endpoint(request: SearchRequest):
         return await search(request, limiter.check)
 
+    async def search_weekend(request, friday):
+        """В месячной выдаче и в поиске по датам встречаются разные рейсы. Используем тот же кеш, что и на главной."""
+        if request.departure_date or friday.weekday() != 4 or friday.isoformat()[:7] != request.month:
+            raise SearchError('validation', 'Выберите пятницу в месяце поиска.', 422)
+        queries = [request]
+        # Поиск по региону сам опрашивает несколько десятков городов. Для него оставляем один запрос.
+        if request.destination or request.region not in REGION_CITIES:
+            for start, end in showcase.weekend_pairs(friday):
+                queries.append(request.model_copy(update={
+                    'month': start.isoformat()[:7], 'departure_date': start.isoformat(), 'return_date': end.isoformat(),
+                }))
+        async def fetch(query):
+            try:
+                return await search(query, limiter.check, friday=friday)
+            except SearchError as error:
+                return error
+
+        results = await asyncio.gather(*(fetch(query) for query in queries))
+        found = [result for result in results if isinstance(result, SearchResponse)]
+        if not found:
+            raise results[0]
+        by_id = {}
+        for result in found:
+            for offer in result.offers:
+                if offer.id not in by_id or offer.price_minor < by_id[offer.id].price_minor:
+                    by_id[offer.id] = offer
+        warnings = list(dict.fromkeys(warning for result in found for warning in result.warnings))
+        if len(found) < len(results):
+            warnings.append('Удалось проверить только часть рейсов на эти выходные.')
+        return SearchResponse(offers=list(by_id.values()), received_at=min(result.received_at for result in found),
+                              incomplete=len(found) < len(results) or any(result.incomplete for result in found), warnings=warnings)
+
     @app.get('/api/v1/search/web')
     async def web_search_endpoint(budget: int | None = None, month: str = '', dep: str | None = None, ret: str | None = None, region: str = 'any',
                                   weekend: str = '1', direct: str = '0', fc: str | None = None, to: str | None = None, tc: str | None = None,
-                                  origin: str = Query(alias='from')):
+                                  origin: str = Query(alias='from'), friday: date | None = None):
         # The site's search: the page's own URL parameters, a GET so the CDN shares one answer per query among visitors,
         # and only the rating fields the page shows (the full rating is ~80% of an offer).
         try:
             request = SearchRequest(origin=origin, origin_city_code=fc, destination=to, destination_city_code=tc, region=region,
                 month=dep[:7] if dep else month, departure_date=dep, return_date=ret, max_budget_minor=budget * 100 if budget is not None else None,
-                weekend_only=weekend != '0', direct_only=direct == '1')
+                weekend_only=False, direct_only=direct == '1')
         except ValidationError:
             raise SearchError('validation', 'Проверьте аэропорты, даты и бюджет.', 422) from None
         pool = []
-        result = await search(request, limiter.check, pool)
+        # У сайта и главной одно правило по прилёту домой. Мобильное API сохраняет фильтр по датам вылетов.
+        if friday:
+            result = await search_weekend(request, friday)
+        else:
+            result = await search(request, limiter.check, pool, weekend_only=not dep and weekend != '0')
         compact = {'outbound_segments', 'inbound_segments'}
         body = result.model_dump(mode='json', exclude={'offers': {'__all__': compact}})
         for offer in body['offers']:
@@ -281,8 +323,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         rows, notes = [], {}
         for number, friday in enumerate(fridays):
             title = ('На эти выходные' if today.weekday() < 5 else 'На ближайшие выходные') if number == 0 else 'На следующие выходные'
-            rows.append(dict(key=f'weekend{number + 1}', title=title, hint=f'{showcase.date_span(friday, friday + timedelta(days=2))}',
-                             items=showcase.one_per_city(showcase.weekend_trips(offers, friday, calendar))))
+            rows.append(dict(key=f'weekend{number + 1}', title=title, friday=friday.isoformat(), hint=f'{showcase.date_span(friday, friday + timedelta(days=2))}',
+                             items=showcase.one_per_city(showcase.weekend_trips(offers, friday))))
         if window:
             trips = showcase.window_trips(offers, window, calendar)
             leave = {offer.id: days for offer, days in trips}
@@ -320,7 +362,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         body = {
             'origin': city_pages.origin_public(origin), 'today': today.isoformat(), 'complete': not late and not late_routes,
             'received_at': min(received).isoformat(),
-            'rows': [{'key': row['key'], 'title': row['title'], 'hint': row['hint'], 'kind': row.get('kind', 'stamp'),
+            'rows': [{'key': row['key'], 'title': row['title'], 'hint': row['hint'], 'kind': row.get('kind', 'stamp'), 'friday': row.get('friday'),
                       'items': [offer.id for offer in row['items'][:showcase.ROW_MAX]]} for row in rows],
             'offers': {offer_id: offer.model_dump(mode='json', exclude=compact) | {'q': web_query(origin, origin_of[offer_id], offer.price_minor)} for offer_id, offer in shown.items()},
             'notes': {offer_id: note for offer_id, note in notes.items() if offer_id in shown},
@@ -435,9 +477,6 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         cheapest, received, cache = await city_quotes(city, origin)
         return city_pages.fares(catalog, city, origin, cheapest, received, fixed), cache
 
-    def default_origin(city):
-        return catalog.origin_by_code['LED' if city['code'] == catalog.default_origin else catalog.default_origin]
-
     @app.get('/season/', response_class=HTMLResponse)
     async def season_index(month: int | None = Query(None, ge=1, le=12), q: str = Query('', max_length=100),
                            full: bool = False, page: int = Query(1, ge=1, le=10000)):
@@ -484,8 +523,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         if not city:
             return not_found()
         origin = origin_for(departure, fc)
-        if not origin or origin['code'] == code:
-            origin = default_origin({'code': code})
+        if origin and origin['code'] == code:
+            origin = None
         current = month or now().astimezone(ZoneInfo(city['timezone'] or 'UTC')).month
         rating = await monthly_city_rating(code, current, year)
         other_month = None
@@ -526,13 +565,42 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         return HTMLResponse(city_pages.index_page(catalog, q, region, guide, page, photos=photos), headers={'Cache-Control': page_cache})
 
     @app.get('/city/{name}', response_class=HTMLResponse)
-    async def city_page(name: str):
+    async def city_page(name: str, departure: str | None = Query(None, alias='from'), fc: str | None = None):
         city = catalog.by_slug.get(name)
         if not city:
             return not_found()
-        origin = default_origin(city)
+        origin = origin_for(departure, fc)
+        if not origin or origin['code'] == city['code']:
+            return HTMLResponse(city_pages.page(catalog, city), headers={'Cache-Control': page_cache})
         parts, cache_control = await city_fares(city, origin)
         return HTMLResponse(city_pages.page(catalog, city, origin, parts), headers={'Cache-Control': cache_control})
+
+    @app.get('/api/v1/stays/{hotel_id}/map.png')
+    async def stay_map(hotel_id: str, request: Request):
+        maps = app.state.stay_maps
+        if hotel_id not in maps.points or request.url.query or request.headers.get('sec-fetch-site') == 'cross-site':
+            return Response(status_code=404, headers={'Cache-Control': 'no-store'})
+        try:
+            image = await maps.thumbnail(hotel_id)
+        except MapUnavailable:
+            return Response(status_code=204, headers={'Cache-Control': 'no-store'})
+        return Response(image, media_type='image/png', headers={
+            'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+            'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff',
+        })
+
+    @app.get('/stays/{name}/weekend')
+    async def weekend_stays(name: str):
+        city = catalog.by_slug.get(name)
+        if not city or city['code'] not in catalog.hotels:
+            return not_found()
+        today = now().astimezone(ZoneInfo(city['timezone'])).date()
+        friday = today + timedelta(days=(4 - today.weekday()) % 7 or 7)
+        query = urlencode({
+            'service': 'stays', 'stay-city': city['code'], 'checkin': friday,
+            'checkout': friday + timedelta(days=2), 'adults': 2,
+        })
+        return RedirectResponse(f'/?{query}', status_code=302, headers={'Cache-Control': 'no-store'})
 
     @app.get('/route/{path}', response_class=HTMLResponse)
     async def route_page(path: str):

@@ -72,6 +72,11 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     await page.locator('#homeIdeas').waitFor({ state: 'hidden' });
     await page.locator('#tab-flights').click();
     await page.locator('#homeIdeas').waitFor();
+    await page.locator('[data-start-city=KZN]').click();
+    await page.locator('[data-explore="MOW"]').click();
+    assert.equal(await page.inputValue('#ideaPlan [name="departure"]'), 'KZN');
+    await close();
+    await page.route('**/api/v1/search/web?*', route => route.fulfill({ json: { offers: [] } }));
     await page.locator('#search').evaluate(form => form.requestSubmit());
     await page.locator('#homeIdeas').waitFor({ state: 'hidden' });
     await page.clock.setFixedTime(new Date('2027-04-04T12:00:00Z'));

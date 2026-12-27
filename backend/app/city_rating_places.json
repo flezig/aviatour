@@ -356,6 +356,204 @@
       "schedule_urls": [
         "https://quicktickets.ru/blagoveschensk-amur-teatr/e223"
       ]
+    },
+    {
+      "name": "Амурский областной краеведческий музей",
+      "category": "museums",
+      "source": "Амурский областной краеведческий музей",
+      "url": "https://museumamur.org/about/contacts/",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-01-31",
+      "note": "Улица Ленина, 165. По обычному расписанию в субботу и воскресенье с 10:00 до 19:00."
+    },
+    {
+      "name": "Выставочный зал Амурского областного краеведческого музея",
+      "category": "museums",
+      "source": "Амурский областной краеведческий музей, филиалы",
+      "url": "https://www.museumamur.org/filial/",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-01-31",
+      "note": "Улица 50 лет Октября, 2/2. По обычному расписанию в субботу и воскресенье с 10:00 до 19:00."
+    },
+    {
+      "name": "Триумфальная арка",
+      "category": "history",
+      "source": "Туристский портал Амурской области",
+      "url": "https://www.amurvisit.ru/place/blagoveshchensk/198.html",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Осмотр арки с улицы, без входа в здания."
+    },
+    {
+      "name": "Памятник Н. Н. Муравьёву-Амурскому",
+      "category": "history",
+      "source": "Туристский портал Амурской области",
+      "url": "https://www.amurvisit.ru/place/blagoveshchensk/415.html",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Памятник у реки Амур. Открытая площадка для прогулки."
+    },
+    {
+      "name": "Набережная реки Амур",
+      "category": "nature",
+      "source": "Туристский портал Амурской области",
+      "url": "https://www.amurvisit.ru/place/blagoveshchensk/876.html",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Пешая прогулка по набережной. Выход на лёд в маршрут не входит."
+    },
+    {
+      "name": "Парк Дружбы",
+      "category": "nature",
+      "source": "Общественно-культурный центр Благовещенска",
+      "url": "https://okcblag.ru/park",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Прогулка по аллеям и к беседкам. Аттракционы и прокат не учитываем."
+    },
+    {
+      "name": "Дальневосточная кухня в «Иволге»",
+      "category": "food",
+      "source": "Ресторан «Иволга»",
+      "url": "https://ivolga.su/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Улица Ленина, 179. Морепродукты и дикоросы. В субботу с 09:00 до 01:00, в воскресенье с 09:00 до 23:00."
+    },
+    {
+      "name": "Бефстроганов по-амурски в Gloria",
+      "category": "food",
+      "source": "Кафе Gloria, основное меню",
+      "url": "https://hotelamur.com/cafe/menu/main-menu/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Улица Шевченко, 46/1. Кафе работает ежедневно, в меню есть блюда из дальневосточных продуктов."
+    },
+    {
+      "name": "Амурский областной театр кукол",
+      "category": "stage",
+      "source": "Амурский областной театр кукол, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/blagoveschensk-amur-teatr-kukol/e128",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2026-12-27",
+      "note": "26, 27 декабря — «Из сказки в сказку».",
+      "weekend_dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/blagoveschensk-amur-teatr-kukol/e128"
+      ]
+    },
+    {
+      "name": "Амурский областной театр кукол",
+      "category": "stage",
+      "source": "Амурский областной театр кукол, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/blagoveschensk-amur-teatr-kukol",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-03",
+      "valid_until": "2027-01-31",
+      "note": "3, 9, 10 января — «Из сказки в сказку». 30, 31 января — «Крошечка-Хаврошечка».",
+      "weekend_dates": [
+        "2027-01-03",
+        "2027-01-09",
+        "2027-01-10",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/blagoveschensk-amur-teatr-kukol/e128",
+        "https://quicktickets.ru/blagoveschensk-amur-teatr-kukol/e124"
+      ]
+    },
+    {
+      "name": "Амурский областной театр драмы",
+      "category": "stage",
+      "source": "Амурский областной театр драмы, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/blagoveschensk-amur-teatr/e228",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-27",
+      "valid_until": "2026-12-27",
+      "note": "27 декабря — «Сон принцессы».",
+      "weekend_dates": [
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/blagoveschensk-amur-teatr/e228"
+      ]
+    },
+    {
+      "name": "Амурский областной театр драмы",
+      "category": "stage",
+      "source": "Амурский областной театр драмы, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/blagoveschensk-amur-teatr",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-03",
+      "valid_until": "2027-01-31",
+      "note": "3 января — «Сон принцессы». 24 января — «Ночь перед Рождеством». 30 января — «Мера за меру». 31 января — «Тетки».",
+      "weekend_dates": [
+        "2027-01-03",
+        "2027-01-24",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/blagoveschensk-amur-teatr/e228",
+        "https://quicktickets.ru/blagoveschensk-amur-teatr/e39",
+        "https://quicktickets.ru/blagoveschensk-amur-teatr/e221",
+        "https://quicktickets.ru/blagoveschensk-amur-teatr/e5"
+      ]
     }
   ],
   "BTK": [
@@ -1164,6 +1362,27 @@
       ],
       "schedule_urls": [
         "https://www.ngatk.ru/afisha"
+      ]
+    },
+    {
+      "name": "Нижегородский театр драмы имени М. Горького",
+      "category": "stage",
+      "source": "Нижегородский театр драмы имени М. Горького",
+      "url": "https://drama.nnov.ru/",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2026-12-27",
+      "note": "26 декабря в 18:30 — «Правда – хорошо, а счастье лучше». 27 декабря в 18:30 — «Ваш выход!».",
+      "weekend_dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://drama.nnov.ru/performance/106",
+        "https://drama.nnov.ru/performance/131"
       ]
     }
   ],
@@ -2620,6 +2839,27 @@
         "2026-12-19"
       ],
       "note": "«Неаполитанские каникулы» — 22 ноября и 19 декабря, «На дне.doc» — 22 ноября и 6 декабря. Спектакли проходят в Самаре."
+    },
+    {
+      "name": "Самарский академический театр драмы имени М. Горького",
+      "category": "stage",
+      "source": "Самарский театр драмы",
+      "url": "https://dramtheatre.ru/",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2026-12-27",
+      "note": "26 декабря в 13:00 и 18:00 — «Алые паруса». 27 декабря в 13:00 — «Отцы и дети».",
+      "weekend_dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://dramtheatre.ru/events/75/",
+        "https://dramtheatre.ru/events/2707/"
+      ]
     }
   ],
   "KXK": [
@@ -3032,6 +3272,219 @@
       "schedule_urls": [
         "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e137",
         "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e109"
+      ]
+    },
+    {
+      "name": "Магнитогорская картинная галерея",
+      "category": "museums",
+      "source": "Магнитогорская картинная галерея",
+      "url": "https://www.m-k-g.ru/posetitelyam",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-01-31",
+      "note": "Касса по обычным субботам и воскресеньям работает с 11:00 до 19:00."
+    },
+    {
+      "name": "Магнитогорский историко-краеведческий музей",
+      "category": "museums",
+      "source": "Идём в музей, расписание музея",
+      "url": "https://idemvmuzei.ru/catalog/museum/magnitogorskij-istoriko-kraevedceskij-muzej",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-01-31",
+      "note": "Улица Советской Армии, 51А. По обычному расписанию в субботу с 10:00 до 16:00."
+    },
+    {
+      "name": "Монумент «Тыл — фронту»",
+      "category": "history",
+      "source": "Туристический портал Магнитогорска",
+      "url": "https://visit.magnitogorsk.ru/what-to-do/pamyatniki/pamyatnik-tyl-frontu/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Осмотр монумента у Вечного огня со стороны парка."
+    },
+    {
+      "name": "Часы-куранты",
+      "category": "history",
+      "source": "Туристический портал Магнитогорска",
+      "url": "https://visit.magnitogorsk.ru/what-to-do/pamyatniki/chasy-kuranty/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Осмотр башни с площади, без подъёма на неё."
+    },
+    {
+      "name": "Парк у Вечного огня",
+      "category": "nature",
+      "source": "Туристический портал Магнитогорска",
+      "url": "https://visit.magnitogorsk.ru/what-to-do/parki-i-skvery/park-u-vechnogo-ognya/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Пешая прогулка по аллеям парка вдоль берега Урала."
+    },
+    {
+      "name": "Парк городского курорта «Притяжение»",
+      "category": "nature",
+      "source": "Туристический портал Магнитогорска",
+      "url": "https://visit.magnitogorsk.ru/what-to-do/parki-i-skvery/gorodskoy-kurort-prityazhenie/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Пешеходные дорожки на открытом воздухе. Прокат и аттракционы не учитываем."
+    },
+    {
+      "name": "Кафе «Уральские пельмени»",
+      "category": "food",
+      "source": "Restaurant Guru, карточка кафе",
+      "url": "https://restaurantguru.ru/Uralskiye-Pelmeni-Kafe-Magnitogorsk",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Улица имени Газеты Правда, 36. В субботу и воскресенье кафе открыто в обеденное время."
+    },
+    {
+      "name": "Фермерская конина в «Мясобаре»",
+      "category": "food",
+      "source": "«Мясобар», меню и часы работы",
+      "url": "https://uralrestoran.ru/meatbar",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Проспект Ленина, 71/1. В меню есть стейк из фермерской конины. Ежедневно с 11:30 до 23:30."
+    },
+    {
+      "name": "Магнитогорский театр куклы и актера «Буратино»",
+      "category": "stage",
+      "source": "Магнитогорский театр куклы и актера «Буратино», билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/magnitogorsk-teatr-buratino/e62",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2026-12-27",
+      "note": "26, 27 декабря — «Мой бело-нежно-снежный друг».",
+      "weekend_dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/magnitogorsk-teatr-buratino/e62"
+      ]
+    },
+    {
+      "name": "Магнитогорский театр куклы и актера «Буратино»",
+      "category": "stage",
+      "source": "Магнитогорский театр куклы и актера «Буратино», билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/magnitogorsk-teatr-buratino",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-02",
+      "valid_until": "2027-01-31",
+      "note": "2, 3, 9, 10 января — «Мой бело-нежно-снежный друг». 16 января — «Курочка Ряба». 24 января — «Сказка про Паучка». 30 января — «Морское путешествие». 31 января — «Буратино».",
+      "weekend_dates": [
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-09",
+        "2027-01-10",
+        "2027-01-16",
+        "2027-01-24",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/magnitogorsk-teatr-buratino/e62",
+        "https://quicktickets.ru/magnitogorsk-teatr-buratino/e6",
+        "https://quicktickets.ru/magnitogorsk-teatr-buratino/e3",
+        "https://quicktickets.ru/magnitogorsk-teatr-buratino/e61",
+        "https://quicktickets.ru/magnitogorsk-teatr-buratino/e46"
+      ]
+    },
+    {
+      "name": "Магнитогорский академический драматический театр им. А. С. Пушкина",
+      "category": "stage",
+      "source": "Магнитогорский академический драматический театр им. А. С. Пушкина, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e28",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2026-12-27",
+      "note": "26, 27 декабря — «Чук и Гек».",
+      "weekend_dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e28"
+      ]
+    },
+    {
+      "name": "Магнитогорский академический драматический театр им. А. С. Пушкина",
+      "category": "stage",
+      "source": "Магнитогорский академический драматический театр им. А. С. Пушкина, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/magnitogorsk-teatr-pushkina",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-02",
+      "valid_until": "2027-01-31",
+      "note": "2 января — «Чук и Гек». 3 января — «Школа жен». 9 января — «Пиковая дама». 10 января — «Ханума». 16 января — «Лавр». 24 января — «Родерик». 30 января — «Слабое сердце». 31 января — «Муж с того света».",
+      "weekend_dates": [
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-09",
+        "2027-01-10",
+        "2027-01-16",
+        "2027-01-24",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e28",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e130",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e73",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e21",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e5",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e72",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e125",
+        "https://quicktickets.ru/magnitogorsk-teatr-pushkina/e6"
       ]
     }
   ],
@@ -4182,6 +4635,209 @@
       "schedule_urls": [
         "https://quicktickets.ru/komiopera/e22"
       ]
+    },
+    {
+      "name": "Национальная галерея Республики Коми",
+      "category": "museums",
+      "source": "Национальная галерея Республики Коми",
+      "url": "https://ngrkomi-art.ru/contacts",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-01-31",
+      "note": "Улица Кирова, 44. По обычным субботам с 11:00 до 19:00, по воскресеньям с 10:00 до 18:00."
+    },
+    {
+      "name": "Отдел природы Национального музея Республики Коми",
+      "category": "museums",
+      "source": "Национальный музей Республики Коми",
+      "url": "https://museumkomi.ru/?page_id=1609",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-01-31",
+      "note": "Улица Коммунистическая, 6. По обычным субботам и воскресеньям с 10:00 до 17:00."
+    },
+    {
+      "name": "Памятник Стефану Пермскому",
+      "category": "history",
+      "source": "Туристский портал Республики Коми",
+      "url": "https://tourism.rkomi.ru/travel-guide/pamyatnik-stefanu-permskomu",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Осмотр памятника с улицы. Посещение храма не учитываем."
+    },
+    {
+      "name": "Памятник букве «Ӧ»",
+      "category": "history",
+      "source": "Туристский портал Республики Коми",
+      "url": "https://tourism.rkomi.ru/travel-guide/pamyatnik-bukve-",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "На улице Бабушкина, 31, можно увидеть памятник букве коми алфавита."
+    },
+    {
+      "name": "Парк культуры и отдыха имени С. М. Кирова",
+      "category": "nature",
+      "source": "Туристский портал Республики Коми",
+      "url": "https://tourism.rkomi.ru/travel-guide/park-kultury-i-otdyha-imeni-sm-kirova",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Прогулка по аллеям. Работа аттракционов не входит в оценку."
+    },
+    {
+      "name": "Сквер на углу улиц Куратова и Советской",
+      "category": "nature",
+      "source": "Туристский портал Республики Коми",
+      "url": "https://tourism.rkomi.ru/news/syktyvkar-dostoprimechatelnyj-chem-udivyat-ulitsy-stolitsy-respubliki-komi",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Прогулка по скверу на месте старой рыночной площади."
+    },
+    {
+      "name": "Кухня коми в ресторане «Спасский»",
+      "category": "food",
+      "source": "Туристский портал Республики Коми",
+      "url": "https://tourism.rkomi.ru/travel-guide/restoran-spasskij",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Улица Советская, 22. В меню есть блюда коми кухни. По выходным открыт с полудня.",
+      "schedule_urls": [
+        "https://www.afisha.ru/syktyvkar/restaurant/spasskii-37965/"
+      ]
+    },
+    {
+      "name": "Региональные продукты в ресторане «Асъядор»",
+      "category": "food",
+      "source": "Гостиница «Сыктывкар», ресторан «Асъядор»",
+      "url": "https://hotelsyktyvkar.ru/restaurants/",
+      "months": [
+        12,
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2027-01-31",
+      "note": "Ресторан готовит из продуктов Республики Коми. В субботу с 12:00 до 00:00, в воскресенье с 12:00 до 23:00."
+    },
+    {
+      "name": "Национальный музыкально-драматический театр РК",
+      "category": "stage",
+      "source": "Национальный музыкально-драматический театр РК, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e257",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-27",
+      "valid_until": "2026-12-27",
+      "note": "27 декабря — «Новогодний винтаж».",
+      "weekend_dates": [
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e257"
+      ]
+    },
+    {
+      "name": "Национальный музыкально-драматический театр РК",
+      "category": "stage",
+      "source": "Национальный музыкально-драматический театр РК, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-03",
+      "valid_until": "2027-01-31",
+      "note": "3 января — «Лисонька и Заинька». 9 января — «Шутники». 10 января — «Очень странный человек». 30 января — «Брак по-итальянски». 31 января — «Квартирник - 2».",
+      "weekend_dates": [
+        "2027-01-03",
+        "2027-01-09",
+        "2027-01-10",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e265",
+        "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e256",
+        "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e43",
+        "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e203",
+        "https://quicktickets.ru/muzykalno-dramaticheskiy-teatr/e232"
+      ]
+    },
+    {
+      "name": "Академический театр оперы и балета Республики Коми",
+      "category": "stage",
+      "source": "Академический театр оперы и балета Республики Коми, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/komiopera/e534",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-26",
+      "valid_until": "2026-12-27",
+      "note": "26, 27 декабря — «Снежная королева».",
+      "weekend_dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/komiopera/e534"
+      ]
+    },
+    {
+      "name": "Академический театр оперы и балета Республики Коми",
+      "category": "stage",
+      "source": "Академический театр оперы и балета Республики Коми, билетная касса Quick Tickets",
+      "url": "https://quicktickets.ru/komiopera",
+      "months": [
+        1
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2027-01-02",
+      "valid_until": "2027-01-31",
+      "note": "2, 3 января — «Щелкунчик». 30 января — «Травиата». 31 января — «Снегурочка».",
+      "weekend_dates": [
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-30",
+        "2027-01-31"
+      ],
+      "schedule_urls": [
+        "https://quicktickets.ru/komiopera/e23",
+        "https://quicktickets.ru/komiopera/e263",
+        "https://quicktickets.ru/komiopera/e7"
+      ]
     }
   ],
   "SGC": [
@@ -4549,6 +5205,25 @@
       "schedule_urls": [
         "https://www.muzkom.net/afisha",
         "https://www.muzkom.net/about/repertoire/24-chasa-iz-zhizni-zhenshchiny"
+      ]
+    },
+    {
+      "name": "Свердловский театр музыкальной комедии",
+      "category": "stage",
+      "source": "Свердловский театр музыкальной комедии",
+      "url": "https://www.muzkom.net/afisha/showhall/804356",
+      "months": [
+        12
+      ],
+      "checked": "2026-12-26",
+      "valid_from": "2026-12-27",
+      "valid_until": "2026-12-27",
+      "note": "27 декабря в 19:00 в Хрустальном зале пройдёт «Ёлка по-взрослому» (18+).",
+      "weekend_dates": [
+        "2026-12-27"
+      ],
+      "schedule_urls": [
+        "https://www.muzkom.net/afisha/showhall/804356"
       ]
     }
   ],

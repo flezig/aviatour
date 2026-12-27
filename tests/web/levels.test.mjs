@@ -25,11 +25,11 @@ test('подписи подборок', () => {
   assert.equal(leaveLine(2, 6), '2 дня отпуска — 6 дней поездки');
   assert.equal(leaveLine(0, 3), '3 дня поездки');
   assert.equal(leaveLine(1, 5), '1 день отпуска — 5 дней поездки');
-  assert.match(levelNote({ diff: -33, usualText: '5 084 ₽', pairs: 45, month: '2026-11', nights: 5 }), /середина самых низких цен Aviasales на разные даты в ноябре для поездок на 5–7 ночей \(45 пар дат\)\. Эта на 33% ниже\./);
+  assert.match(levelNote({ diff: -33, usualText: '5 084 ₽', pairs: 45, month: '2026-11', nights: 5 }), /Обычная цена — 5 084 ₽\. .*медиану минимальных цен Aviasales для поездок на 5–7 ночей в ноябре \(45 пар дат\)\. Этот билет на 33% дешевле\./);
 });
 
 test('пары дат: согласование', () => {
-  assert.match(levelNote({ diff: 0, usualText: '1 ₽', pairs: 21, month: '2026-11', nights: 1 }), /\(21 пара дат\)\. Эта — такая же\./);
+  assert.match(levelNote({ diff: 0, usualText: '1 ₽', pairs: 21, month: '2026-11', nights: 1 }), /\(21 пара дат\)\. Цена билета совпадает с обычной\./);
 });
 
 test('изменение цены той же поездки', () => {

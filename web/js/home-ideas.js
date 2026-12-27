@@ -10,7 +10,7 @@ let day = 0,
   month,
   originCode = '';
 const favourites = new Set();
-let discover, origins, cities, observationDay;
+let discover, origins, cities, observationDay, flightQuery;
 
 export async function showIdeas(query) {
   const r = await fetch('/data/home-ideas.json');
@@ -20,7 +20,7 @@ export async function showIdeas(query) {
   cities = discover.cities;
   observationDay = Date.parse(discover.observed);
   month = Number(query.month.slice(5, 7)) - 1;
-  originCode = query.originCity || query.origin;
+  flightQuery = query;
   render();
 }
 
@@ -482,7 +482,8 @@ function intent({ code, img, hotel = null, source = 'popular', dates = null }) {
         fmtRub(hotel.median) +
         '.</p>'
       : '';
-  const origin = originCode !== code ? originCode : '';
+  const from = flightQuery.originCity || flightQuery.origin || originCode;
+  const origin = from !== code ? from : '';
   const departure = hotel
     ? ''
     : '<label class="intent-origin">Откуда летим<select required name="departure"><option value="">Выберите город</option>' +

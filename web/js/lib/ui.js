@@ -4,6 +4,18 @@ export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ 
 const icons = document.getElementById('home-icons') ? '#ui-' : '/icons.svg#';
 export const icon = (name, cls = 'icon') => `<svg class="${cls}" aria-hidden="true"><use href="${icons}${name}"></use></svg>`;
 
+// У нативного select и поля ввода :focus-visible может остаться после касания.
+// При навигации с клавиатуры возвращаем индикатор до перемещения фокуса.
+document.addEventListener('pointerdown', () => document.documentElement.setAttribute('data-pointer', ''), true);
+document.addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  const editing = event.target.matches?.('textarea, input:not([type="checkbox"], [type="radio"]), [contenteditable]');
+  if (editing && !['Tab', 'Enter', 'Escape', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  if (event.key.startsWith('Arrow') || ['Tab', 'Enter', 'Escape', ' ', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) {
+    document.documentElement.removeAttribute('data-pointer');
+  }
+}, true);
+
 // Партнёрская ссылка в России — реклама. Пометка стоит у каждого партнёрского блока.
 // Сведения о рекламодателе берутся из настроек (config.js → ads), а не из вёрстки; пустые поля не показываются.
 const BRANDS = { aviasales: 'Aviasales', ostrovok: 'Островок', tripster: 'Трипстер' };

@@ -1,4 +1,5 @@
 import './lib/measure.js';
+import './lib/ui.js';
 
 const form = document.getElementById('citySearch');
 const query = form.elements.q;

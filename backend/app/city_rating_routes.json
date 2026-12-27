@@ -4808,5 +4808,398 @@
     "router_info_url": "https://routing.openstreetmap.de/about.html",
     "attribution_url": "https://www.openstreetmap.org/copyright",
     "map_feedback_url": "https://www.openstreetmap.org/fixthemap"
+  },
+  "BQS": {
+    "starts": [
+      {
+        "name": "Отель Mercure, подход",
+        "lat": 50.257484,
+        "lon": 127.5303122,
+        "url": "https://www.openstreetmap.org/node/5243656973",
+        "area": "улица Пионерская"
+      },
+      {
+        "name": "Гостиница «Юбилейная», подход",
+        "lat": 50.2568738,
+        "lon": 127.5362768,
+        "url": "https://www.openstreetmap.org/node/1768297350",
+        "area": "площадь Ленина"
+      }
+    ],
+    "places": [
+      {
+        "name": "Триумфальная арка, наружный подход",
+        "lat": 50.2566257,
+        "lon": 127.5218192,
+        "url": "https://www.openstreetmap.org/node/1296947843"
+      },
+      {
+        "name": "Дом И. А. Котельникова, наружный подход",
+        "lat": 50.2565856,
+        "lon": 127.5270089,
+        "url": "https://www.openstreetmap.org/node/7637351861"
+      },
+      {
+        "name": "Памятник Н. Н. Муравьёву-Амурскому, наружный подход",
+        "lat": 50.2560325,
+        "lon": 127.5265952,
+        "url": "https://www.openstreetmap.org/node/7637351862"
+      },
+      {
+        "name": "Амурский областной краеведческий музей, наружный подход",
+        "lat": 50.2589664,
+        "lon": 127.5242505,
+        "url": "https://www.openstreetmap.org/node/2902360494"
+      },
+      {
+        "name": "Площадь Ленина, наружный подход",
+        "lat": 50.25718,
+        "lon": 127.5349439,
+        "url": "https://www.openstreetmap.org/node/14060836349"
+      }
+    ],
+    "walk_seconds": [
+      [
+        569.3,
+        272.6,
+        345.2,
+        432.5,
+        334.6
+      ],
+      [
+        907.8,
+        599.4,
+        625.6,
+        770.6,
+        94.5
+      ]
+    ],
+    "walk_metres": [
+      [
+        711.9,
+        340.8,
+        431.5,
+        540.7,
+        418.1
+      ],
+      [
+        1135.1,
+        749.4,
+        782,
+        963.1,
+        118.1
+      ]
+    ],
+    "walk_minutes": [
+      [
+        9.49,
+        4.55,
+        5.76,
+        7.21,
+        5.58
+      ],
+      [
+        15.13,
+        9.99,
+        10.43,
+        12.85,
+        1.58
+      ]
+    ],
+    "source": "Пешеходные маршруты FOSSGIS OSRM, © OpenStreetMap contributors",
+    "url": "https://routing.openstreetmap.de/routed-foot/table/v1/foot/127.5303122,50.257484;127.5362768,50.2568738;127.5218192,50.2566257;127.5270089,50.2565856;127.5265952,50.2560325;127.5242505,50.2589664;127.5349439,50.25718?sources=0;1&destinations=2;3;4;5;6&annotations=duration,distance&generate_hints=false",
+    "checked": "2026-12-26",
+    "valid_until": "2027-03-26",
+    "review_interval_days": 90,
+    "selection": "Два места проживания и пять городских ориентиров. Точки подхода выбраны на пешеходной сети до расчёта времени.",
+    "selection_urls": [
+      "https://accor.ru/blagoveshhensk/mercure-blagoveshchensk/",
+      "https://www.amurvisit.ru/place/blagoveshchensk/67.html"
+    ],
+    "saturday_local_times": [
+      "10:00",
+      "15:00"
+    ],
+    "time_zone": "Asia/Yakutsk",
+    "scope": "Время между уличными подходами к зданиям и ориентирам. Для обоих субботних расчётов используется одна пешеходная сеть. Ожидание у входа, снег и временные перекрытия не учитываются.",
+    "city_validation": {
+      "city": "Благовещенск",
+      "city_code": "BQS",
+      "points_in_city": 7
+    },
+    "snap_metres": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "router_info_url": "https://routing.openstreetmap.de/about.html",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "map_feedback_url": "https://www.openstreetmap.org/fixthemap"
+  },
+  "MQF": {
+    "starts": [
+      {
+        "name": "Гостиница «Арена», подход",
+        "lat": 53.4010921,
+        "lon": 58.9807428,
+        "url": "https://www.openstreetmap.org/node/2038381581",
+        "area": "проспект Карла Маркса"
+      },
+      {
+        "name": "Отель «Лагуна», подход",
+        "lat": 53.4135616,
+        "lon": 58.9935829,
+        "url": "https://www.openstreetmap.org/node/5578194686",
+        "area": "улица Набережная"
+      }
+    ],
+    "places": [
+      {
+        "name": "Часы-куранты, наружный подход",
+        "lat": 53.4069148,
+        "lon": 58.9795342,
+        "url": "https://www.openstreetmap.org/node/1232146602"
+      },
+      {
+        "name": "Монумент «Тыл — фронту», наружный подход",
+        "lat": 53.4073416,
+        "lon": 58.9922998,
+        "url": "https://www.openstreetmap.org/node/4792919850"
+      },
+      {
+        "name": "Музей-квартира Б. А. Ручьёва, наружный подход",
+        "lat": 53.4126685,
+        "lon": 58.9841356,
+        "url": "https://www.openstreetmap.org/node/1245732223"
+      },
+      {
+        "name": "Сквер имени Ю. А. Гагарина, наружный подход",
+        "lat": 53.4111909,
+        "lon": 58.9806354,
+        "url": "https://www.openstreetmap.org/node/6630525757"
+      },
+      {
+        "name": "Драматический театр им. А. С. Пушкина, наружный подход",
+        "lat": 53.4114712,
+        "lon": 58.981975,
+        "url": "https://www.openstreetmap.org/node/5229855801"
+      }
+    ],
+    "walk_seconds": [
+      [
+        625.3,
+        1123.1,
+        1302.4,
+        1183.9,
+        1179.7
+      ],
+      [
+        1202.7,
+        675.6,
+        700.6,
+        797.5,
+        710.7
+      ]
+    ],
+    "walk_metres": [
+      [
+        781.6,
+        1405.9,
+        1628,
+        1479.6,
+        1474.4
+      ],
+      [
+        1503.2,
+        844.7,
+        875.4,
+        996.5,
+        888.1
+      ]
+    ],
+    "walk_minutes": [
+      [
+        10.43,
+        18.72,
+        21.71,
+        19.74,
+        19.67
+      ],
+      [
+        20.05,
+        11.26,
+        11.68,
+        13.3,
+        11.85
+      ]
+    ],
+    "source": "Пешеходные маршруты FOSSGIS OSRM, © OpenStreetMap contributors",
+    "url": "https://routing.openstreetmap.de/routed-foot/table/v1/foot/58.9807428,53.4010921;58.9935829,53.4135616;58.9795342,53.4069148;58.9922998,53.4073416;58.9841356,53.4126685;58.9806354,53.4111909;58.981975,53.4114712?sources=0;1&destinations=2;3;4;5;6&annotations=duration,distance&generate_hints=false",
+    "checked": "2026-12-26",
+    "valid_until": "2027-03-26",
+    "review_interval_days": 90,
+    "selection": "Два места проживания и пять городских ориентиров. Точки подхода выбраны на пешеходной сети до расчёта времени.",
+    "selection_urls": [
+      "https://travel.yandex.ru/hotels/magnitogorsk/arena/",
+      "https://lagunahotel.ru/?page_id=24"
+    ],
+    "saturday_local_times": [
+      "10:00",
+      "15:00"
+    ],
+    "time_zone": "Asia/Yekaterinburg",
+    "scope": "Время между уличными подходами к зданиям и ориентирам. Для обоих субботних расчётов используется одна пешеходная сеть. Ожидание у входа, снег и временные перекрытия не учитываются.",
+    "city_validation": {
+      "city": "Магнитогорск",
+      "city_code": "MQF",
+      "points_in_city": 7
+    },
+    "snap_metres": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "router_info_url": "https://routing.openstreetmap.de/about.html",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "map_feedback_url": "https://www.openstreetmap.org/fixthemap"
+  },
+  "SCW": {
+    "starts": [
+      {
+        "name": "Отель «Авалон», подход",
+        "lat": 61.6691629,
+        "lon": 50.8307565,
+        "url": "https://www.openstreetmap.org/node/9125089969",
+        "area": "улица Интернациональная"
+      },
+      {
+        "name": "Отель на Ленина, подход",
+        "lat": 61.6639172,
+        "lon": 50.8450618,
+        "url": "https://www.openstreetmap.org/node/9758265049",
+        "area": "улица Ленина"
+      }
+    ],
+    "places": [
+      {
+        "name": "Памятник букве «Ӧ», наружный подход",
+        "lat": 61.6697369,
+        "lon": 50.8271882,
+        "url": "https://www.openstreetmap.org/node/12262294587"
+      },
+      {
+        "name": "Национальная галерея Республики Коми, наружный подход",
+        "lat": 61.6696756,
+        "lon": 50.8427203,
+        "url": "https://www.openstreetmap.org/node/6287646568"
+      },
+      {
+        "name": "Национальный музей Республики Коми, наружный подход",
+        "lat": 61.6699001,
+        "lon": 50.8406322,
+        "url": "https://www.openstreetmap.org/node/9135476603"
+      },
+      {
+        "name": "Стефановская площадь, наружный подход",
+        "lat": 61.6688648,
+        "lon": 50.8357956,
+        "url": "https://www.openstreetmap.org/node/9125044945"
+      },
+      {
+        "name": "Драматический театр, наружный подход",
+        "lat": 61.6694804,
+        "lon": 50.825214,
+        "url": "https://www.openstreetmap.org/node/12190195947"
+      }
+    ],
+    "walk_seconds": [
+      [
+        204.2,
+        718.1,
+        566.1,
+        359.6,
+        303.3
+      ],
+      [
+        1086.7,
+        713.5,
+        747.8,
+        612.8,
+        1185.8
+      ]
+    ],
+    "walk_metres": [
+      [
+        255.3,
+        897.6,
+        707.6,
+        449.7,
+        379.3
+      ],
+      [
+        1357.9,
+        891.9,
+        934.8,
+        765.7,
+        1481.9
+      ]
+    ],
+    "walk_minutes": [
+      [
+        3.41,
+        11.97,
+        9.44,
+        6.0,
+        5.06
+      ],
+      [
+        18.12,
+        11.9,
+        12.47,
+        10.22,
+        19.77
+      ]
+    ],
+    "source": "Пешеходные маршруты FOSSGIS OSRM, © OpenStreetMap contributors",
+    "url": "https://routing.openstreetmap.de/routed-foot/table/v1/foot/50.8307565,61.6691629;50.8450618,61.6639172;50.8271882,61.6697369;50.8427203,61.6696756;50.8406322,61.6699001;50.8357956,61.6688648;50.825214,61.6694804?sources=0;1&destinations=2;3;4;5;6&annotations=duration,distance&generate_hints=false",
+    "checked": "2026-12-26",
+    "valid_until": "2027-03-26",
+    "review_interval_days": 90,
+    "selection": "Два места проживания и пять городских ориентиров. Точки подхода выбраны на пешеходной сети до расчёта времени.",
+    "selection_urls": [
+      "https://avalonhotel.ru/contacts/",
+      "https://otelnalenina.ru/"
+    ],
+    "saturday_local_times": [
+      "10:00",
+      "15:00"
+    ],
+    "time_zone": "Europe/Moscow",
+    "scope": "Время между уличными подходами к зданиям и ориентирам. Для обоих субботних расчётов используется одна пешеходная сеть. Ожидание у входа, снег и временные перекрытия не учитываются.",
+    "city_validation": {
+      "city": "Сыктывкар",
+      "city_code": "SCW",
+      "points_in_city": 7
+    },
+    "snap_metres": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "router_info_url": "https://routing.openstreetmap.de/about.html",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "map_feedback_url": "https://www.openstreetmap.org/fixthemap"
   }
 }

@@ -1,4 +1,4 @@
-import { esc } from './ui.js';
+import { esc, icon } from './ui.js';
 
 const badgeSelector = 'a.city-rating[data-rating-city][data-rating-month]';
 const cityCode = /^[A-ZА-ЯЁ0-9]{3}$/u;
@@ -15,8 +15,7 @@ export function cityRating(code, { month, year }, from, name, all, { onPhoto = f
     query.set('from', from);
     if (airportCode.test(all)) query.set('fc', all);
   }
-  const label = onPhoto ? '<span class="city-rating-mark" aria-hidden="true">★</span>'
-    : '<span class="city-rating-label">Рейтинг города</span>';
+  const label = onPhoto ? '' : '<span class="city-rating-label">Рейтинг города</span>';
   return `<a hidden class="city-rating${onPhoto ? ' city-rating--photo' : ''}" data-rating-city="${esc(code)}" data-rating-month="${month}"
     ${query.has('year') ? `data-rating-year="${year}"` : ''} data-rating-name="${esc(name)}"
     href="/season/${encodeURIComponent(code)}?${esc(query)}#city-rating">${label}<span class="city-rating-value"></span></a>`;
@@ -87,20 +86,27 @@ function verdict(report) {
     ? 'Все четыре показателя вошли в оценку.' : 'Для общей оценки нужны все четыре показателя.');
 }
 function summary(report) {
-  const rows = report.components.map(item => `<tr><th scope="row">${esc(item.label)}<small>${esc(item.fact || item.budget_label || item.gap || item.missing[0] || item.detail)}</small></th>
-    <td>${Number.isFinite(item.score) ? scoreFormat.format(item.score) : '—'}</td><td>${esc(item.weight)}%</td></tr>`).join('');
+  const icons = { activities: 'ticket', cost: 'wallet', climate: 'sun', mobility: 'pin' };
+  const rows = report.components.map(item => {
+    const known = Number.isFinite(item.score);
+    const scale = known
+      ? `<svg class="rating-scale" aria-hidden="true"><rect width="${Math.round(item.score * 10)}%" height="100%"/></svg>`
+      : '<span class="rating-scale is-missing" aria-hidden="true"></span>';
+    return `<tr><th scope="row">${icon(icons[item.key])}${esc(item.label)}</th><td>${known ? scoreFormat.format(item.score) : '—'}</td>
+      <td>${scale}${esc(item.fact || item.budget_label || item.gap || item.missing[0] || item.detail)}</td></tr>`;
+  }).join('');
   return `<div class="rating-lead"><strong>${scoreValue(report)}</strong><p>${esc(verdict(report))}</p></div>
-    <div class="city-rating-criteria"><table><thead><tr><th scope="col">Показатель</th><th scope="col">Балл /10</th>
-    <th scope="col">Вес</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th><th scope="col">Балл из 10</th>
+    <th scope="col">Основание</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function evidence(report, pageUrl) {
   const comparisonUrl = new URL(pageUrl);
   comparisonUrl.hash = 'rating-comparison';
   const formula = hasScore(report) ? report.components.map(item => scoreFormat.format(item.score) + ' × ' + item.weight + '%').join(' + ')
-    + ' ≈ ' + scoreFormat.format(report.score) + '.' : '';
+    + '. После округления до десятых — ' + scoreFormat.format(report.score) + '.' : '';
   return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников"><h3>Общая оценка</h3>
-    <p>${hasScore(report) ? 'Умножаем баллы на веса, складываем и округляем результат до десятых. ' + formula : esc(verdict(report))}</p>`
+    <p>${hasScore(report) ? 'Умножаем баллы на веса и складываем. ' + formula : esc(verdict(report))}</p>`
     + report.components.map(item => `<section><h3>${esc(item.label)} (${esc(item.weight)}%)</h3><p>${esc(item.detail)}</p>
       ${item.missing.length ? `<p><b>Чего не хватает.</b> ${esc(item.missing.join(' '))}</p>` : ''}
       ${item.trip_detail ? `<p><b>Цены на конкретные выходные.</b> ${esc(item.trip_detail)}</p>` : ''}
@@ -116,7 +122,7 @@ const sheet = document.createElement('dialog');
 sheet.className = 'rating-sheet';
 sheet.setAttribute('aria-labelledby', 'city-rating-heading');
 const narrow = matchMedia('(max-width: 820px)');
-const closeButton = '<button type="button" class="rating-close" aria-label="Закрыть рейтинг">×</button>';
+const closeButton = '<button type="button" class="rating-close" aria-label="Закрыть рейтинг">' + icon('close') + '</button>';
 let active, pinned, timer, report, view, surface, restoring = false;
 
 function contains(target) {

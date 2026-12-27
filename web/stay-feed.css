@@ -1,0 +1,337 @@
+/* На первом визите показываем выбор городов без выдачи от имени посетителя. */
+#search .needs-origin #lineOrigin {color:var(--ink-2);font-weight:500}
+.start-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* Мозаика городов сохраняет прокрутку и выбор всей карточкой. */
+.start-origins .strip {display:grid;grid-template-rows:repeat(2,117px);grid-auto-flow:column;grid-auto-columns:clamp(220px,19.5vw,260px);gap:12px}
+.start-city {position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background:#d7dfe5;display:flex;align-items:flex-end;min-width:0;scroll-snap-align:start;text-align:start;padding:14px 16px;color:#fff}
+.start-city img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.start-city::before {content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 15%,rgba(9,16,24,.12) 36%,rgba(9,16,24,.8));z-index:-1}
+.start-city b {font:800 18px/1.1 var(--f-head);letter-spacing:-.025em;overflow-wrap:anywhere;text-shadow:0 1px 5px #0002}
+.start-city:nth-child(3n+1) {grid-row:span 2}
+.start-city:nth-child(3n+1) b {font-size:clamp(17px,1.56vw,23px)}
+.start-city:nth-child(3n+1)::before {background:linear-gradient(180deg,transparent 35%,rgba(16,19,24,.02) 50%,rgba(13,20,28,.76))}
+.start-city:focus-visible {outline:2px solid #72879b;outline-offset:3px}
+[data-start-city="MOW"] img {object-position:88% 55%}
+[data-start-city="LED"] img {object-position:50% 32%}
+[data-start-city="SVX"] img {object-position:20% 62%}
+[data-start-city="KZN"] img {object-position:50% 36%}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .start-city img {transition:transform .35s ease}
+  .start-city:hover img {transform:scale(1.055)}
+}
+@media (max-width:599px) {
+  .start-head h2 {font-size:var(--fs-h3)}
+  .start-origins .strip {grid-template-rows:repeat(2,97px);grid-auto-columns:clamp(146px,43vw,196px);gap:10px}
+  .start-city {padding:10px}
+  .start-city b {font-size:15px}
+}
+@media (min-width:1200px) {
+  .start-origins .strip {grid-auto-columns:calc((100% - 48px)/5)}
+}
+.ai-hint {display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);font-size:var(--fs-small);font-weight:500}
+.ai-hint small {padding:3px 7px;border-radius:6px;color:var(--ink-2);font-size:12px;background:var(--fill);font-weight:500}
+.ai-header {margin-inline-start:auto}
+.ai-mobile {display:none}
+@media (max-width:899px) {
+  .ai-header {display:none}
+  .ai-mobile {display:flex;justify-content:space-between;margin-bottom:16px}
+}
+#resultFilters .ai-hint {grid-column:1 / -1;margin:0;}
+/* Жильё. Единая лента фильтров с прокруткой, без отдельной формы применения. */
+.stay-near {
+  grid-column:1 / -1;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:46px;color:var(--ink);background:var(--card);border-radius:var(--r-field);font-weight:600;
+}
+.stay-near .icon {color:var(--ink-2)}
+.stay-near:disabled {color:var(--ink-2);cursor:progress}
+#stayCities .stay-near {justify-content:flex-start;padding-inline:12px;margin-bottom:8px}
+#stayGeoStatus {margin-bottom:10px}
+#stayCities #stayCityStatus {flex:none}
+.stay-meta:not(:has(> p:not([hidden]))) {display:none}
+#stayResults {margin-top:32px;scroll-margin-top:12px;min-width:0}
+#stayResults:focus-visible {outline:none}
+#stayLoad {padding:24px 12px;color:var(--ink-2);text-align:center}
+#stayLoad button {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#stayAlso {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding-top:16px}
+#stayPartner {font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+#stayAlso .ad-mark {margin:0}
+#hotelSearch .stay-guests select {background-image:none;padding-inline-end:0;cursor:pointer}
+.stay-heading {
+  display:grid;grid-template-columns:1fr auto;grid-template-areas:"dates sort" "context sort";
+  align-items:center;gap:0 12px;margin-bottom:6px;
+}
+.stay-heading:has(~ #stayFeed[hidden]) .stay-sort {visibility:hidden}
+.stay-heading:has(#stayEditDates[hidden]) {grid-template-areas:"context sort"}
+.stay-period {
+  grid-area:dates;display:inline-flex;align-items:center;justify-self:start;gap:9px;min-height:44px;
+  font:600 21px/1.26 var(--f-text);text-align:left;border-radius:var(--r-chip);
+}
+.stay-period .icon {width:20px;height:20px}
+.stay-period:focus-visible {outline-offset:2px}
+#stayRange {white-space:nowrap}
+#stayDuration {font-size:16px;font-weight:400;color:var(--ink-2);white-space:nowrap}
+.stay-context {grid-area:context;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.stay-context h2 {font:600 17px/1.3 var(--f-text)}
+#stayInfo {display:inline-flex;align-items:center;gap:5px;min-height:34px;color:var(--ink-2);font-size:14px;text-align:left}
+#stayInfo .icon {width:15px;height:15px}
+.stay-sort {
+  grid-area:sort;position:relative;display:flex;align-items:center;gap:7px;min-height:44px;
+  padding-inline:13px;border-radius:var(--r-chip);background:var(--card);font:600 var(--fs-small)/1.2 var(--f-text);
+}
+.stay-sort::before {content:"";flex:none;width:17px;height:17px;background:currentColor;mask:var(--sort-icon) center / contain no-repeat}
+:root:not([data-pointer]) .stay-sort:has(:focus-visible) {outline:2px solid var(--focus-ring);outline-offset:2px}
+#stayOrder {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#stayExplanation,.stay-notice {color:var(--ink-2);line-height:1.45;font-size:var(--fs-small);max-width:74ch;padding-bottom:10px}
+#stayExplanation {display:grid;gap:8px}
+#stayToolbar {
+  position:sticky;z-index:3;top:0;padding:6px 0 12px;background:var(--paper);
+  display:flex;align-items:center;gap:8px;
+}
+#stayQuickFilters {
+  min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;scrollbar-width:none;flex:1;
+}
+#stayQuickFilters::-webkit-scrollbar {display:none}
+#stayToolbar button, #stayQuickFilters .ai-hint {
+  min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;
+  padding:0 13px;border-radius:var(--r-chip);font:600 var(--fs-small) var(--f-text);white-space:nowrap;
+}
+#stayQuickFilters .ai-hint {font-weight:500;scroll-snap-align:end}
+#stayToolbar [data-stay-filter] {background:var(--card);scroll-snap-align:start}
+#stayToolbar [aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
+#stayToolbar #stayNext {padding:0;width:44px}
+#stayNext[data-back] .icon {transform:rotate(180deg)}
+@media (min-width:700px) and (hover:hover) {
+  #stayQuickFilters:has(+ #stayNext:not([hidden])) {mask-image:linear-gradient(to var(--filter-edge,left),transparent 9px,#000 32px)}
+  #stayQuickFilters:has(+ #stayNext[data-back]) {--filter-edge:right}
+  #stayToolbar #stayQuickFilters:has(:focus-visible) {mask-image:none}
+}
+@media (max-width:699px), (hover:none) and (pointer:coarse) {
+  #stayToolbar #stayNext {display:none}
+}
+#stayToolbar #stayReset {color:var(--ink);padding-inline:6px}
+#stayCards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px;scroll-margin-top:68px}
+.stay-empty {grid-column:1/-1}
+.stay-card, .stay-empty {background:var(--card);border-radius:var(--r-pass);box-shadow:var(--sh-pass)}
+.stay-card {
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "cost" "info" "facts";
+  grid-template-rows:auto auto auto 1fr;gap:8px;padding:13px;scroll-margin-top:72px;
+}
+.stay-gallery,.stay-map {grid-area:map;min-width:0;aspect-ratio:1.84;width:100%}
+.stay-gallery {max-height:300px}
+.stay-gallery,.stay-stage {position:relative;overflow:hidden;border-radius:16px;background:var(--accent-soft)}
+.stay-photo,.stay-track {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.stay-track {
+  display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;
+}
+.stay-track::-webkit-scrollbar,.stay-thumbs::-webkit-scrollbar {display:none}
+.stay-track > * {min-width:0;width:100%;height:100%;flex:0 0 100%;object-fit:cover;scroll-snap-align:start;scroll-snap-stop:always}
+.stay-counter {
+  position:absolute;bottom:8px;right:8px;background:rgba(20,25,32,.65);color:#fff;
+  font:600 11px/20px var(--f-text);font-variant-numeric:tabular-nums;padding-inline:6px;border-radius:6px;pointer-events:none;
+}
+.stay-step {
+  display:grid;place-items:center;width:44px;height:44px;position:absolute;top:50%;transform:translateY(-50%);
+  color:#30343b;isolation:isolate;
+}
+.stay-step::before {content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;z-index:-1;box-shadow:0 1px 5px #0002}
+.stay-step .icon {width:17px;height:17px}
+.stay-step[data-step="-1"] {left:0}
+.stay-step[data-step="1"] {right:0}
+.stay-step:disabled {visibility:hidden}
+.stay-gallery:not(:hover):not(:focus-within) .stay-step {opacity:0;pointer-events:none}
+@media (hover:none) {
+  .stay-gallery .stay-step,.stay-stage .stay-step {display:none}
+}
+/* На вертикальных снимках оставляем в кадре верх здания. */
+[data-hotel=kzn8] .stay-photo img:first-child, [data-hotel=ayt6] .stay-photo img:first-child {object-position:50% 15%}
+[data-hotel=kzn6] .stay-photo img:first-child {object-position:50% 32%}
+.stay-map {
+  position:relative;display:grid;place-items:center;overflow:hidden;
+  /* На узких экранах нижнее скругление не должно задевать подпись Яндекса. */
+  border-radius:16px 16px 3% 3%;
+  color:var(--ink);background:var(--accent-soft);text-decoration:none;
+}
+.stay-map span,.stay-map small {
+  position:relative;display:flex;align-items:center;gap:5px;font:600 13px/1.2 var(--f-text);
+  background:white;padding:8px 11px;border-radius:9px;
+}
+.stay-map:has(.stay-city-view) {border-radius:16px}
+.stay-map:has(.stay-city-view) span {position:absolute;bottom:10px;right:10px}
+.stay-map small {position:absolute;bottom:10px;left:10px;font-size:12px;color:#fff;background:#222b}
+/* Сохраняем картинку Яндекса целиком, включая подписи и логотип. */
+.stay-map > img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.stay-map > .stay-city-view {object-fit:cover}
+#stayMap.sheet[open] {height:fit-content}
+#stayMap .sheet-bar > div {min-width:0;padding-block:12px;overflow-wrap:anywhere}
+#stayMapName {white-space:normal;line-height:1.2}
+#stayMapAddress {margin-top:4px;color:var(--ink-2)}
+#stayMap .sheet-done {flex:none}
+#stayMapPanel {height:clamp(160px,32dvh,248px);min-height:0;background:var(--fill)}
+#stayMapPanel iframe {display:block;width:100%;height:100%;border:0}
+#stayMapOpen {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;
+  color:var(--ink);font-weight:600;text-decoration:none;
+}
+#stayMapOpen:hover {background:var(--fill)}
+@media (max-width:699px) {
+  #stayMap.sheet[open] {inset:auto 0 0;margin:0 auto;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-top:0}
+}
+@media (min-width:700px) {
+  #stayMap {width:560px}
+}
+@media (max-height:420px) {
+  #stayMapAddress {display:none}
+  #stayMapName {white-space:nowrap}
+}
+.stay-description {grid-area:info;align-self:start;min-width:0;overflow-wrap:anywhere}
+.stay-description h3 {font-size:18px;line-height:1.24;text-wrap:pretty}
+.stay-score {display:flex;gap:2px;align-items:center;flex-wrap:wrap;font:600 12px/20px var(--f-text);margin-block:6px}
+.stay-score b,.stay-reviews {display:inline-flex;align-items:center;border-radius:6px;padding:0 6px;white-space:nowrap}
+.stay-score b {color:#fff;font-weight:600}
+.stay-score [data-level=excellent] {background:#00c451}
+.stay-score [data-level=good] {background:#159a5d}
+.stay-score [data-level=fair] {background:#bd7008}
+.stay-score [data-level=low] {background:#d94848}
+.stay-reviews {gap:4px;background:white;color:#677584}
+.stay-reviews svg {width:12px;height:12px;fill:#99a3ae}
+.stay-gallery > :is(.stay-score,.caption) {position:absolute;bottom:8px;left:8px;margin:0;pointer-events:none}
+.stay-gallery > .caption {background:white;border-radius:6px;padding:2px 6px}
+.stay-gallery:not([hidden]) ~ .stay-description h3 {margin-bottom:6px}
+@media (prefers-contrast:more) {
+  .stay-score b[data-level] {color:#111}
+  .stay-reviews {color:#364152}
+}
+.stay-address, .stay-distance {font-size:14px;line-height:1.35}
+.stay-address {display:inline-flex;align-items:flex-start;gap:4px;color:var(--ink-2);text-decoration:none}
+.stay-map-icon {width:16px;height:16px;flex:none;margin-top:1px}
+a.stay-address:hover {color:var(--ink)}
+.stay-photo:focus-visible,.stay-step:focus-visible {outline-offset:-3px}
+.stay-map:focus-visible {outline-offset:3px}
+#stayPhoto .sheet-body {padding:8px 16px max(16px, env(safe-area-inset-bottom))}
+#stayPhoto .stay-stage {height:min(58dvh,520px);border-radius:10px;background:transparent}
+#stayPhoto .stay-track {
+  display:grid;grid-auto-flow:column;grid-auto-columns:100%;grid-template-rows:100%;place-items:center;
+}
+#stayPhoto .stay-track img {object-fit:contain;scroll-snap-align:center}
+/* У этого снимка в самом JPEG есть чёрно-белый кант шириной 9 пикселей. */
+#stayPhoto .stay-track img[src$="/kzn6-2.jpg"] {
+  width:auto;height:auto;max-width:100%;max-height:100%;clip-path:inset(1.2% 1.7% round 8px);
+}
+.stay-gallery .stay-track {container-type:inline-size}
+:is(.stay-gallery,.stay-thumbs) img[src$="/kzn6-2.jpg"] {clip-path:inset(2%);transform:scale(1.05)}
+/* Компенсируем увеличение, чтобы точка остановки осталась на границе кадра. */
+.stay-gallery img[src$="/kzn6-2.jpg"] {scroll-margin-inline:-2.5cqw}
+#stayPhoto .stay-thumbs {position:relative;display:flex;gap:7px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:12px 0 2px}
+#stayPhoto .stay-thumbs button {flex:none;width:62px;height:46px;border-radius:8px;overflow:hidden}
+#stayPhoto .stay-thumbs img {width:100%;height:100%;object-fit:cover;display:block}
+#stayPhoto .stay-thumbs [aria-current=false]:not(:hover,:focus-visible) img {opacity:.62}
+#stayPhoto p {padding-top:10px;overflow-wrap:anywhere;text-align:center}
+#stayPhoto h2 {overflow-wrap:anywhere}
+#stayPhoto .sheet-bar {gap:12px}
+#stayPhoto .sheet-done {flex:none}
+.stay-distance {margin-top:4px}
+.stay-features {
+  grid-area:facts;align-self:start;display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;
+  font-size:13px;line-height:1.35;overflow-wrap:anywhere;
+}
+.stay-features:empty {display:none}
+.stay-feature {
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  padding:5px 8px;border-radius:8px;background:#f1f3f5;color:#383d45;
+}
+.stay-feature .icon {width:16px;height:16px;color:var(--ink-2)}
+.stay-features b, .stay-left {flex-basis:100%;color:var(--ink)}
+.stay-left {font-weight:600}
+.stay-cost {grid-area:cost;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-block:-6px}
+.stay-cost > div {display:grid;justify-items:start;min-width:0;gap:3px}
+.stay-proximity {font-size:var(--fs-cap);line-height:1.3;text-align:right}
+.stay-amount {display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px 5px}
+.stay-amount > span:last-child {white-space:nowrap;font-size:14px;color:var(--ink-2)}
+.stay-cost strong {font:700 22px/1.18 var(--f-text);letter-spacing:-.03em;white-space:nowrap}
+.stay-cost .price-digits {word-spacing:-.03em}
+.stay-before {color:var(--ink);font-weight:600;font-size:var(--fs-small)}
+.stay-before del {font-weight:400;color:var(--ink-2);margin-right:5px}
+.stay-check {
+  display:inline-flex;align-items:center;justify-content:flex-end;min-height:44px;flex:none;
+  color:var(--accent);font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap;
+  text-decoration:underline solid var(--line-strong) 1px;text-underline-offset:4px;
+}
+.stay-check:active {color:var(--ink);text-decoration-color:currentColor}
+.stay-empty {text-align:center;padding:26px 14px}
+.stay-empty p {color:var(--ink-2);margin-block:8px 16px}
+.stay-credits {margin-top:14px;font-size:12px;color:var(--ink-2)}
+.stay-credits a {color:inherit;text-underline-offset:3px}
+@media (hover:hover) {
+  #stayToolbar [aria-pressed=false]:hover, #stayToolbar button:not([aria-pressed]):enabled:hover {background:var(--fill)}
+  .stay-period:hover {color:var(--ink-2)}
+  #stayInfo:hover {color:var(--ink)}
+  .stay-sort:hover {background:var(--fill)}
+  .stay-check:hover {color:var(--ink);text-decoration-color:currentColor}
+  .stay-map:hover span, .stay-near:hover {text-decoration:underline;text-underline-offset:3px}
+}
+@media (min-width:700px) {
+  .stay-card {background:transparent;box-shadow:none;padding:0}
+  .stay-description h3 {font:600 17px/1.2 var(--f-text)}
+  .stay-feature {background:var(--card)}
+}
+@media (max-width:1059px) {
+  #stayCards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1239px) {
+  #stayExplanation,.stay-notice {font-size:14px}
+}
+@media (max-width:699px) {
+  .stay-gallery {aspect-ratio:1.72}
+  .stay-cost {margin-block:-4px}
+  .stay-description h3 {margin-top:-4px}
+  .stay-cost strong {font-size:21px}
+  .stay-search {grid-template-areas:"place guests" "in out" "submit submit"}
+  .stay-place {grid-area:place;border-inline-end:1px solid var(--line)}
+  .stay-guests {grid-area:guests}
+  .stay-date[data-stay-date=checkin] {grid-area:in}
+  .stay-date[data-stay-date=checkout] {grid-area:out}
+  .stay-submit {grid-area:submit;min-height:44px}
+  .stay-field {padding:5px 9px;font-size:15px;line-height:1.25}
+  .stay-field span {font-size:12px}
+  #stayResults {margin-top:30px}
+  .stay-heading {grid-template-areas:"dates dates" "context sort";gap:5px 8px}
+  .stay-period {font-size:18px;gap:7px}
+  .stay-period .icon {width:18px;height:18px}
+  #stayDuration {font-size:15px}
+  .stay-context {align-items:start;flex-direction:column;gap:0}
+  .stay-context h2 {font-size:16px}
+  #stayInfo {font-size:13px}
+  .stay-sort {font-size:14px;padding-inline:11px;gap:6px;max-width:44vw}
+  #stayToolbar {padding:4px 0 10px;margin-right:calc(-1 * max(var(--gutter),var(--inset-right)))}
+  #stayToolbar button {font-size:14px;padding:0 12px}
+  #stayToolbar #stayReset {font-size:13px;padding:0 2px}
+  #stayQuickFilters {padding-right:var(--gutter)}
+  #stayQuickFilters .ai-hint {font-size:14px}
+  #stayQuickFilters [data-stay-filter] {min-width:clamp(112px,36vw,156px)}
+  #stayCards {grid-template-columns:minmax(0,1fr);gap:12px}
+  #stayPhoto.sheet[open] {height:fit-content;inset:auto 0 0;margin:auto auto 0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-top:0}
+  #stayPhoto .stay-stage {height:clamp(190px,55dvh,510px)}
+  .stay-map span {font-size:12px}
+  .stay-address, .stay-distance {font-size:13px}
+  .stay-feature {padding:6px 8px;gap:5px}
+  .stay-amount > span:last-child {font-size:13px}
+  #stayAlso {flex-direction:column;gap:0}
+}
+@media (max-width:359px) {
+  .stay-field {padding-inline:6px;font-size:14px}
+  .stay-period {font-size:16px;gap:6px}
+  .stay-period .icon {width:16px;height:16px}
+  #stayDuration {font-size:13px}
+  #stayInfo {font-size:12px;gap:3px}
+  #stayInfo .icon {width:14px;height:14px}
+  .stay-sort {padding-inline:8px;font-size:13px;gap:5px}
+  .stay-description h3 {font-size:16px}
+  .stay-card {padding:10px}
+  .stay-feature, .stay-amount > span:last-child {font-size:12px}
+  .stay-cost strong {font-size:19px}
+  .stay-cost .caption {font-size:12px}
+  .stay-check {font-size:13px}
+  #stayToolbar button {padding:0 9px;font-size:13px}
+}
