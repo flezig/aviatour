@@ -222,6 +222,16 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     assert.ok(await viewer.locator('.stay-track img').first().evaluate(async img => { await img.decode(); return img.naturalWidth >= 300; }));
     assert.equal(await viewer.locator('p a').count(), 2);
     assert.equal(await viewer.locator('.stay-thumbs button').count(), count);
+    await viewer.locator('.stay-thumbs button').nth(1).click();
+    assert.equal(await viewer.locator('.stay-counter').textContent(), '2/' + count);
+    assert.equal(await viewer.locator('.stay-thumbs [aria-current=true]').evaluate(el => getComputedStyle(el).boxShadow), 'none');
+    assert.ok(await viewer.locator('.stay-track img').nth(1).evaluate(async img => {
+      await img.decode();
+      const box = img.getBoundingClientRect();
+      const stage = img.parentElement.getBoundingClientRect();
+      return getComputedStyle(img).clipPath !== 'none' && box.width <= stage.width + 1 &&
+        box.height <= stage.height + 1 && Math.abs(box.width / box.height - img.naturalWidth / img.naturalHeight) < 0.01;
+    }));
     await viewer.locator('.stay-thumbs button').last().click();
     assert.equal(await viewer.locator('.stay-counter').textContent(), count + '/' + count);
     assert.equal(await viewer.locator('p a').first().getAttribute('href'), images.more.at(-1).source);
