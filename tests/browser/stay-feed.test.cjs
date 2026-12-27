@@ -163,11 +163,19 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     const card = page.locator('[data-hotel=kzn6]');
     assert.equal(await page.locator('#stayCards .stay-card').count(), 12);
     const rating = card.locator('.stay-score');
-    assert.match((await rating.textContent()).replace(/\s+/g,' '), /Оценка гостей 4,55 из 5 \(1 346 отзывов\)/);
-    assert.equal(await rating.locator('svg,img').count(), 1);
-    const star = rating.locator('svg.stay-rating-star[aria-hidden=true]');
-    assert.ok(await star.isVisible());
-    assert.ok(await star.evaluate(el => getComputedStyle(el).fill !== getComputedStyle(el.parentElement).color));
+    assert.equal(await rating.locator('b').getAttribute('title'), 'Оценка гостей 4,55 из 5');
+    assert.equal(await rating.locator('b [aria-hidden=true]').textContent(), '4.6');
+    assert.equal((await rating.locator('.stay-reviews').innerText()).replace(/\s+/g,' '), '1 346 отзывов');
+    assert.equal(await rating.locator('b svg').count(), 0);
+    assert.ok(await rating.locator('.stay-reviews svg[aria-hidden=true]').isVisible());
+    assert.ok(await rating.evaluate(el => {
+      const photo = el.closest('.stay-gallery').getBoundingClientRect();
+      const score = el.getBoundingClientRect();
+      const green = getComputedStyle(el.querySelector('b'));
+      return Math.abs(score.left - photo.left - 8) < 1 && Math.abs(photo.bottom - score.bottom - 8) < 1 &&
+        green.backgroundColor === 'rgb(0, 196, 81)' && green.color === 'rgb(255, 255, 255)' &&
+        getComputedStyle(el.querySelector('.stay-reviews')).backgroundColor === 'rgb(255, 255, 255)';
+    }));
     assert.doesNotMatch(await rating.innerText(), /[★☆⭐]/);
     const text = (await card.innerText()).replace(/\s+/g,' ');
     assert.match(text, /10 900 ₽ за 2 ночи/);
@@ -195,11 +203,25 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     await card.locator('.stay-photo').click();
     assert.equal(await card.locator('.stay-map > img').count(), 0);
     await page.locator('#stayPhoto[open]').waitFor();
-    assert.ok(await page.locator('#stayPhoto img').evaluate(async img => { await img.decode(); return img.naturalWidth >= 300; }));
-    assert.equal(await page.locator('#stayPhoto p a').count(), 2);
+    const viewer = page.locator('#stayPhoto');
+    assert.ok(await viewer.locator('.stay-track img').first().evaluate(async img => { await img.decode(); return img.naturalWidth >= 300; }));
+    assert.equal(await viewer.locator('p a').count(), 2);
+    const images = require('../../web/data/stay-photos.json').kzn6;
+    const count = images.more.length + 1;
+    assert.equal(await viewer.locator('.stay-thumbs button').count(), count);
+    await viewer.locator('.stay-thumbs button').last().click();
+    assert.equal(await viewer.locator('.stay-counter').textContent(), count + '/' + count);
+    assert.equal(await viewer.locator('p a').first().getAttribute('href'), images.more.at(-1).source);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await viewer.locator('.stay-counter').textContent(), (count - 1) + '/' + count);
     await page.keyboard.press('Escape');
     await page.locator('#stayPhoto').waitFor({ state: 'hidden' });
     assert.ok(await card.locator('.stay-photo').evaluate(el => el === document.activeElement));
+    assert.equal(await card.locator('.stay-counter').textContent(), (count - 1) + '/' + count);
+    if (width > 700) {
+      await card.locator('[data-step="-1"]').click();
+      assert.equal(await card.locator('.stay-counter').textContent(), (count - 2) + '/' + count);
+    }
     const address = card.getByRole('link', { name: /открыть в Яндекс Картах/ });
     const map = new URL(await address.getAttribute('href'));
     assert.equal(map.origin + map.pathname, 'https://yandex.ru/maps/');
@@ -261,7 +283,7 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
       const css = getComputedStyle(a);
       return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.textDecorationLine === 'underline';
     }));
-    assert.equal(palette.rating, palette.ink);
+    assert.notEqual(palette.rating, palette.ink);
     assert.equal(palette.active, palette.primary);
     assert.notEqual(palette.active, palette.inactive);
     assert.ok(!(await ids(page)).includes('kzn7'));
@@ -302,7 +324,55 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
   });
 }
 
-test('без отзывов нет звезды, короткой строке фильтров не нужна стрелка', async t => {
+test('недоступная обложка заменяется следующим снимком с его автором', async t => {
+  const page = await setup(t, chromium, 390);
+  await page.route('**/photos/stays/kzn6.jpg', route => route.abort());
+  await page.goto(base + path);
+  const card = page.locator('[data-hotel=kzn6]');
+  const photos = require('../../web/data/stay-photos.json').kzn6.more;
+  await card.locator('.stay-track img[src$="kzn6-2.jpg"]').waitFor();
+  assert.ok(await card.locator('.stay-map').isHidden());
+  assert.equal(await card.locator('.stay-counter').innerText(), '1/' + photos.length);
+  await card.locator('.stay-photo').click();
+  assert.equal(await page.locator('#stayPhoto p a').first().getAttribute('href'), photos[0].source);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('[data-hotel=kzn2] .stay-counter').count(), 0);
+});
+
+test('цвет оценки гостей соответствует пятибалльной шкале и фильтру 4,5+', async t => {
+  const page = await setup(t, chromium, 320);
+  const catalog = require('../../web/data/stay-catalog.json');
+  const cases = [[10, 'excellent'], [9, 'excellent'], [8.9, 'good'], [8, 'good'],
+    [7.9, 'fair'], [6, 'fair'], [5.9, 'low'], [0, null]];
+  const hotels = catalog.hotels.filter(h => h.city === 'KZN').slice(0, cases.length)
+    .map((hotel, i) => ({ ...hotel, score: cases[i][0] }));
+  await page.route('**/data/stay-catalog.json', route => route.fulfill({ json: { ...catalog, hotels } }));
+  await page.goto(base + path);
+  await page.locator('#stayCards article').first().waitFor();
+  const colors = new Map();
+  for (const [i, hotel] of hotels.entries()) {
+    const badge = page.locator(`[data-hotel="${hotel.id}"] .stay-score b`);
+    const level = cases[i][1];
+    if (!level) {
+      assert.equal(await badge.count(), 0);
+      continue;
+    }
+    assert.equal(await badge.getAttribute('data-level'), level);
+    const fill = await badge.evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.notEqual(fill, 'rgba(0, 0, 0, 0)');
+    if (level === 'excellent' || level === 'good') {
+      const [r, g, b] = fill.match(/\d+/g).map(Number);
+      assert.ok(g > r && g > b);
+    }
+    colors.set(level, fill);
+  }
+  assert.equal(new Set(colors.values()).size, 4);
+  assert.equal(await page.locator(`[data-hotel="${hotels[2].id}"] .stay-score b [aria-hidden=true]`).innerText(), '4.4');
+  await filter(page,'rating').click();
+  assert.deepEqual((await ids(page)).sort(), hotels.slice(0, 2).map(h => h.id).sort());
+});
+
+test('без отзывов нет оценки, короткой строке фильтров не нужна стрелка', async t => {
   const page = await setup(t, chromium, 1280);
   const catalog = require('../../web/data/stay-catalog.json');
   const hotel = catalog.hotels.find(h => h.id === 'kzn6');
@@ -311,7 +381,7 @@ test('без отзывов нет звезды, короткой строке �
   }));
   await page.goto(base + path);
   await page.getByText('Пока нет оценок').waitFor();
-  assert.equal(await page.locator('.stay-rating-star').count(), 0);
+  assert.equal(await page.locator('.stay-score').count(), 0);
   assert.equal(await filter(page, 'rating').count(), 0);
   assert.ok(await page.locator('#stayQuickFilters').evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.ok(await page.locator('#stayNext').isHidden());
@@ -456,7 +526,7 @@ test('недоступный каталог можно загрузить пов
   const page = await setup(t, chromium, 390);
   await page.route('**/data/stay-catalog.json', route => route.abort(), { times: 1 });
   await page.route('**/data/stay-rates.json', route => route.abort());
-  await page.route('**/photos/stays/kzn6.jpg', route => route.abort());
+  await page.route('**/photos/stays/kzn6*.jpg', route => route.abort());
   await page.goto(base + path);
   await page.locator('#stayLoad button').waitFor();
   assert.ok(await page.locator('#stayPartner').isVisible());
@@ -464,6 +534,7 @@ test('недоступный каталог можно загрузить пов
   const first = page.locator('[data-hotel=kzn6]');
   await first.locator('.stay-map').waitFor();
   assert.ok(await first.locator('.stay-photo').isHidden());
+  assert.ok(await first.locator('.stay-description .stay-score').isVisible());
   assert.ok(await first.locator('.stay-map > img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
   assert.equal(await first.locator('.stay-map > img').getAttribute('src'), '/api/v1/stays/kzn6/map.png');
   assert.equal(await first.locator('.stay-map').getAttribute('href'), await first.locator('.stay-address').getAttribute('href'));

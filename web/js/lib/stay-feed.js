@@ -1,4 +1,5 @@
 import { $, esc, icon } from './ui.js';
+import { galleryCover, setupGallery } from './stay-gallery.js';
 import { fmtDate, moneyHtml, fmtTime, localZone, nightsLabel, plural } from './format.js';
 import { METRO_METERS, NEAR_METERS, hotelMapLink, nearestCity, nights, propertyLink, selectStays, stayOptions } from './stay-results.js';
 
@@ -6,7 +7,8 @@ const labels = {
   near: 'До 2 км от меня', rating: 'Оценка 4,5+', bathroom: 'Своя ванная', metro: 'Рядом с метро',
   breakfast: 'Завтрак включён', cancel: 'Бесплатная отмена', sauna: 'Сауна', jacuzzi: 'Джакузи', pool: 'Бассейн'
 };
-const number = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+// Одна цифра на фото. При равном расстоянии 4,45 остаётся ниже порога фильтра 4,5+.
+const badgeScore = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1, roundingMode: 'halfEven' });
 const distance = m => m >= 1000 ? (m / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '\u00a0км' : m + '\u00a0м';
 const hotelsLabel = n => n + ' ' + plural(n, 'отель', 'отеля', 'отелей');
 const outside = 'target="_blank" rel="noopener noreferrer"';
@@ -75,16 +77,18 @@ function amount({ price, quote }, count) {
   return `${old}<span class="stay-amount"${estimate}>${label}<strong>${moneyHtml(price)}</strong> <span>за ${nightsLabel(count)}</span></span>`;
 }
 
-const ratingStar = `<svg class="stay-rating-star" aria-hidden="true" focusable="false" viewBox="0 0 16 16">
-  <path d="M7.05 1.65a1.05 1.05 0 0 1 1.9 0l1.72 3.48 3.84.56a1.05 1.05 0 0 1 .58 1.79l-2.78 2.71.66 3.83a1.05 1.05 0 0 1-1.52 1.1L8 13.31l-3.45 1.81a1.05 1.05 0 0 1-1.52-1.1l.66-3.83L.91 7.48a1.05 1.05 0 0 1 .58-1.79l3.84-.56Z"/>
-</svg>`;
+function guestRating({ hotel, flags }) {
+  const score = hotel.score / 2;
+  if (!(hotel.reviews > 0 && score > 0 && score <= 5)) return '<p class="caption">Пока нет оценок</p>';
+  const level = flags.has('rating') ? 'excellent' : score >= 4 ? 'good' : score >= 3 ? 'fair' : 'low';
+  const label = 'Оценка гостей ' + score.toLocaleString('ru-RU') + ' из 5';
+  return `<p class="stay-score"><b data-level="${level}" title="${label}"><span class="sr-only">${label}. </span><span aria-hidden="true">${badgeScore.format(score)}</span></b>
+    <span class="stay-reviews"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c4.2 0 7.2 2.8 7.2 6.5s-3 6.5-7.2 6.5c-1.3 0-2.5-.3-3.6-.8l-2.9.7c-.5.1-.8-.3-.6-.8l.9-2.6A6.2 6.2 0 0 1 .8 8C.8 4.3 3.8 1.5 8 1.5Z"/></svg>${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')}</span></p>`;
+}
 
 function hotelCard(row, stay, nearby) {
   const { hotel, distance: meters, quote } = row;
-  const rating = hotel.reviews && hotel.score > 0
-    ? `<p class="stay-score"><b><span class="sr-only">Оценка гостей&nbsp;</span>${ratingStar}${number.format(hotel.score / 2)}<span class="sr-only"> из 5</span></b>
-        <span>(${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')})</span></p>`
-    : '<p class="caption">Пока нет оценок</p>';
+  const rating = guestRating(row);
   const station = hotel.station ? `Метро «${esc(hotel.station)}», ${distance(hotel.metroM)}` : '';
   const position = nearby
     ? `${meters < 100 ? 'Менее 100 м' : distance(Math.round(meters / 100) * 100)} от вас`
@@ -98,10 +102,7 @@ function hotelCard(row, stay, nearby) {
   const mapIcon = '<img class="stay-map-icon" src="/maps/yandex.svg" width="16" height="16" alt="">';
   const address = map ? `<a class="stay-address" href="${esc(map)}" aria-label="${esc(hotel.address)}, открыть в Яндекс Картах" title="Открыть в Яндекс Картах" ${outside}>${mapIcon}${esc(hotel.address)}</a>`
     : `<p class="stay-address">${esc(hotel.address)}</p>`;
-  const photo = hotel.photo ? `<button type="button" class="stay-photo" data-photo="${esc(hotel.id)}"
-      aria-label="Фото отеля, ${esc(hotel.name)}" aria-haspopup="dialog" aria-controls="stayPhoto">
-      <img src="/photos/stays/${encodeURIComponent(hotel.id)}.jpg" width="480" height="360" alt="" loading="lazy" decoding="async">
-    </button>` : '';
+  const photo = hotel.photo ? galleryCover(hotel, rating) : '';
   return `<article class="stay-card" data-hotel="${esc(hotel.id)}">
     ${photo}
     ${map ? `<a class="stay-map" href="${esc(map)}" title="Открыть в Картах" aria-label="Открыть в Яндекс Картах, ${esc(hotel.name)}" ${outside}${photo ? ' hidden' : ''}>
@@ -109,7 +110,7 @@ function hotelCard(row, stay, nearby) {
     </a>` : ''}
     <div class="stay-description">
       <h3>${esc(hotel.name)}</h3>
-      ${rating}
+      ${photo ? '' : rating}
       ${address}
       <p class="stay-distance">${nearby ? position + (station ? ', ' + station : '') : station || position}</p>
     </div>
@@ -182,33 +183,12 @@ export function createStayFeed() {
   $('stayMap').addEventListener('close', () => {
     if (!$('stayMap').open) $('stayMapPanel').replaceChildren();
   });
-  const photoDialog = $('stayPhoto');
   const explanation = $('stayExplanation');
   const info = $('stayInfo');
   info.addEventListener('click', () => {
     explanation.hidden = !explanation.hidden;
     info.setAttribute('aria-expanded', String(!explanation.hidden));
   });
-  root.addEventListener('error', event => {
-    const button = event.target.closest('.stay-photo');
-    if (!button) return;
-    button.hidden = true;
-    button.parentElement.querySelector('.stay-map')?.removeAttribute('hidden');
-  }, true);
-  function openPhoto(hotel, trigger) {
-    const photo = hotel.photo;
-    const image = photoDialog.querySelector('img');
-    image.src = '/photos/stays/' + encodeURIComponent(hotel.id) + '.jpg';
-    image.alt = hotel.name;
-    $('stayPhotoName').textContent = hotel.name;
-    const year = photo.year ? ', ' + photo.year + ' г.' : '';
-    photoDialog.querySelector('p').innerHTML = `Фото — ${esc(photo.author)}${year || '.'}
-      <a href="${esc(photo.source)}" ${outside}>${esc(photo.title)}</a>,
-      <a href="${esc(photo.licenseUrl)}" ${outside}>${esc(photo.license)}</a>.`;
-    // WebKit не всегда фокусирует кнопку при касании. Запоминаем её для возврата после закрытия.
-    trigger.focus({ preventScroll: true });
-    photoDialog.showModal();
-  }
   let current = '';
   let order = 'suggested';
   let variants = [];
@@ -250,6 +230,10 @@ export function createStayFeed() {
     $('stayCards').innerHTML = rows.length ? rows.map(row => hotelCard(row, stay, nearby)).join('') :
       `<div class="stay-empty"><h3>${filters.size ? 'Нет совпадений' : 'На эти даты нет вариантов в подборке'}</h3>
         ${filters.size ? '<p>Попробуйте убрать одно из условий.</p><button type="button" class="btn-primary" data-reset-stays>Сбросить фильтры</button>' : '<p>Выберите другие даты или проверьте весь город на Авиасейлс.</p>'}</div>`;
+    const cards = $('stayCards').children;
+    rows.forEach(({ hotel }, index) => {
+      if (hotel.photo) setupGallery(cards[index], hotel);
+    });
     for (const link of root.querySelectorAll('.stay-map')) maps.observe(link);
   }
 
@@ -317,11 +301,6 @@ export function createStayFeed() {
       }
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.dataset.photo) {
-        const hotel = catalog.hotels.find(h => h.id === button.dataset.photo);
-        if (hotel?.photo) openPhoto(hotel, button);
-        return;
-      }
       if (button.id === 'stayNext') {
         const left = button.hasAttribute('data-back') ? 0 : strip.scrollLeft + strip.clientWidth * .78;
         strip.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });

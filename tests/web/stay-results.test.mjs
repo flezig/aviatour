@@ -46,13 +46,16 @@ test('у каждого города есть отдельные карточк�
     assert.deepEqual(Object.fromEntries(map.searchParams), { pt: h.lon + ',' + h.lat, z: '17', l: 'map' });
     assert.match(h.id, /^[a-z]{3}\d+$/);
   }
-  for (const [id, photo] of Object.entries(photos)) {
-    assert.ok(ids.has(id) && photo.author && photo.license && photo.title);
-    assert.match(photo.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
-    assert.match(photo.licenseUrl, /^https:\/\/(commons\.wikimedia\.org|creativecommons\.org|artlibre\.org)\//);
-    assert.ok(!sources.has(photo.source));
-    sources.add(photo.source);
-    assert.equal(asset('photos/stays/' + id + '.jpg').readUInt16BE(), 0xffd8);
+  for (const [id, cover] of Object.entries(photos)) {
+    for (const [i, photo] of [cover, ...(cover.more || [])].entries()) {
+      assert.ok(ids.has(id) && photo.author && photo.license && photo.title);
+      assert.match(photo.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      assert.match(photo.licenseUrl, /^https:\/\/(commons\.wikimedia\.org|creativecommons\.org|artlibre\.org)\//);
+      assert.ok(!sources.has(photo.source));
+      sources.add(photo.source);
+      const file = id + (i ? '-' + (i + 1) : '') + '.jpg';
+      assert.equal(asset('photos/stays/' + file).readUInt16BE(), 0xffd8);
+    }
   }
   for (const [id, station] of Object.entries(metro)) {
     assert.ok(ids.has(id) && station.station && station.metroM > 0);
