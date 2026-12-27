@@ -50,13 +50,13 @@ test('в пятницу с 18, дома в ближайшее воскресен
 
 test('время на месте включает минуты и ночи, прилёт указан в зоне отправления', () => {
   assert.equal(Math.round(facts(ticket).stay * 60), 32 * 60 + 55);
-  assert.equal(stayTime(facts(ticket)), '≈ 32 ч 55 мин');
-  assert.equal(stayTime({ stay: 637 + 50 / 60 }), '≈ 26 дн. 13 ч 50 мин');
-  assert.equal(stayTime({ stay: 72 }), '≈ 3 дн.');
+  assert.equal(stayTime(facts(ticket)), '32 ч 55 мин');
+  assert.equal(stayTime({ stay: 637 + 50 / 60 }), '26 дн. 13 ч 50 мин');
+  assert.equal(stayTime({ stay: 72 }), '3 дн.');
   assert.equal(stayTime({ stay: null }), 'Нет данных');
-  assert.equal(arrivalLabel(ticket), 'вс, ≈ 19:10');
+  assert.equal(arrivalLabel(ticket), 'вс, 19:10');
   const night = { ...ticket, destination_timezone: 'Asia/Yekaterinburg', return_at: '2026-12-27T23:30:00+05:00', duration_back: 165 };
-  assert.equal(arrivalLabel(night), '28 дек, ≈ 00:15');
+  assert.equal(arrivalLabel(night), '28 дек, 00:15');
   assert.ok(fitsWeekend(facts(night)));
   assert.equal(facts({ ...ticket, duration_to: null }).stay, null);
   assert.equal(arrivalLabel({ ...ticket, duration_back: 0 }), 'Нет данных');

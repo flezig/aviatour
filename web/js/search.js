@@ -3,7 +3,7 @@ import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRan
 import { carrierChoices, DEPARTURES, STAYS, fitsFlightOptions, readFlightOptions, setFlightOptions } from './lib/flight-filters.js';
 // Поиск поездок (главная). Правила повторяют приложение iOS (Aviator/Utilities/SearchRules.swift); источник истины — сервер.
 import { $, esc, icon, adMark } from './lib/ui.js';
-import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
+import { DEFAULT_ZONE, localZone, zoned, formatter, fmtDate, fmtDay, fmtTime, fmtMoney, moneyHtml, fmtRange, monthLabel, months, defaultMonth, addDays, duration, daysLabel, nightsLabel, countLabel, plural } from './lib/format.js';
 import { snapshot, tripPath, savedTrips, firstPrompt, saveTrip, tripDates } from './lib/trip.js';
 import { cityRating } from './lib/city-rating.js';
 import { oneAdult, groupSize, passengerLabel, ticketAction, setPassengerParams, passengersFromParams } from './lib/passengers.js';
@@ -11,7 +11,7 @@ import { passengerPicker } from './lib/passenger-picker.js';
 import { partnerLink, ticketLink } from './lib/links.js';
 import { portrait, portraitGroup, loadPortraits, longPortraitName } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
-import { currentOrigin, saveOrigin, storedOrigin } from './lib/origin.js';
+import { saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
 import { sticker, rowSticker } from './lib/stickers.js';
 import { favoriteList, favoriteComparison, favoriteOptions, hoursMinutes } from './lib/favorites.js';
@@ -66,8 +66,8 @@ if (config.experiments?.afterTicket) goal('trip_variant', { variant: afterTicket
 
 // --- состояние ---
 const state = {
-  query: { passengers: oneAdult(), origin: 'SVO', originCity: 'MOW', destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
-  labels: { origin: 'Москва, все аэропорты', destination: null },
+  query: { passengers: oneAdult(), origin: null, originCity: null, destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
+  labels: { origin: '', destination: null },
   performed: null, performedLabels: null, status: 'idle', error: '', result: null,
   filters: { cheap: false, direct: false, noLeave: false, near: false, russia: false }, flightOptions: readFlightOptions(),
   length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
@@ -303,7 +303,7 @@ const arrivals = { MOW: 'в Москву', LED: 'в Петербург', KZN: '�
 function tripTiming(offer, compact = false) {
   const x = facts(offer);
   const where = arrivals[offer.origin_city_code] ?? 'домой';
-  return `<div class="trip-timing">
+  return `<div class="trip-timing" title="Время прилёта рассчитано по длительности перелёта">
     <span>На месте <strong>${esc(stayTime(x))}</strong></span>
     <span>${compact ? 'Дома' : 'Прилёт ' + where} <strong>${esc(arrivalLabel(offer))}</strong></span>
   </div>`;
@@ -330,7 +330,7 @@ function offerCard(offer, holiday, photos) {
   const departure = fmtTime(x.dep, offer.origin_timezone);
   const dates = shortRange(x.out.key, x.back.key);
   const label = `${offer.city}, ${dates}, вылет в ${departure}, ${fmtMoney(offer.price_minor)}. Открыть билет`;
-  const price = `<span class="offer-price">от ${esc(fmtMoney(offer.price_minor))}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
+  const price = `<span class="offer-price">от ${moneyHtml(offer.price_minor)}${groupSize(currentPassengers()) > 1 ? '<small>за 1 взрослого</small>' : ''}</span>`;
   if (searchResult && state.performed.destination) {
     // У одного направления различаются даты и рейсы. Используем талон из карточки поездки.
     return `<article class="offer pass">
@@ -424,7 +424,7 @@ function compareTable(offers, distinguishFlights = false) {
   const prices = offers.map(offer => offer.price_minor);
   const lowest = Math.min(...prices), highest = Math.max(...prices);
   const priceCell = offer => {
-    const price = `<b>${esc(fmtMoney(offer.price_minor))}</b>`;
+    const price = `<b>${moneyHtml(offer.price_minor)}</b>`;
     if (offer.price_minor !== lowest || lowest === highest) return price;
     const note = offers.length === 2 ? `На ${fmtMoney(highest - lowest)} дешевле` : 'Минимальная цена';
     return `${price}<small class="compare-price-note">${esc(note)}</small>`;
@@ -542,7 +542,7 @@ async function updateBudgetHint() {
   const priceBasis = groupSize(q.passengers) > 1 ? 'туда и обратно за одного взрослого' : 'туда и обратно';
   slot.innerHTML = `<h3>В пределах бюджета билетов нет</h3>
     <p><strong>${esc(offer.origin_city)} → ${esc(offer.city)}</strong><br>${esc(dates)}, ${esc(stayLabel(offer))}</p>
-    <p><b class="offer-price">${esc(fmtMoney(offer.price_minor))}</b> ${priceBasis}<br>На ${esc(fmtMoney(offer.price_minor - q.budget * 100))} выше бюджета</p>
+    <p><b class="offer-price">${moneyHtml(offer.price_minor)}</b> ${priceBasis}<br>На ${moneyHtml(offer.price_minor - q.budget * 100)} выше бюджета</p>
     ${note ? `<span class="caption">${esc(note)}</span>` : ''}
     <button type="button" class="btn-inline" data-action="budgetTicket" data-ticket="${esc(offer.id)}">Открыть билет</button>`;
 }
@@ -626,6 +626,7 @@ function renderResults() {
         ${chips ? `<div class="filter-switches">${chips}</div>` : ''}
         <div class="filter-fields">${mobileLength}${flightOptionFields(list)}</div>
         ${q.friday || state.filters.noLeave ? '<p class="caption weekend-rule">Вылет в пятницу с 18:00 или в субботу. Дома в воскресенье или в понедельник до 09:00.</p>' : ''}
+        <p class="ai-hint">Умный фильтр с ИИ <small>Скоро</small></p>
         <div class="filter-actions">
           <button type="button" data-chip="all" aria-label="Сбросить фильтры">Сбросить</button>
           <button type="button" class="filter-done" data-action="showMatches">${rows.length ? 'Показать ' + esc(count) : 'Закрыть фильтры'}</button>
@@ -675,7 +676,7 @@ function renderResults() {
 
 function endpoint(date, estimated, zone, city, airport, code) {
   return `<div class="endpoint">
-    <div class="endpoint-time"><b>${date ? (estimated ? '≈ ' : '') + esc(fmtTime(date, zone)) : '—'}</b><span class="caption">${date ? esc(fmtDay(date, zone, true)) : 'время не указано'}</span></div>
+    <div class="endpoint-time"${date && estimated ? ' title="Расчётное время прилёта"' : ''}><b>${date ? esc(fmtTime(date, zone)) : '—'}</b><span class="caption">${date ? esc(fmtDay(date, zone, true)) : 'время не указано'}</span></div>
     <div class="endpoint-place"><b>${esc(city)}</b><span>${esc(airport)}, ${esc(code)}</span></div>
   </div>`;
 }
@@ -743,7 +744,7 @@ function openDetail(offer, tripRow = null) {
         ${holidayDetails && (holiday || (state.view === 'collection' && state.collection === 'holidays')) ? `<p class="caption trip-leave">${esc(holidayDetails)}</p>` : ''}
       </div>
       <div class="pass-stub">
-        <p class="pass-price">${esc(fmtMoney(offer.price_minor))}</p>
+        <p class="pass-price">${moneyHtml(offer.price_minor)}</p>
         <p class="caption">Билеты туда и обратно за одного взрослого.${groupSize(currentPassengers()) > 1 ? ' Цену на всех пассажиров покажет Aviasales.' : ''}</p>
         <details class="fare-explanation">
           <summary>О цене и времени</summary>
@@ -756,14 +757,14 @@ function openDetail(offer, tripRow = null) {
     ${hotel ? hotelBlock(offer, hotel) : ''}
     ${hint ? `<section class="idea">
       <h3>Дольше — дешевле</h3>
-      <p>Если вернуться ${esc(fmtDay(facts(hint.trip).ret, offer.destination_timezone, true))}, билеты будут на <b>${esc(fmtMoney(hint.saving))} дешевле</b>, а на месте — на ${esc(daysLabel(hint.days))} больше.</p>
+      <p>Если вернуться ${esc(fmtDay(facts(hint.trip).ret, offer.destination_timezone, true))}, билеты будут на <b>${moneyHtml(hint.saving)} дешевле</b>, а на месте — на ${esc(daysLabel(hint.days))} больше.</p>
       <p class="caption">${hint.sameFlight ? 'Туда тот же рейс' : `Вылет в тот же день, в ${esc(fmtTime(facts(hint.trip).dep, offer.origin_timezone))}`}. Жильё и еда на лишние дни — отдельно.</p>
-      <button type="button" class="btn-inline" data-longer>Посмотреть за ${esc(fmtMoney(hint.trip.price_minor))}</button>
+      <button type="button" class="btn-inline" data-longer>Посмотреть за ${moneyHtml(hint.trip.price_minor)}</button>
     </section>` : ''}
     ${nearby ? `<section class="idea">
       <h3>Дешевле в соседние дни</h3>
-      <p>Вылет ${esc(fmtDay(facts(nearby.trip).dep, offer.origin_timezone, true))} — на ${esc(daysLabel(Math.abs(nearby.shift)))} ${nearby.shift < 0 ? 'раньше' : 'позже'} — и билеты на <b>${esc(fmtMoney(nearby.saving))} дешевле</b>. Поездка той же длины.</p>
-      <button type="button" class="btn-inline" data-shifted>Посмотреть за ${esc(fmtMoney(nearby.trip.price_minor))}</button>
+      <p>Вылет ${esc(fmtDay(facts(nearby.trip).dep, offer.origin_timezone, true))} — на ${esc(daysLabel(Math.abs(nearby.shift)))} ${nearby.shift < 0 ? 'раньше' : 'позже'} — и билеты на <b>${moneyHtml(nearby.saving)} дешевле</b>. Поездка той же длины.</p>
+      <button type="button" class="btn-inline" data-shifted>Посмотреть за ${moneyHtml(nearby.trip.price_minor)}</button>
     </section>` : ''}
     ${guideBlock(offer.city_code)}
     ${routeCard(offer, true)}
@@ -772,7 +773,7 @@ function openDetail(offer, tripRow = null) {
       <h3>За эти же деньги</h3>
       ${alike.map((other) => `<button type="button" class="alike-row" data-similar="${esc(other.id)}">
         <span><b>${esc(other.city)}</b><span class="caption">${esc(fmtRange(facts(other).dep, facts(other).ret, other.origin_timezone, other.destination_timezone))}</span></span>
-        <b class="alike-price">${esc(fmtMoney(other.price_minor))}</b>
+        <b class="alike-price">${moneyHtml(other.price_minor)}</b>
       </button>`).join('')}
     </section>` : ''}
     <p class="caption">Покупка и оплата на Aviasales. Ссылка откроется в новой вкладке.</p>
@@ -833,7 +834,7 @@ function passTile(offer, row, photos) {
       <div class="cities"><span>${esc(offer.origin_city)}</span><span>${esc(offer.city)}</span></div>
     </div>
     <div class="pass-stub">
-      <p class="pass-price">от ${esc(fmtMoney(offer.price_minor))}</p>
+      <p class="pass-price">от ${moneyHtml(offer.price_minor)}</p>
       <div class="legs"><span><small>Туда</small><b>${esc(fmtDay(x.dep, offer.origin_timezone, true))}</b></span><span><small>Обратно</small><b>${esc(fmtDay(x.ret, offer.destination_timezone, true))}</b></span><span><small>На месте</small><b>${esc(stayLabel(offer))}</b></span></div>
       ${flightMeta(offer)}
     </div></div>${openButton(offer, row)}</article>`;
@@ -845,7 +846,7 @@ function stampTile(offer, row, note, photos) {
     ${photos(offer, { showName: true })}
     <div class="tile-body">
       <h3 class="tile-city sr-only">${esc(offer.city)}</h3>
-      <b class="tile-price">от ${esc(fmtMoney(offer.price_minor))}</b>
+      <b class="tile-price">от ${moneyHtml(offer.price_minor)}</b>
       <p class="tile-dates">${esc(fmtRange(x.dep, x.ret, offer.origin_timezone, offer.destination_timezone))}, ${esc(stayLabel(offer))}</p>
       ${flightMeta(offer)}
       ${note ? `<p class="tile-note">${note}</p>` : ''}
@@ -866,8 +867,8 @@ function rowSection(key, title, hint, tiles, action, pass = false, mark = 'weeke
 function recentPriceNote(item, latest) {
   const change = latest ? priceChange(item.price, latest.price_minor) : null;
   return !change ? `цена на ${esc(fmtDay(new Date(item.offer.received_at), localZone))}`
-      : change.kind === 'down' ? `<span class="down">подешевело на ${esc(fmtMoney(change.amount))}</span>`
-      : change.kind === 'up' ? `подорожало на ${esc(fmtMoney(change.amount))}` : 'цена та же';
+      : change.kind === 'down' ? `<span class="down">подешевело на ${moneyHtml(change.amount)}</span>`
+      : change.kind === 'up' ? `подорожало на ${moneyHtml(change.amount)}` : 'цена та же';
 }
 function recentRow(photos = portraitGroup()) {
   const trips = state.recent.filter((item) => facts(item.offer).dep > Date.now());
@@ -913,7 +914,7 @@ function directionList(catalog = false) {
     const params = new URLSearchParams({ from: origin.iata, to: offer.destination_airport, tc: offer.city_code, month: facts(offer).out.key.slice(0, 7), weekend: '0' });
     if (origin.all) params.set('fc', origin.code);
     setPassengerParams(params, state.query.passengers);
-    return `<a class="direction-link" data-city="${esc(offer.city_code)}" href="/?${esc(params.toString())}">${portrait(offer.city_code, offer.city)}<span class="direction-info"><b>${esc(offer.city)}</b><span>от ${esc(fmtMoney(offer.price_minor))}</span></span></a>`;
+    return `<a class="direction-link" data-city="${esc(offer.city_code)}" href="/?${esc(params.toString())}">${portrait(offer.city_code, offer.city)}<span class="direction-info"><b>${esc(offer.city)}</b><span>от ${moneyHtml(offer.price_minor)}</span></span></a>`;
   }).join('');
   if (catalog) return links;
   const toggle = sorted.length > 4 && $('directionCatalog') ? `<button type="button" class="btn-inline directions-toggle" aria-haspopup="dialog" aria-controls="directionCatalog">Все направления (${sorted.length})</button>` : '';
@@ -956,10 +957,28 @@ function renderShowcase() {
     + directionList();
   $('resultsStatus').textContent = 'Подборки загружены';
 }
+// До выбора города не делаем предположений о маршруте, ценах и местоположении.
+const startingCities = new Map();
+function originButton() {
+  return [$('searchLine').querySelector('[data-field=origin]'), $('originPick'), $('searchSummary')]
+    .find(el => el?.getClientRects().length);
+}
+function showOriginChoices() {
+  const tiles = POPULAR.map(code => startingCities.get(code)).filter(Boolean).map(city =>
+    `<button class="start-city" type="button" data-start-city="${esc(city.code)}">
+      <img src="/photos/s/${encodeURIComponent(city.code)}.webp" width="195" height="138" loading="lazy" decoding="async" alt=""><b>${esc(city.name)}</b></button>`).join('');
+  $('showcase').innerHTML = `<section class="start-origins" aria-labelledby="origin-title">
+    <div class="start-head"><h2 id="origin-title">Откуда летим?</h2>
+      <button type="button" class="row-all" data-all-origins>Все города${icon('arrow-right')}</button></div>
+    <div class="strip">${tiles}</div>
+  </section>` + recentRow();
+  $('resultsStatus').textContent = 'Выберите город вылета';
+}
 const homeWaiters = [];
 function loadHomeThen(callback) { if (state.homeStatus === 'done') callback(); else homeWaiters.push(callback); }
 let homeRequest;
 async function loadHome() {
+  if (!state.query.origin) { showOriginChoices(); return; }
   const q = state.query, params = new URLSearchParams({ from: q.origin });
   if (q.originCity) params.set('fc', q.originCity);
   const key = params.toString();
@@ -1067,7 +1086,7 @@ function syncView() {
   const row = /^#row=([a-z0-9]+)$/.exec(location.hash)?.[1];
   if (row && homeRow(row)) { if (state.view !== 'collection' || state.collection !== row) showCollection(row, false); return; }
   if (favoritesHash()) { showFavorites(); return; }
-  if (homeVariant === 'B' && !location.search) { if (state.view !== 'showcase') showShowcase(); return; }
+  if ((homeVariant === 'B' || !state.query.origin) && !location.search) { if (state.view !== 'showcase') showShowcase(); return; }
   if (state.view === 'fav' && !location.search && !state.performed) { search({ scroll: false, auto: true }); return; }
   if ((location.search || state.view === 'fav') && state.view !== 'results' && state.performed) { setView('results'); renderResults(); }
 }
@@ -1117,9 +1136,9 @@ function renderForm() {
   const q = state.query, zone = originZone(), list = months(zone), today = zoned(new Date(), zone).key;
   if (!q.exact && !list.includes(q.month)) q.month = list[0];
   const originLabel = $('originLabel');
-  originLabel.textContent = state.labels.origin;
+  originLabel.textContent = state.labels.origin || 'Выберите город';
   const knownCity = originHint?.iata === q.origin ? originHint.code : q.originCity;
-  const originCity = state.byIata.get(q.origin)?.city_code ?? knownCity ?? q.origin;
+  const originCity = state.byIata.get(q.origin)?.city_code ?? knownCity ?? q.origin ?? '';
   if (originReady && originLabel.dataset.city !== originCity) originLabel.dataset.city = originCity;
   const originName = state.byIata.get(q.origin)?.city ?? state.labels.origin.split(', ')[0];
   $('destinationLabel').textContent = state.labels.destination ?? DESTINATION_SCOPES[q.region].label;
@@ -1154,7 +1173,8 @@ function renderForm() {
   $('summaryDetails').textContent = line.dates + (q.budget === null ? '' : ', до ' + budgetText + (family ? ' на взрослого' : ''));
   $('summaryPassengers').textContent = passengerText + ', туда и обратно';
   $('lineCode').textContent = q.originCity ?? q.origin;
-  $('lineOrigin').textContent = q.originCity ? originName : state.labels.origin;
+  $('lineOrigin').textContent = (q.originCity ? originName : state.labels.origin) || 'Выберите город';
+  $('searchLine').classList.toggle('needs-origin', !q.origin);
   $('lineTo').textContent = q.destinationCity ? state.byIata.get(q.destination)?.city || line.route : line.route;
   $('whenCaption').textContent = q.exact ? 'Туда' : 'Когда';
   $('lineWhen').textContent = q.exact ? shortDay(q.departure) : line.dates;
@@ -1234,8 +1254,17 @@ function searchAddress(q) {
 function updateFilterAddress() {
   if (state.view === 'results' && state.performed) history.replaceState(history.state, '', searchAddress(state.performed));
 }
-// auto: первый экран сам загружает поиск по умолчанию; если не вышло, остаётся просто форма.
+let searchAfterOrigin = false;
 async function search({ scroll = true, auto = false } = {}) {
+  if (!state.query.origin) {
+    if (auto) { showShowcase(); return; }
+    const trigger = originButton();
+    if (trigger && !$('picker').open) {
+      openPicker('origin', trigger);
+      searchAfterOrigin = true;
+    }
+    return;
+  }
   request?.abort();
   request = new AbortController();
   budgetPool = null;
@@ -1455,7 +1484,10 @@ function choose(iata, cityCode) {
   }
   $('picker').close();
   renderForm();
-  if (state.pickerTarget === 'destination' && compactSearch()) search({ scroll: false });
+  if (searchAfterOrigin && state.pickerTarget === 'origin') {
+    searchAfterOrigin = false;
+    search({ scroll: false });
+  } else if (state.pickerTarget === 'destination' && compactSearch()) search({ scroll: false });
   else if (originChanged) {
     if (state.view === 'showcase') showShowcase();
     else if ((state.view === 'results' && state.performed) || state.view === 'collection') search({ scroll: false });
@@ -1485,6 +1517,7 @@ $('pickerInput').addEventListener('input', () => {
 });
 $('picker').addEventListener('close', () => {
   if ($('picker').open || !pickerTrigger) return;
+  searchAfterOrigin = false;
   if (pickerTrigger.id !== 'searchSummary') pickerTrigger.removeAttribute('aria-expanded');
   const target = pickerTrigger.getClientRects().length ? pickerTrigger : $('searchSummary');
   target.focus({ preventScroll: true });
@@ -1734,6 +1767,24 @@ $('showcase').addEventListener('wheel', event => {
   window.scrollBy({ top: pixels, behavior: 'instant' });
 }, { passive: false });
 $('showcase').addEventListener('click', (event) => {
+  if (event.target.closest('[data-all-origins]')) {
+    openPicker('origin', originButton());
+    return;
+  }
+  const start = startingCities.get(event.target.closest('[data-start-city]')?.dataset.startCity);
+  if (start) {
+    const q = state.query;
+    if (q.destination && (q.destinationCity || state.byIata.get(q.destination)?.city_code) === start.code) {
+      q.destination = q.destinationCity = state.labels.destination = null;
+    }
+    setHomeOrigin(start);
+    saveOrigin(start, true);
+    renderForm();
+    if (q.destination || q.region !== 'any' || q.exact || q.friday || q.direct || q.budget !== null) search();
+    else showShowcase();
+    originButton()?.focus({ preventScroll: true });
+    return;
+  }
   const period = event.target.closest('[data-weekend]');
   if (period) {
     state.weekendKey = period.dataset.weekend;
@@ -2043,13 +2094,20 @@ document.fonts?.ready.then(fitHero);
   fitHero();
   loadPortraits();
   fetch('/data/hotel-locations.json').then((response) => response.ok ? response.json() : {}).then((hotels) => { state.hotels = hotels; }).catch(() => {});
-  fetch('/data/origins.json').then((response) => response.ok ? response.json() : null).then((data) => { for (const origin of data?.cities ?? []) state.fromNames.set(origin.code, origin.from); renderForm(); }).catch(() => {});
+  fetch('/data/origins.json').then(response => response.ok ? response.json() : null).then(data => {
+    for (const city of data?.cities ?? []) {
+      state.fromNames.set(city.code, city.from);
+      if (POPULAR.includes(city.code)) startingCities.set(city.code, city);
+    }
+    renderForm();
+    if (!state.query.origin && state.view === 'showcase') showOriginChoices();
+  }).catch(() => {});
   fetch('/data/city-guides.json').then(response => response.ok ? response.json() : {}).then(guides => { state.guides = guides; }).catch(() => {});
   if (favoritesHash()) showFavorites(false);
   const restored = await restore();
-  // Без параметров поиска в адресе — город вылета посетителя: его выбор или ближайший город по местоположению.
+  // Ссылка имеет приоритет над сохранённым ручным выбором.
   if (!restored) {
-    const origin = await currentOrigin();
+    const origin = storedOrigin();
     if (origin) setHomeOrigin(origin);
   }
   originReady = true;
@@ -2064,7 +2122,7 @@ document.fonts?.ready.then(fitHero);
   const wantRow = !restored && /^#row=([a-z0-9]+)$/.exec(location.hash)?.[1];
   if (restored) search({ scroll: false }).then(() => { if (linked && state.status === 'done') openLinked(linked); });
   // Эксперимент home: A — прежняя главная (форма и сразу список), B — витрина с подборками.
-  else if (homeVariant === 'A') search({ scroll: false, auto: true });
+  else if (homeVariant === 'A' && state.query.origin) search({ scroll: false, auto: true });
   else {
     showShowcase();
     if (wantRow) loadHomeThen(() => showCollection(wantRow, false));

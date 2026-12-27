@@ -3,6 +3,9 @@ import { passengerLabel, passengersFromParams } from './lib/passengers.js';
 import { $, adMark, esc } from './lib/ui.js';
 import { partnerLink } from './lib/links.js';
 import { openStayCalendar } from './lib/stay-calendar.js';
+import { createStayFeed, locateStayCity } from './lib/stay-feed.js';
+import { NEAR_METERS } from './lib/stay-results.js';
+import { matchStayCities } from './lib/stay-city-search.js';
 
 const form = $('hotelSearch');
 const citiesDialog = $('stayCities');
@@ -14,6 +17,14 @@ function setupStays() {
   const guests = form.elements.adults;
   const submit = form.querySelector('[type=submit]');
   const quick = $('stayQuick');
+  const partner = $('stayPartner');
+  const feed = createStayFeed();
+  const nearButtons = document.querySelectorAll('[data-stay-near]');
+  const quickNear = quick.querySelector('[data-stay-near]');
+  const panel = $('panel-stays');
+  let autoStarted = false;
+  let point = null;
+  let attempt = 0;
   const query = $('stayCityQuery');
   const list = $('stayCityList');
   const storageKey = 'aviator.stay';
@@ -41,7 +52,6 @@ function setupStays() {
   if (stay.checkin && validDate(source?.checkout) && source.checkout > stay.checkin) stay.checkout = source.checkout;
   let catalog;
   let request;
-  const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 
   function loadCities() {
     if (!request) request = Promise.all(['cities', 'hotel-locations', 'origins'].map(async name => {
@@ -64,7 +74,7 @@ function setupStays() {
   }
 
   function save() {
-    try { sessionStorage.setItem(storageKey, JSON.stringify(stay)); return true; }
+    try { sessionStorage.setItem(storageKey, JSON.stringify(point ? { ...stay, city: '' } : stay)); return true; }
     catch { return false; }
   }
 
@@ -72,19 +82,103 @@ function setupStays() {
     const selected = catalog?.find(city => city.code === stay.city);
     const quickName = !catalog ? quick?.querySelector(`[data-stay-city="${stay.city}"]`)?.textContent.trim() : null;
     $('stayPlace').textContent = selected?.name ?? quickName ?? (stay.city && !catalog ? 'Загружаем город…' : 'Куда едете?');
+    submit.textContent = selected && !stay.checkout ? 'Выбрать даты' : 'Показать отели';
     if (quick) quick.hidden = Boolean(selected || (stay.city && !catalog));
     $('stayCheckin').textContent = stay.checkin ? fmtDay(date(stay.checkin), 'UTC', true) : 'Выберите дату';
     $('stayCheckout').textContent = stay.checkout ? fmtDay(date(stay.checkout), 'UTC', true) : 'Выберите дату';
     guests.value = stay.adults;
     const count = stay.checkout ? Math.round((date(stay.checkout) - date(stay.checkin)) / 86400000) : 0;
-    $('stayNights').textContent = count ? fmtRange(date(stay.checkin), date(stay.checkout), 'UTC', 'UTC') + ', ' + nightsLabel(count) : '';
-    $('stayNights').hidden = !count;
+    $('stayRange').textContent = count ? fmtRange(date(stay.checkin), date(stay.checkout), 'UTC', 'UTC') : '';
+    $('stayDuration').textContent = count ? ', ' + nightsLabel(count) : '';
     $('stayFamily').textContent = stay.ages.length
       ? passengerLabel(stay) + '. В поиск передадим взрослых. Детей и их возраст добавьте на Авиасейлс.' : '';
     $('stayFamily').hidden = !stay.ages.length;
+    feed(selected ? stay : { ...stay, city: '' }, point);
   }
 
   function changed() { status(); save(); render(); }
+
+  function locationMessage(text) {
+    if (!citiesDialog.open) { status(text); return; }
+    $('stayGeoStatus').hidden = !text;
+    $('stayGeoStatus').textContent = text;
+  }
+
+  function cancelLocation() {
+    ++attempt;
+    $('stayGeoStatus').hidden = true;
+    if (quickNear.disabled) {
+      status();
+      quickNear.hidden = false;
+    }
+    for (const button of nearButtons) button.disabled = false;
+  }
+
+  function chooseCity(code, position = null) {
+    cancelLocation();
+    point = position;
+    stay.city = code;
+    changed();
+  }
+
+  function findNearby(automatic = false) {
+    if (!window.isSecureContext || !navigator.geolocation) {
+      quickNear.hidden = true;
+      locationMessage('Геолокация недоступна. Выберите город.');
+      return;
+    }
+    const token = ++attempt;
+    for (const button of nearButtons) button.disabled = true;
+    quickNear.hidden = true;
+    locationMessage('Ищем отели рядом…');
+    function fail(message, denied = false) {
+      if (token !== attempt) return;
+      cancelLocation();
+      quickNear.hidden = denied;
+      locationMessage(message + ' Выберите город.');
+    }
+    const failed = error => error?.code === 1 ? fail('Нет доступа к геопозиции.', true) :
+      fail(error?.code === 3 ? 'Браузер не успел определить местоположение.' : 'Местоположение недоступно.');
+    async function found({ coords }) {
+      if (token !== attempt) return;
+      if (!Number.isFinite(coords.accuracy) || coords.accuracy < 0 || coords.accuracy > 5000) { fail('Недостаточная точность геопозиции.'); return; }
+      const position = { lat: coords.latitude, lon: coords.longitude };
+      try {
+        const [city, cities] = await Promise.all([locateStayCity(position), loadCities()]);
+        if (token !== attempt || panel.hidden) return;
+        if (!cities.some(item => item.code === city)) {
+          fail('В нашей подборке пока нет отелей в пределах ' + NEAR_METERS / 1000 + ' км.');
+          return;
+        }
+        chooseCity(city, position);
+        if (citiesDialog.open) citiesDialog.close();
+        if (!automatic) $('stayResults').focus({ preventScroll: true });
+      } catch { fail('Не удалось загрузить отели.'); }
+    }
+    try {
+      navigator.geolocation.getCurrentPosition(found, failed, {
+        enableHighAccuracy: false, maximumAge: 60000, timeout: 9000
+      });
+    } catch { failed(); }
+  }
+
+  for (const button of nearButtons) button.addEventListener('click', () => findNearby());
+  // Не запрашиваем геопозицию на соседних вкладках и не заменяем выбранный город.
+  function syncLocation() {
+    if (panel.hidden || location.hash.startsWith('#fav') || document.body.classList.contains('favorites-page')) {
+      // Прерванный поиск возобновляем при возвращении. После отказа не спрашиваем повторно.
+      if (quickNear.disabled) autoStarted = false;
+      cancelLocation();
+    } else if (!autoStarted && !stay.city && !document.hidden && !citiesDialog.open) {
+      autoStarted = true;
+      findNearby(true);
+    }
+  }
+  const visibility = new MutationObserver(syncLocation);
+  visibility.observe(panel, { attributeFilter: ['hidden'] });
+  visibility.observe(document.body, { attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', syncLocation);
+  window.addEventListener('pagehide', cancelLocation);
 
   function showCities() {
     if (!catalog) return;
@@ -94,10 +188,12 @@ function setupStays() {
         <img src="/photos/s/${encodeURIComponent(city.code)}.webp" width="56" height="40" alt="" loading="lazy" decoding="async">
         <b>${esc(city.name)}</b></button>`).join('');
     }
-    const term = normalize(query.value);
+    const term = query.value.trim();
+    const matches = new Set(matchStayCities(catalog, term).map(city => city.code));
+    citiesDialog.querySelector('[data-stay-near]').hidden = Boolean(term);
     for (const button of list.children) {
       const code = button.dataset.stayCity;
-      button.hidden = !normalize(button.textContent).includes(term) && !normalize(code).includes(term);
+      button.hidden = !matches.has(code);
       if (code === stay.city) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
     }
@@ -106,9 +202,11 @@ function setupStays() {
   }
 
   async function openCities() {
+    cancelLocation();
     query.value = '';
     citiesDialog.showModal();
-    query.focus();
+    if (matchMedia('(pointer: coarse)').matches) citiesDialog.querySelector('[data-stay-near]').focus();
+    else query.focus();
     if (catalog) { showCities(); return; }
     list.textContent = '';
     $('stayCityStatus').textContent = 'Загружаем города…';
@@ -123,7 +221,7 @@ function setupStays() {
   guests.addEventListener('change', () => { stay.adults = Number(guests.value); changed(); });
   place.addEventListener('click', openCities);
   $('stayAllCities').addEventListener('click', openCities);
-  query.addEventListener('input', showCities);
+  query.addEventListener('input', () => { cancelLocation(); showCities(); });
   query.addEventListener('keydown', event => {
     if (!['Enter', 'ArrowDown'].includes(event.key) || event.isComposing) return;
     event.preventDefault();
@@ -138,11 +236,11 @@ function setupStays() {
   list.addEventListener('click', event => {
     const choice = event.target.closest('[data-stay-city]');
     if (!choice) return;
-    stay.city = choice.dataset.stayCity;
-    changed();
+    chooseCity(choice.dataset.stayCity);
     citiesDialog.close();
   });
   citiesDialog.addEventListener('close', () => {
+    cancelLocation();
     // close приходит асинхронно. Не отнимаем фокус у уже выбранного города или календаря.
     if (document.activeElement === document.body || document.activeElement === $('stayAllCities')) {
       place.focus({ preventScroll: true });
@@ -150,6 +248,7 @@ function setupStays() {
   });
 
   function pickDates(trigger) {
+    cancelLocation();
     openStayCalendar(trigger, { ...stay, step: trigger.dataset.stayDate }, dates => {
       Object.assign(stay, dates);
       changed();
@@ -158,21 +257,28 @@ function setupStays() {
   quick?.addEventListener('click', event => {
     const choice = event.target.closest('[data-stay-city]');
     if (!choice) return;
-    stay.city = choice.dataset.stayCity;
-    changed();
-    if (stay.checkout) submit.focus();
-    else {
-      checkin.focus({ preventScroll: true });
-      pickDates(checkin);
-    }
+    chooseCity(choice.dataset.stayCity);
+    submit.focus({ preventScroll: true });
     if (!catalog) loadCities().then(render).catch(() => status('Города пока не загрузились. Попробуйте открыть список городов.'));
   });
   form.querySelectorAll('[data-stay-date]').forEach(button => button.addEventListener('click', () => pickDates(button)));
+  $('stayEditDates').addEventListener('click', event => pickDates(event.currentTarget));
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!stay.city) { await openCities(); return; }
     if (!stay.checkout) { pickDates(checkin); return; }
-    submit.disabled = true;
+    try {
+      const city = (await loadCities()).find(item => item.code === stay.city);
+      if (!city) { await openCities(); return; }
+      render();
+      const results = $('stayResults');
+      results.focus({ preventScroll: true });
+      results.scrollIntoView({ block: 'start' });
+    } catch { status('Не удалось загрузить города. Попробуйте ещё раз.'); }
+  });
+
+  partner.addEventListener('click', async () => {
+    partner.disabled = true;
     status();
     try {
       const city = (await loadCities()).find(item => item.code === stay.city);
@@ -195,15 +301,16 @@ function setupStays() {
       history.replaceState(history.state, '', address);
       location.assign(href);
     } catch { status('Не удалось открыть поиск жилья. Попробуйте ещё раз.'); }
-    finally { submit.disabled = false; }
+    finally { partner.disabled = false; }
   });
 
-  $('stayStatus').insertAdjacentHTML('afterend', adMark('aviasales'));
+  partner.insertAdjacentHTML('afterend', adMark('aviasales'));
   if (fromTrip && save()) {
     for (const key of ['stay-city', 'checkin', 'checkout', 'adults', 'ages']) url.searchParams.delete(key);
     history.replaceState(history.state, '', url);
   }
   render();
+  syncLocation();
   if (stay.city || url.searchParams.get('service') === 'stays') {
     loadCities().then(render).catch(() => status('Города пока не загрузились. Попробуйте открыть список городов.'));
   }

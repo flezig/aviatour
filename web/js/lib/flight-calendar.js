@@ -85,7 +85,7 @@ export function openCalendar(trigger, query, months, today, apply, loadFares) {
     const entries = [];
     const prices = new Map();
     const returns = new Map();
-    if (mode === 'exact' && query.destination) {
+    if (mode === 'exact' && query.origin && query.destination) {
       if (step === 'start') {
         const visibleMonths = months.filter(m => m >= view && m <= lastVisible);
         for (const m of visibleMonths) {

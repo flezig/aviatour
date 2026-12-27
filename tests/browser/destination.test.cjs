@@ -65,6 +65,7 @@ test('на телефоне страна и город Тунис различи
     offers: [], incomplete: false, warnings: [], received_at: new Date().toISOString(),
   } }));
   await page.goto(base);
+  await page.locator('[data-start-city="MOW"]').click();
   async function openDestination() {
     await page.locator('[data-field="destination"]').click();
   }
@@ -103,6 +104,7 @@ test('Таиланд и ОАЭ появляются по вводу, выбор 
   const initial = ['any', 'russia', 'turkey', 'egypt', 'tunisia', 'europe', 'asia', 'usa'];
   const visibleScopes = () => menu.locator('[data-region]:visible').evaluateAll(rows => rows.map(row => row.dataset.region));
   await page.goto(base);
+  await page.locator('[data-start-city="MOW"]').click();
   for (const [scope, names] of [
     ['thailand', ['Таил', 'Тайланд', 'Thailand']],
     ['uae', ['ОАЭ', 'эмир', 'Объединённые Арабские Эмираты', 'UAE']],

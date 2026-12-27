@@ -32,7 +32,9 @@ for (const [engine, viewport] of [[chromium, { width: 1280, height: 800 }], [web
     const browser = await engine.launch();
     t.after(() => browser.close());
     const context = await browser.newContext({ viewport });
-    await context.route('**/api/v1/origin', route => route.fulfill({ json: origin }));
+    await context.addInitScript(city => {
+      if (!localStorage.getItem('aviator.origin')) localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+    }, origin);
     await context.route('**/api/v1/home?*', route => route.fulfill({ json: home }));
     const page = await context.newPage();
     await page.addInitScript(list => {

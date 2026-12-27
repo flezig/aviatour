@@ -84,10 +84,46 @@ def app_with(rows):
     return create_app(Settings(token='fixture', marker='123', trs='456'), transport=httpx.MockTransport(handler), now=lambda: NOW), calls
 
 
+def test_no_implicit_departure_or_automatic_fares_in_city_and_season():
+    app, calls = app_with([])
+    with TestClient(app) as client:
+        for path in ('/city/kazan', '/city/moskva', '/city/kazan?from=KZN', '/season/KZN?month=1', '/season/MOW?month=1'):
+            page = client.get(path).text
+            assert 'data-origin=""' in page and 'data-origin-pick' in page and 'id="originSheet"' in page
+            assert 'из&nbsp;Москвы' not in page and 'из&nbsp;Петербурга' not in page
+        assert not [call for call in calls if 'departure_at' in call]
+
+
+@pytest.mark.parametrize('utc,checkin,checkout', [
+    ('2026-12-31T20:59:00+00:00', '2027-01-01', '2027-01-03'),
+    ('2026-12-31T21:00:00+00:00', '2027-01-08', '2027-01-10'),
+    ('2027-01-03T11:00:00+00:00', '2027-01-08', '2027-01-10'),
+])
+def test_weekend_stays_opens_next_friday_in_city_time(utc, checkin, checkout):
+    with TestClient(create_app(Settings(token='fixture'), now=lambda: datetime.fromisoformat(utc))) as client:
+        response = client.get('/stays/kazan/weekend?adults=7', follow_redirects=False)
+        assert response.status_code == 302 and response.headers['cache-control'] == 'no-store'
+        url = urlsplit(response.headers['location'])
+        assert not url.netloc and url.path == '/'
+        assert parse_qs(url.query) == {
+            'service': ['stays'], 'stay-city': ['KZN'], 'adults': ['2'],
+            'checkin': [checkin], 'checkout': [checkout],
+        }
+
+
+def test_weekend_stays_only_for_known_cities_with_hotels():
+    app, calls = app_with([])
+    missing = next(c['slug'] for c in CATALOG.cities if c['code'] not in CATALOG.hotels)
+    with TestClient(app) as client:
+        for slug in (missing, 'not-a-city'):
+            assert client.get(f'/stays/{slug}/weekend', follow_redirects=False).status_code == 404
+        assert not calls
+
+
 def test_city_page_is_ready_html_with_price_months_seo_and_partner_links():
     app, calls = app_with([row(), row(price=Decimal('4500'), departure_at='2026-11-06T19:00:00+03:00', return_at='2026-11-08T18:00:00+03:00', link='/search/MOW0611KZN08111')])
     with TestClient(app) as client:
-        response = client.get('/city/kazan')
+        response = client.get('/city/kazan?from=SVO&fc=MOW')
         page = response.text
         assert response.status_code == 200 and 's-maxage' in response.headers['Cache-Control']
         assert '<title>Казань: билеты из Москвы от 3 181 ₽' in page
@@ -102,7 +138,7 @@ def test_city_page_is_ready_html_with_price_months_seo_and_partner_links():
         searches = [call for call in calls if 'departure_at' in call]
         assert len(searches) == 6 and {call['destination'] for call in searches} == {'KZN'} and {call['origin'] for call in searches} == {'MOW'}
         # Повторный показ — из кеша, без новых запросов к источнику.
-        client.get('/city/kazan')
+        client.get('/city/kazan?from=SVO&fc=MOW')
         assert len([call for call in calls if 'departure_at' in call]) == 6
         assert client.get('/city/nowhere').status_code == 404
 
@@ -110,19 +146,19 @@ def test_city_page_is_ready_html_with_price_months_seo_and_partner_links():
 def test_city_page_without_prices_says_so_and_route_page_is_noindex():
     app, _ = app_with([])
     with TestClient(app) as client:
-        page = client.get('/city/kazan').text
+        page = client.get('/city/kazan?from=SVO&fc=MOW').text
         assert 'нет найденных цен' in page and 'id="months" aria-labelledby="monthsTitle" hidden' in page
         route = client.get('/route/sankt-peterburg-kazan').text
         assert 'noindex' in route and 'Санкт-Петербург — Казань' in route
         assert client.get('/route/moskva-moskva').status_code == 404
 
 
-def test_moscow_page_uses_petersburg_and_fares_endpoint_switches_origin():
+def test_moscow_page_accepts_explicit_petersburg_and_fares_endpoint_switches_origin():
     rows = [row(origin='LED', origin_airport='LED', destination='MOW', destination_airport='SVO', link='/search/LED0210MOW04101'),
             row(origin='LED', origin_airport='LED', link='/search/LED0210KZN04101', price=Decimal('5100'))]
     app, _ = app_with(rows)
     with TestClient(app) as client:
-        assert 'Москва: билеты из Петербурга' in client.get('/city/moskva').text
+        assert 'Москва: билеты из Петербурга' in client.get('/city/moskva?from=LED').text
         body = client.get('/api/v1/city/KZN', params={'from': 'LED'}).json()
         assert body['origin']['code'] == 'LED' and '5 100 ₽' in body['price'] and body['has_prices']
         assert client.get('/api/v1/city/KZN', params={'from': 'KZN'}).status_code == 422

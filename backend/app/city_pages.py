@@ -280,7 +280,7 @@ HEAD = '''<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{title}</title>
   <meta name="description" content="{description}">
-  <meta name="theme-color" content="#f8f7f5">{robots}
+  <meta name="theme-color" content="#f5f6f7">{robots}
   <link rel="canonical" href="{url}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Aviator">
@@ -370,11 +370,18 @@ def population(city):
     return f', население {group(value["value"])} ({value["year"]}, <a href="https://www.wikidata.org/wiki/{esc(city["qid"])}" target="_blank" rel="noopener">Wikidata</a>)'
 
 
-def page(catalog, city, origin, parts, route=False):
+def page(catalog, city, origin=None, parts=None, route=False):
     from .city_rating import badge
     month = datetime.now(ZoneInfo(city['timezone'] or 'UTC')).month
     name = city['name']
     url = f'{SITE}/route/{slug(origin["name"])}-{city["slug"]}' if route else f'{SITE}/city/{city["slug"]}'
+    if origin is None:
+        prompt = '<button type="button" class="btn-primary" data-origin-pick aria-haspopup="dialog">Выбрать город вылета</button>'
+        parts = dict(best=None, price=prompt, months='', stay='', has_prices=False)
+    origin_code = origin['code'] if origin else ''
+    season = f'/season/{city["code"]}'
+    if origin:
+        season += '?from=' + origin['iata'] + ('&fc=' + origin_code if origin['all'] else '')
     best = parts['best']
     price = f' от {money(best.price_minor)}' if best else ''
     if route:
@@ -383,7 +390,8 @@ def page(catalog, city, origin, parts, route=False):
         crumbs = [('Aviator', '/'), ('Города', '/city/'), (name, f'/city/{city["slug"]}'), (f'Из {origin["from"]}', url[len(SITE):])]
         heading = f'{esc(origin["name"])} — {esc(name)}'
     else:
-        title = f'{name}: билеты из {origin["from"]}{price}, когда лететь дешевле — Aviator'
+        title = (f'{name}: билеты из {origin["from"]}{price}, когда лететь дешевле — Aviator' if origin
+                 else f'{name} — авиабилеты и идеи для поездки — Aviator')
         description = f'Когда лететь {city["to"]} дешевле: цены на билеты туда и обратно по месяцам, что посмотреть и где жить. Покупка — на Aviasales.'
         crumbs = [('Aviator', '/'), ('Города', '/city/'), (name, url[len(SITE):])]
         heading = esc(name)
@@ -391,12 +399,12 @@ def page(catalog, city, origin, parts, route=False):
     photo = city.get('photo')
     credit = (f'<p class="caption photo-credit">Фото: <a href="{esc(photo["url"])}" target="_blank" rel="noopener">{esc(photo["title"])}</a> — {esc(photo["author"])}, '
               f'<a href="{esc(photo["license_url"])}" target="_blank" rel="noopener">{esc(photo["license"])}</a></p>') if photo else ''
-    others = [catalog.origin_by_code[code] for code in ROUTE_ORIGINS if code in catalog.origin_by_code and code not in (city['code'], origin['code'])]
+    others = [catalog.origin_by_code[code] for code in ROUTE_ORIGINS if code in catalog.origin_by_code and code not in (city['code'], origin_code)]
     routes = ''.join(f'<li><a href="/route/{slug(other["name"])}-{city["slug"]}">из {esc(other["from"])}</a></li>' for other in others)
     body = f'''
-  <main class="wrap city" id="main" data-city="{esc(city['code'])}" data-origin="{esc(origin['code'])}" data-fixed="{int(route)}">
+  <main class="wrap city" id="main" data-city="{esc(city['code'])}" data-origin="{esc(origin_code)}" data-fixed="{int(route)}">
     {visible}
-    <nav class="season-tabs" aria-label="Разделы города"><a href="{esc(url)}" aria-current="page">О городе</a><a id="citySeason" href="/season/{esc(city['code'])}?from={esc(origin['iata'])}{'&amp;fc='+esc(origin['code']) if origin['all'] else ''}">Сезонный рейтинг</a></nav>
+    <nav class="season-tabs" aria-label="Разделы города"><a href="{esc(url)}" aria-current="page">О городе</a><a id="citySeason" href="{esc(season)}">Сезонный рейтинг</a></nav>
     <section class="city-hero">
       {portrait(city['code'], name, photo, eager=True)}
       <div class="city-head">

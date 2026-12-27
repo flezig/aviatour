@@ -7,6 +7,7 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     const browser = await engine.launch();
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 2 });
+    await page.route('https://yandex.ru/map-widget/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
     await page.goto((process.env.AVIATOR_TEST_URL ?? 'http://localhost:8000') + '/?service=stays');
     const form = page.locator('#hotelSearch');
     const icons = page.locator('.service-tabs svg');
@@ -32,6 +33,12 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     const original = await dubai.locator('img').elementHandle();
     await query.fill('нет такого города');
     assert.equal(await page.locator('#stayCityList button:visible').count(), 0);
+    for (const [text, expected] of [['Пинск', ''], ['Питер', 'LED'], ['rfpfym', 'KZN'], ['Мосвка', 'MOW'], ['Dubai', 'DXB']]) {
+      await query.fill(text);
+      const codes = await page.locator('#stayCityList button:visible').evaluateAll(nodes => nodes.map(n => n.dataset.stayCity));
+      assert.deepEqual(codes, expected ? [expected] : []);
+      assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+    }
     await query.fill('LED');
     await query.press('Enter');
     assert.ok(await page.locator('#stayCityList [data-stay-city="LED"]').evaluate(el => el === document.activeElement));
@@ -59,7 +66,9 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     assert.equal(await form.locator('#stayPlace').innerText(), 'Дубай');
     assert.equal(await form.locator('[name=adults]').inputValue(), '3');
     await page.route('**/go?*', route => route.fulfill({ body: 'OK' }));
-    await form.getByRole('button', { name: 'Найти жильё на Авиасейлс' }).click();
+    await form.getByRole('button', { name: 'Показать отели' }).click();
+    await page.locator('#stayCards .stay-card').first().waitFor();
+    await page.getByRole('button', { name: 'Найти жильё на Авиасейлс' }).click();
     await page.waitForURL('**/go?*');
     const redirect = new URL(page.url()).searchParams;
     assert.equal(redirect.get('s'), 'dxb-home-stay');
@@ -85,7 +94,7 @@ test('Потеря миниатюры оставляет название и в�
   assert.equal(await page.locator('#stayPlace').innerText(), 'Владивосток');
 });
 
-test('Быстрый город заполняет жильё и открывает календарь только без дат', async t => {
+test('Быстрый город сразу показывает отели и сохраняет ранее выбранные даты', async t => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -108,9 +117,12 @@ test('Быстрый город заполняет жильё и открыва�
   await page.keyboard.press('Escape');
   await page.locator('#stayCities').waitFor({ state: 'hidden' });
   await quick.getByRole('button', { name: 'Казань' }).press('Enter');
-  await calendar.waitFor();
+  await page.locator('#stayCards article').first().waitFor();
+  assert.equal(await calendar.isVisible(), false);
   assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
   assert.equal(await quick.isVisible(), false);
+  await page.getByRole('button', { name: 'Выбрать даты', exact: true }).click();
+  await calendar.waitFor();
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('[data-stay-date=checkin]').evaluate(button => button === document.activeElement));
 

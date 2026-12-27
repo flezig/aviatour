@@ -54,7 +54,7 @@ export function stayTime({ stay }) {
   const days = minutes >= 72 * 60 ? Math.floor(minutes / 1440) : 0;
   const hours = Math.floor(minutes / 60) - days * 24;
   const rest = minutes % 60;
-  return '≈ ' + [days && days + ' дн.', hours && hours + ' ч', rest && rest + ' мин'].filter(Boolean).join(' ');
+  return [days && days + ' дн.', hours && hours + ' ч', rest && rest + ' мин'].filter(Boolean).join(' ');
 }
 
 export function arrivalLabel(offer) {
@@ -63,7 +63,7 @@ export function arrivalLabel(offer) {
   const date = homeZone.key === back.key
     ? formatter(offer.origin_timezone, { weekday: 'short' }).format(home).toLocaleLowerCase('ru').replace(/\.$/, '')
     : shortDate(homeZone.key);
-  return `${date}, ≈ ${fmtTime(home, offer.origin_timezone)}`;
+  return `${date}, ${fmtTime(home, offer.origin_timezone)}`;
 }
 
 // После сортировки первый билет в город — лучший по выбранному критерию.
