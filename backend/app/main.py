@@ -22,7 +22,7 @@ from .runtime import TTLCache, RateLimiter
 from .settings import Settings
 from .upstream import Travelpayouts
 from .rules import matches, safe_search_url, safe_hotel_url, safe_stay_url, safe_tour_url, longer_stays
-from . import city_pages, city_rating, scenario_pages, season_pages, showcase
+from . import city_pages, city_rating, scenario_pages, season_pages, showcase, weekend_page
 from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
 from .rating_sources import RatingSources, load_reviewed_data
@@ -536,6 +536,28 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     async def city_fares(city, origin, fixed=False):
         cheapest, received, cache = await city_quotes(city, origin)
         return city_pages.fares(catalog, city, origin, cheapest, received, fixed), cache
+
+    weekend_hotels = data_file('stay-catalog.json', {})
+
+    @app.get('/weekend/{code}', response_class=HTMLResponse)
+    async def personal_weekend(code: str, month: int | None = Query(None, ge=1, le=12),
+                               year: int | None = Query(None, ge=2000, le=2100),
+                               profile: str = Query('balanced', pattern='^(balanced|budget|culture|walk)$'),
+                               temperature: str = Query('mild', pattern='^(cool|mild|warm)$')):
+        city = season_pages.CITIES.get(code)
+        if not city:
+            return not_found()
+        today = now().astimezone(ZoneInfo(city['timezone'] or 'UTC')).date()
+        month = month or today.month
+        year = city_rating.target_year(month, year, today)
+        cc = city['country_code']
+        slug = season_pages.ADVICE.get(cc, {}).get('fcdo')
+        advice = {}
+        if cc != 'RU' and slug:
+            advice = await app.state.city_insights.safety({'advice_slug': slug})
+        return HTMLResponse(weekend_page.page(code, month, year, today, profile, temperature,
+                                              advice, weekend_hotels),
+                            headers={'Cache-Control': 'no-store'})
 
     @app.get('/season/', response_class=HTMLResponse)
     async def season_index(month: int | None = Query(None, ge=1, le=12), q: str = Query('', max_length=100),
