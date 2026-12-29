@@ -30,8 +30,11 @@ jobs:
         run: |
           python -m uvicorn backend.app.main:app --port 8000 > "$RUNNER_TEMP/aviator-server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid"' EXIT
+          python -m uvicorn --app-dir tests/browser rating_fixture:app --port 8001 > "$RUNNER_TEMP/aviator-ratings.log" 2>&1 &
+          ratings_pid=$!
+          trap 'kill "$server_pid" "$ratings_pid"' EXIT
           curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8001/health
           docker run --rm --init --ipc=host --network=host \
             --volume "$GITHUB_WORKSPACE:/work:ro" --workdir /work \
             --volume "$RUNNER_TEMP/aviator-browser/node_modules:/test-deps:ro" --env NODE_PATH=/test-deps \

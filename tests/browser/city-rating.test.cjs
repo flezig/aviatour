@@ -1,7 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
-const base = process.env.AVIATOR_TEST_URL ?? 'http://127.0.0.1:8000';
+// Start rating_fixture.py for these historical checks. Other suites use the real clock.
+const base = process.env.AVIATOR_RATING_TEST_URL ?? process.env.AVIATOR_TEST_URL ?? 'http://127.0.0.1:8001';
+const asOf = '2026-11-25T12:00:00Z';
 const origin = { code: 'MOW', iata: 'SVO', all: true, name: 'Москва', from: 'Москвы' };
 const offer = {
   id: 'kzn-test', city: 'Казань', city_code: 'KZN', destination_airport: 'KZN', origin_airport: 'SVO',
@@ -9,7 +11,7 @@ const offer = {
   origin_timezone: 'Europe/Moscow', destination_timezone: 'Europe/Moscow',
   departure_at: '2026-11-30T23:30:00+03:00', return_at: '2026-12-06T18:00:00+03:00',
   price_minor: 1000000, duration_to: 100, duration_back: 100, transfers: 0, return_transfers: 0,
-  airline: 'SU', flight_number: '100', received_at: new Date().toISOString(),
+  airline: 'SU', flight_number: '100', received_at: asOf,
 };
 const trips = [offer, { ...offer, id: 'sochi-test', city: 'Сочи', city_code: 'AER', transfers: 1 },
   { ...offer, id: 'omsk-test', city: 'Омск', city_code: 'OMS', transfers: null, return_transfers: null }];
@@ -30,7 +32,7 @@ for (const mobile of [false, true]) {
     }, origin);
     await context.route('**/api/v1/home?*', route => route.fulfill({ json: home }));
     const page = await context.newPage();
-    await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));
+    await page.clock.setFixedTime(new Date(asOf));
     const details = [];
     page.on('request', req => {
       if (new URL(req.url()).pathname === '/api/v1/city-rating/KZN') details.push(req.url());
@@ -126,6 +128,7 @@ for (const mobile of [false, true]) {
     const browser = await (mobile ? webkit : chromium).launch();
     t.after(() => browser.close());
     const page = await browser.newPage({ hasTouch: mobile, viewport: { width: mobile ? 390 : 1280, height: 840 } });
+    await page.clock.setFixedTime(new Date(asOf));
     await page.goto(base + '/season/?q=LED&month=12');
     const badge = page.locator('.city-rating[data-rating-city="LED"]');
     const panel = page.locator('#city-rating-popover');
@@ -158,6 +161,7 @@ test('широкая таблица маршрутов прокручивает�
   const browser = await webkit.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
+  await page.clock.setFixedTime(new Date(asOf));
   const url = new URL('/season/KGD?month=12&year=2026', base);
   await page.goto(url.href);
   for (const width of [320, 390, 375]) {

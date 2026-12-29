@@ -33,6 +33,16 @@ def test_real_components_explicit_gaps_and_time_limits():
     assert rating.report("KZN", 11, 2027, TODAY)["available"] == 1
 
 
+@pytest.mark.parametrize("code", ["KZN", "LED"])
+def test_december_rating_expires_after_the_last_confirmed_weekend(code):
+    sunday = rating.report(code, 12, 2026, date(2026, 12, 27))
+    monday = rating.report(code, 12, 2026, date(2026, 12, 28))
+    assert sunday["available"] == 4 and sunday["score"] is not None
+    assert monday["available"] == 3 and monday["score"] is None
+    assert monday["components"][0]["key"] == "activities"
+    assert monday["components"][0]["score"] is None
+
+
 def test_basket_uses_medians_and_requires_all_samples(monkeypatch):
     city = deepcopy(rating.EVIDENCE["KZN"])
     monkeypatch.delitem(rating.SURVEY_CITIES, "KZN")
