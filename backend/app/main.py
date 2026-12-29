@@ -22,7 +22,7 @@ from .runtime import TTLCache, RateLimiter
 from .settings import Settings
 from .upstream import Travelpayouts
 from .rules import matches, safe_search_url, safe_hotel_url, safe_stay_url, safe_tour_url, longer_stays
-from . import city_pages, city_rating, scenario_pages, season_pages, showcase, weekend_page
+from . import city_pages, city_rating, scenario_pages, season_pages, showcase, weekend, weekend_page
 from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
 from .rating_sources import RatingSources, load_reviewed_data
@@ -556,7 +556,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         if cc != 'RU' and slug:
             advice = await app.state.city_insights.safety({'advice_slug': slug})
         return HTMLResponse(weekend_page.page(code, month, year, today, profile, temperature,
-                                              advice, weekend_hotels),
+                                              advice, weekend_hotels, photo=code in photos),
                             headers={'Cache-Control': 'no-store'})
 
     @app.get('/season/', response_class=HTMLResponse)
@@ -576,8 +576,15 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
                             headers={'Cache-Control': page_cache})
 
     async def monthly_city_rating(code, month, year):
-        data = city_rating.report(code, month, year, now().date())
-        return await city_rating.check_advice(data, app.state.city_insights)
+        today = now().date()
+        data = city_rating.report(code, month, year, today)
+        cc = season_pages.CITIES[code]['country_code']
+        slug = season_pages.ADVICE.get(cc, {}).get('fcdo')
+        advice = {}
+        if cc != 'RU' and slug and (data['available'] >= 2 or code in city_rating.EVIDENCE):
+            advice = await app.state.city_insights.safety({'advice_slug': slug})
+        data['weekend'] = weekend.overview(data, today, advice)
+        return await city_rating.check_advice(data, app.state.city_insights, advice)
 
     @app.get('/api/v1/city-rating-index')
     async def rating_index(year: int | None = Query(None, ge=2000, le=2100)):

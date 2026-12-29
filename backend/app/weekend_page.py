@@ -33,15 +33,15 @@ def safety_html(info, cc):
             source += f', <a href="https://www.gov.uk/foreign-travel-advice/{esc(links["fcdo"])}">FCDO для британских граждан</a>'
             if info['updated']:
                 source += f' (обновлено {esc(info["updated"][:10])})'
-    return f'''<section class="season-method"><h2>Безопасность, 20%</h2>
+    return f'''<details class="wk-safety"><summary>Безопасность<span>{'Есть предупреждение' if info['state'] in ('blocked', 'regional') else 'Нет оценки'}</span></summary>
 <p>{MESSAGES[info["state"]]} {source}</p>
 <p>Архивная статистика жертв умышленных убийств на 100 тысяч жителей за год.</p>
 <p><a href="https://data.unodc.org/api/dataset/reports/hom-victim-city">Город, UNODC</a> — {observation("city")}.
 <a href="https://data.worldbank.org/indicator/VC.IHR.PSRC.P5">Страна, Всемирный банк</a> — {observation("country")}.</p>
-<p>Эти данные не измеряют риск для туриста. Оценка безопасности остаётся неизвестной.</p></section>'''
+<p>Эти данные не измеряют риск для туриста. Оценка безопасности остаётся неизвестной.</p></details>'''
 
 
-def page(code, month, year, today, profile, preference, advice, catalog):
+def page(code, month, year, today, profile, preference, advice, catalog, photo=False):
     city = season.CITIES[code]
     data = assess(code, month, year, today, profile, preference, advice, catalog)
     path = '/weekend/' + code
@@ -67,17 +67,32 @@ def page(code, month, year, today, profile, preference, advice, catalog):
     periods.add((year, month))
     months = ''.join(f'<option value="{y}-{m}"{" selected" if (y, m) == (year, month) else ""}>{MONTH_NAMES[m-1]} {y}</option>'
                      for y, m in sorted(periods))
-    body = f'''<header class="season-heading"><div><p>Мои выходные</p><h1>{esc(title)}</h1></div></header>
-<div id="weekend-controls"><form hidden id="weekend-picker"><div class="rating-filters">
+    image = f'<img src="/photos/{esc(code)}.jpg" alt="">' if photo else ''
+    state = data['safety']['state']
+    note = MESSAGES[state] if state in ('unknown', 'blocked', 'regional') else ''
+    if state == 'manual':
+        note = 'Перед поездкой проверьте сводку МЧС.'
+    summary = f'Учтено {data["coverage"]}% веса' if bounds else 'Недостаточно данных'
+    if state in ('blocked', 'regional'):
+        summary = 'Проверьте предупреждение'
+    body = f'''<div class="wk">
+<header class="wk-heading">{image}<div><h1>{esc(city["city"])}</h1>
+<p>{MONTH_NAMES[month-1]} {year}</p></div>
+<button type="button" class="wk-action" id="wk-change" hidden>Изменить</button></header>
+<form hidden id="weekend-picker"><div class="rating-filters">
 <label>Город <select name="city">{cities}</select></label>
 <label>Месяц <select name="period">{months}</select></label>
-<button class="btn-inline" type="submit">Показать</button></div></form></div>
-<section class="season-method">
+<button class="btn-inline" type="submit">Показать</button></div></form>
+<section class="wk-panel">
+<details class="wk-settings"><summary>Настроить</summary>
 {choices("Что важнее", {k: v[0] for k, v in PROFILES.items()}, "profile", profile)}
-{choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}
-<p>Диапазон из 10 при выбранных условиях</p><h2>{result}</h2>
-<p>Подтверждено {data["coverage"]}% веса. Неизвестные показатели могут дать от 0 до 10 каждый. При покрытии меньше 40% диапазон скрыт.</p></section>
-{safety_html(data["safety"], city["country_code"])}'''
+{choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
+<h2>Рейтинг города</h2>
+<strong class="wk-total">{result}</strong>{'<span> / 10</span>' if bounds else ''}
+<p class="wk-hint">{summary}</p>
+'''
+    if profile != 'balanced' or preference != 'mild':
+        body += f'<p class="wk-hint">{PROFILES[profile][0]}, {TEMPERATURES[preference].lower()}</p>'
     places = data['places']
     leisure = f'В справочнике {len(places)} мест. Уточните часы работы перед поездкой.'
     if places:
@@ -109,14 +124,19 @@ def page(code, month, year, today, profile, preference, advice, catalog):
     cards = []
     for label, weight, score, detail in zip(('Чем заняться', 'Расходы', 'Комфорт сезона', 'Передвижение'),
                                             data['weights'], data['scores'], (leisure, cost, climate, mobility)):
-        value = 'Нет оценки' if score is None else number(round(score, 1)) + '/10'
-        cards.append(f'<article><h2>{label}, {weight}%</h2><strong>{value}</strong><div>{detail}</div></article>')
-    body += f'''<div class="season-facts">{"".join(cards)}</div>
-<details class="season-method"><summary>Как считать баллы</summary>
+        value = '—' if score is None else number(round(score, 1))
+        bar = f'<meter min="0" max="10" value="{score:.2f}" aria-label="{label}"></meter>' if score is not None else '<span></span>'
+        cards.append(f'<details class="wk-row"><summary>{label}{bar}<b>{value}</b></summary>'
+                     f'<div>Вес — {weight}%. {detail}</div></details>')
+    body += f'''<div class="wk-rows">{"".join(cards)}</div>
+{safety_html(data["safety"], city["country_code"])}
+{f'<p class="wk-note">{esc(note)}</p>' if note else ''}</section>
+<details class="wk-method"><summary>Почему оценка дана диапазоном?</summary>
+<p>Для каждого неизвестного показателя считаем две границы — 0 и 10 баллов. Безопасность занимает 20% веса. Когда известно меньше 40%, показываем только отдельные показатели.</p>
 <p>Для досуга нужны пять мест в трёх категориях. До пяти баллов дают разные категории, ещё до пяти — число мест с убывающей отдачей. Для любителей культуры учитываем удвоенное число музеев и исторических мест. Афиша отдельно.</p>
 <p>Расходы включают две ночи, четыре обеда и четыре поездки. Справочные цены отелей не подменяют корзину.</p>
 <p>Комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C. При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
 <p>За путь до 10 минут даём 10 баллов, затем вычитаем балл за каждые пять минут до нуля. Берём среднее по 20 проверкам.</p></details>
-<a class="btn-inline" href="{back}">К другим месяцам и источникам</a>'''
+<a class="btn-inline" href="{back}">К другим месяцам и источникам</a></div>'''
     return season.layout(title, 'Выходные с учётом интересов и погоды', path,
                          [('Aviator', '/'), ('Города', '/season/'), (title, path)], body, script='/js/weekend.js')

@@ -48,7 +48,7 @@ def test_catalogue_expiry_and_profile_page():
     with TestClient(create_app(now=lambda: datetime(2026, 12, 29, tzinfo=UTC))) as client:
         response = client.get('/weekend/KZN?month=1&profile=budget&temperature=cool')
         assert response.status_code == 200 and 'январь 2027' in response.text
-        assert 'Расходы, 35%' in response.text and 'Справочные цены' in response.text
+        assert 'Вес — 35%' in response.text and 'Справочные цены' in response.text
         assert 'Архивная статистика' in response.text and 'МЧС России' in response.text
         assert client.get('/weekend/unknown').status_code == 404
         assert client.get('/weekend/KZN?profile=invalid').status_code == 422

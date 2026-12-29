@@ -71,7 +71,7 @@ for (const mobile of [false, true]) {
       assert.match(await panel.locator('.city-rating-gaps').innerText(), /гостиницах|маршрут/);
     } else {
       assert.match(await panel.innerText(), /Росстат/);
-      assert.match(await card.innerText(), /7,0/);
+      assert.match(await card.innerText(), /5,1–7,1/);
     }
     assert.equal(await page.locator('#detail').isVisible(), false);
     const box = await panel.boundingBox();

@@ -11,7 +11,15 @@ picker.addEventListener('submit', event => {
   url.searchParams.set('year', year);
   location.assign(url);
 });
-picker.hidden = false;
+const change = document.querySelector('#wk-change');
+change.hidden = false;
+change.setAttribute('aria-controls', picker.id);
+change.setAttribute('aria-expanded', 'false');
+change.addEventListener('click', () => {
+  picker.hidden = !picker.hidden;
+  change.setAttribute('aria-expanded', String(!picker.hidden));
+  change.textContent = picker.hidden ? 'Изменить' : 'Закрыть';
+});
 
 const dates = document.querySelector('#weekend-stay');
 if (dates) {

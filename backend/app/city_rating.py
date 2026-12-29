@@ -348,12 +348,13 @@ def report(code, month, year, today):
                 available=available, components=components, notice=None, verdict=verdict)
 
 
-async def check_advice(data, insights):
+async def check_advice(data, insights, advice=None):
     cc = season.CITIES[data["code"]]["country_code"]
     if data["score"] is None or cc == "RU":
         return data
     slug = season.ADVICE.get(cc, {}).get("fcdo")
-    advice = await insights.safety({"advice_slug": slug}) if slug else {}
+    if advice is None:
+        advice = await insights.safety({"advice_slug": slug}) if slug else {}
     alerts = advice.get("alerts", [])
     if advice.get("status") == "published":
         return data
@@ -383,19 +384,18 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if code not in season.CITIES:
         return ""
     today = today or date.today()
-    value = coverage_index(year, today)[code][month - 1]
-    numeric = None
-    if checked_report is not None:
-        numeric = checked_report["score"]
-        value = str(checked_report["available"])
-    elif value == "4" and season.CITIES[code]["country_code"] == "RU":
-        numeric = report(code, month, year, today)["score"]
-    if numeric is None and (value != "4" or checked_report is not None):
+    from .weekend import domestic_bounds
+    if checked_report and "weekend" in checked_report:
+        bounds = checked_report["weekend"]["bounds"]
+    else:
+        bounds = domestic_bounds(code, month, year, today)
+    if not bounds:
         return ""
-    hidden = " hidden" if numeric is None else ""
-    display = "" if numeric is None else f"{numeric:.1f}".replace(".", ",") + "<small>/10</small>"
+    hidden = ""
+    interval = "–".join(f"{n:.1f}".replace(".", ",") for n in bounds)
+    display = interval + "<small>/10</small>"
     label = "Рейтинг города"
-    aria = esc(f'{label} {season.CITIES[code]["city"]}' + (f", {numeric:.1f} из 10".replace(".", ",") if numeric is not None else ""))
+    aria = esc(f'{label} {season.CITIES[code]["city"]}, {interval} из 10')
     year_attr = f' data-rating-year="{year}"' if year is not None else ""
     href = season.link(code, month, origin, year=year) + "#city-rating"
     return (f'<a{hidden} class="city-rating" data-rating-city="{esc(code)}" data-rating-month="{month}"{year_attr} '
@@ -512,7 +512,8 @@ def report_html(data, today, origin, other_month, *, photo=False):
     rows = "".join(row(c) for c in data["components"])
     icons = {"activities": "ticket", "cost": "wallet", "climate": "sun", "mobility": "pin"}
     cells = []
-    for c in data["components"]:
+    view = data.get("weekend")
+    for c in (view or data)["components"]:
         score = c["score"]
         value = f"{score:.1f}".replace(".", ",") if score is not None else "—"
         scale = (f'<svg class="rating-scale" aria-hidden="true"><rect width="{round(score * 10)}%" height="100%"/></svg>'
@@ -524,15 +525,23 @@ def report_html(data, today, origin, other_month, *, photo=False):
     value = f"{numeric:.1f}".replace(".", ",") + "<small>/10</small>" if numeric is not None else f'{data["available"]} из 4'
     formula = (" + ".join(f'{c["score"]:.1f} × {c["weight"]}%'.replace(".", ",") for c in data["components"])
                + '. После округления до десятых — ' + f'{numeric:.1f}'.replace('.', ',') + '.') if numeric is not None else ""
+    note = data["notice"] or data["verdict"]
+    personalize = ""
+    if view:
+        interval = view["bounds"]
+        value = ("–".join(f"{n:.1f}".replace(".", ",") for n in interval) + "<small>/10</small>"
+                 if interval else "Нет итога")
+        note = view["note"]
+        personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
     return ('<section class="season-method city-rating-report" id="city-rating">'
             f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'
             f'<p>{esc(data["city"])}</p><p><time datetime="{data["year"]}-{data["month"]:02d}">{MONTH_NAMES[data["month"] - 1]} {data["year"]}</time></p>'
-            f'</header><div class="rating-lead"><strong>{value}</strong><span>{esc(data["notice"] or data["verdict"])}</span></div></div>'
+            f'</header><div class="rating-lead"><strong>{value}</strong><span>{esc(note)}</span></div>{personalize}</div>'
             '<div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th>'
             '<th scope="col">Балл из 10</th><th scope="col">Основание</th></tr></thead>'
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
-            '<p>Умножаем баллы на веса и складываем. '
+            '<p>Для диапазона учитываем досуг (30%), расходы (20%), климат (20%), передвижение (10%) и неизвестную безопасность (20%). Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 

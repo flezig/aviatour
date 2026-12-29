@@ -19,11 +19,14 @@ test('Мои выходные сохраняют профиль и показы�
   await page.goto(base + '/weekend/KZN?month=1&year=' + year);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
   const input = page.locator('#weekend-stay input');
+  await page.locator('.wk-row summary').filter({ hasText: 'Расходы' }).click();
   await input.fill(year + '-01-15');
   await page.getByText(/за две ночи со сборами/).waitFor();
   await input.fill(year + '-01-16');
   await page.getByText(/Подтверждённых тарифов на эти даты нет/).waitFor();
+  await page.getByText('Настроить', { exact: true }).click();
   await page.getByText('Сэкономить', { exact: true }).click();
+  await page.locator('#wk-change').click();
   await page.locator('[name=city]').selectOption('LED');
   await page.getByText('Показать', { exact: true }).click();
   await page.waitForURL(/weekend\/LED/);

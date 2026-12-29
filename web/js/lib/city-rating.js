@@ -42,14 +42,15 @@ function reportFor(badge) {
   return read('/api/v1/city-rating/' + encodeURIComponent(ratingCity) + '?' + query);
 }
 const hasScore = report => report.available === 4 && Number.isFinite(report.score);
-const scoreValue = report => hasScore(report)
+const interval = report => report.weekend?.bounds?.map(n => scoreFormat.format(n)).join('–');
+const scoreValue = report => interval(report) ? interval(report) + '<small>/10</small>' : hasScore(report)
   ? `${scoreFormat.format(report.score)}<small>/10</small>` : `${esc(report.available)} из 4`;
 
 function setValue(badge, report) {
-  badge.hidden = !hasScore(report);
+  badge.hidden = report.weekend ? !interval(report) : !hasScore(report);
   if (badge.hidden) return;
   badge.querySelector('.city-rating-value').innerHTML = scoreValue(report);
-  badge.setAttribute('aria-label', 'Рейтинг города ' + badge.dataset.ratingName + ', ' + scoreFormat.format(report.score) + ' из 10');
+  badge.setAttribute('aria-label', 'Рейтинг города ' + badge.dataset.ratingName + ', ' + (interval(report) || scoreFormat.format(report.score)) + ' из 10');
 }
 
 async function enhance(badge) {
@@ -65,7 +66,7 @@ async function enhance(badge) {
     const count = index[ratingCity]?.[Number(ratingMonth) - 1];
     if (!/^[0-4]$/.test(count)) throw new Error();
     if (!badge.isConnected) return;
-    if (count === '4') {
+    if (Number(count) >= 2) {
       // A complete set can still have its score withheld by the travel advisory.
       const report = await reportFor(badge);
       if (badge.isConnected) setValue(badge, report);
@@ -82,12 +83,12 @@ function sources(items) {
 }
 
 function verdict(report) {
-  return report.notice || report.verdict || (hasScore(report)
+  return report.weekend?.note || report.notice || report.verdict || (hasScore(report)
     ? 'Все четыре показателя вошли в оценку.' : 'Для общей оценки нужны все четыре показателя.');
 }
 function summary(report) {
   const icons = { activities: 'ticket', cost: 'wallet', climate: 'sun', mobility: 'pin' };
-  const rows = report.components.map(item => {
+  const rows = (report.weekend || report).components.map(item => {
     const known = Number.isFinite(item.score);
     const scale = known
       ? `<svg class="rating-scale" aria-hidden="true"><rect width="${Math.round(item.score * 10)}%" height="100%"/></svg>`
@@ -96,6 +97,7 @@ function summary(report) {
       <td>${scale}${esc(item.fact || item.budget_label || item.gap || item.missing[0] || item.detail)}</td></tr>`;
   }).join('');
   return `<div class="rating-lead"><strong>${scoreValue(report)}</strong><p>${esc(verdict(report))}</p></div>
+    ${report.weekend ? `<a class="btn-inline" href="${esc(report.weekend.url)}">Настроить и проверить безопасность</a>` : ''}
     <div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th><th scope="col">Балл из 10</th>
     <th scope="col">Основание</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -105,8 +107,8 @@ function evidence(report, pageUrl) {
   comparisonUrl.hash = 'rating-comparison';
   const formula = hasScore(report) ? report.components.map(item => scoreFormat.format(item.score) + ' × ' + item.weight + '%').join(' + ')
     + '. После округления до десятых — ' + scoreFormat.format(report.score) + '.' : '';
-  return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников"><h3>Общая оценка</h3>
-    <p>${hasScore(report) ? 'Умножаем баллы на веса и складываем. ' + formula : esc(verdict(report))}</p>`
+  return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников"><h3>Исходные данные по четырём показателям</h3>
+    <p>${hasScore(report) ? 'Прежний расчёт без безопасности. ' + formula : esc(verdict(report))}</p>`
     + report.components.map(item => `<section><h3>${esc(item.label)} (${esc(item.weight)}%)</h3><p>${esc(item.detail)}</p>
       ${item.missing.length ? `<p><b>Чего не хватает.</b> ${esc(item.missing.join(' '))}</p>` : ''}
       ${item.trip_detail ? `<p><b>Цены на конкретные выходные.</b> ${esc(item.trip_detail)}</p>` : ''}

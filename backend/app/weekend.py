@@ -98,12 +98,12 @@ def lodging(catalog, code, today):
     return dict(price=median(h['nightRub'] for h in hotels), count=len(hotels), date=catalog['observed'])
 
 
-def assess(code, month, year, today, profile, preference, advice, catalog):
+def assess(code, month, year, today, profile, preference, advice, catalog, report=None):
     safety = safety_context(code, advice)
     weights = PROFILES[profile][1]
     activity, places, events = venues(code, month, year, today, profile == 'culture')
     movement, minutes = mobility(base.ROUTES.get(code), month, year, today)
-    cost = base.report(code, month, year, today)['components'][1]
+    cost = (report or base.report(code, month, year, today))['components'][1]
     weather, light = climate(code, month, year, preference)
     scores = (activity, cost['score'], weather, movement)
     covered = sum(w for w, s in zip(weights, scores) if s is not None)
@@ -115,3 +115,37 @@ def assess(code, month, year, today, profile, preference, advice, catalog):
     return dict(scores=scores, weights=weights, coverage=covered, bounds=bounds,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, cost=cost['fact'], lodging=lodging(catalog, code, today))
+
+
+def overview(report, today, advice=None):
+    """Small public projection for catalogue badges and the monthly breakdown."""
+    code, month, year = report['code'], report['month'], report['year']
+    data = assess(code, month, year, today, 'balanced', 'mild', advice or {}, {}, report)
+    state = data['safety']['state']
+    message = {
+        'manual': 'Сверьте предупреждения МЧС.',
+        'unknown': 'Не удалось проверить предупреждения.',
+        'regional': 'Есть региональное предупреждение FCDO.',
+        'blocked': 'Есть предупреждение FCDO о поездках.',
+        'published': 'Безопасность города не оценена.',
+    }[state]
+    facts = [f"В справочнике мест — {len(data['places'])}. Афиша учитывается отдельно.",
+             data['cost'], report['components'][2]['fact'],
+             f"Медиана пути — {base.number(round(data['minutes'], 1))} мин." if data['minutes'] is not None
+             else 'Нет полной выборки маршрутов.']
+    if data['light'] is not None:
+        facts[2] += f" Световой день около {base.number(round(data['light'], 1))} ч."
+    rows = [dict(key=item['key'], label=item['label'], weight=weight, fact=fact,
+                 score=round(score, 1) if score is not None else None)
+            for item, weight, fact, score in zip(report['components'], data['weights'], facts, data['scores'])]
+    return dict(bounds=data['bounds'], coverage=data['coverage'], components=rows,
+                safety=data['safety'], note=f"Учтено {data['coverage']}% веса. {message}",
+                url=f'/weekend/{code}?month={month}&year={year}')
+
+
+def domestic_bounds(code, month, year, today):
+    if season.CITIES[code]['country_code'] != 'RU':
+        return None
+    if code not in base.EVIDENCE and code not in base.SURVEY_CITIES:
+        return None
+    return overview(base.report(code, month, year, today), today)['bounds']
