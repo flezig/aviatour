@@ -754,7 +754,7 @@ function openDetail(offer, tripRow = null) {
         </details>
       </div>
     </article>
-    <a class="btn-inline" href="/cabin-bags.html?airline=${encodeURIComponent(offer.airline || '')}" target="_blank" rel="noopener">Размеры ручной клади и доплаты</a>
+    <a class="btn-inline" href="/cabin-bags.html?airline=${encodeURIComponent(offer.airline || '')}" target="_blank" rel="noopener">Тарифы, багаж и ручная кладь</a>
     ${!past ? otherDates(offer) : ''}
     ${hotel ? hotelBlock(offer, hotel) : ''}
     ${hint ? `<section class="idea">

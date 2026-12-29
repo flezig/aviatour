@@ -57,3 +57,26 @@
   .bag-price::before { content:'Доплата — '; }
   .bag-row + tr td { padding:0 14px 12px; }
 }
+.bags [hidden] { display:none; }
+.guide-switch { display:flex; background:var(--line); padding:4px; border-radius:14px; max-width:380px; margin-bottom:18px; }
+.guide-switch button { flex:1; min-height:44px; border-radius:11px; font-weight:600; color:var(--ink-2); }
+.guide-switch [aria-pressed=true] { background:var(--card); color:var(--ink); box-shadow:0 1px 4px #0001; }
+.fare-options { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; }
+.fare-options label { display:flex; align-items:center; gap:7px; background:var(--card); padding:10px 12px; min-height:44px; border-radius:12px; font-size:14px; cursor:pointer; }
+.fare-options label:has(:checked) { background:var(--ink); color:white; }
+.fare-options input { accent-color:var(--brand); width:16px; height:16px; }
+.fare-table { --wash:#dff4e8; }
+.fare-table th:first-child { width:29%; }
+.fare-table th:nth-child(2) { width:15%; }
+.fare-table .term { font-size:14px; padding-right:6px; }
+.included { color:#146543; font-weight:600; }
+.absent { color:var(--ink-2); }
+@media(max-width:720px) {
+  .fare-options { display:grid; grid-template-columns:1fr 1fr; }
+  .fare-options label { padding:8px; font-size:13px; }
+  .fare-options input { flex-shrink:0; }
+  .fare-table .bag-row { grid-template-columns:1fr 1fr 14px; gap:10px; }
+  .fare-table .term { grid-column:1; }
+  .fare-table .term:nth-child(odd) { grid-column:2/4; }
+  .term::before { content:attr(data-label); display:block; font-size:12px; color:var(--ink-2); margin-bottom:3px; }
+}

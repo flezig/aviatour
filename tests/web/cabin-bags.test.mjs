@@ -28,3 +28,21 @@ test('Проверка всех сторон, веса, неизвестных �
   assert.equal(fits(airline('IO'), [50,35,15], 4), false);
   assert.equal(fits(airline('IO'), [45,35,15], 4), true);
 });
+
+import { fares, matchesFare } from '../../web/js/lib/airline-fares.js';
+
+test('Тарифы связаны с перевозчиками и источниками, фильтры различают деньги и ваучеры', () => {
+  for (const [code, { rows, url, note }] of Object.entries(fares)) {
+    assert.ok(airline(code) && url.startsWith('https://') && note && rows.length);
+    assert.equal(new Set(rows.map(row => row[0])).size, rows.length);
+    for (const row of rows) {
+      assert.equal(row.length, 5);
+      assert.equal(matchesFare(row, {}), true);
+    }
+  }
+  for (const row of fares.FZ.rows) assert.equal(matchesFare(row, {refund:true}), false);
+  assert.equal(matchesFare(fares.G9.rows[0], {refund:true}), false);
+  assert.equal(matchesFare(fares.WZ.rows[1], {seat:true}), false);
+  const all = {refund:true, change:true, seat:true, hold:true};
+  assert.deepEqual(fares.SU.rows.filter(row => matchesFare(row, all)).map(row => row[0]), ['Максимум']);
+});
