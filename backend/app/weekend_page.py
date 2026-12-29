@@ -10,9 +10,9 @@ from .weekend import PROFILES, assess
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
-    'unknown': 'Проверить предупреждения не удалось. Диапазон скрыт.',
-    'blocked': 'FCDO предупреждает о поездках по направлению. Диапазон скрыт.',
-    'regional': 'FCDO предупреждает о поездках в отдельные районы. До сверки маршрута диапазон скрыт.',
+    'unknown': 'Проверить предупреждения не удалось. Балл скрыт.',
+    'blocked': 'FCDO предупреждает о поездках по направлению. Балл скрыт.',
+    'regional': 'FCDO предупреждает о поездках в отдельные районы. До сверки маршрута балл скрыт.',
     'manual': 'Автоматической проверки предупреждений для России нет. Проверьте сводку МЧС.',
     'published': 'В полученном ответе FCDO нет отметки об ограничении поездок.',
 }
@@ -57,8 +57,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         return f'<p>{label}</p><nav class="season-mode" aria-label="{label}">{"".join(items)}</nav>'
 
     title = f'{city["city"]}, {MONTH_NAMES[month - 1].lower()} {year}'
-    bounds = data['bounds']
-    result = '–'.join(f'{v:.1f}'.replace('.', ',') for v in bounds) if bounds else 'Нет итога'
+    total = data['score']
+    result = f'{total:.1f}'.replace('.', ',') if total is not None else 'Нет итога'
     codes = {code, *base.EVIDENCE, *base.ROUTES, *base.SURVEY_CITIES, *base.GUIDES}
     codes.intersection_update(season.CITIES)
     cities = ''.join(f'<option value="{k}"{" selected" if code == k else ""}>{esc(season.CITIES[k]["city"])} ({k})</option>'
@@ -72,7 +72,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     note = MESSAGES[state] if state in ('unknown', 'blocked', 'regional') else ''
     if state == 'manual':
         note = 'Перед поездкой проверьте сводку МЧС.'
-    summary = f'Учтено {data["coverage"]}% веса' if bounds else 'Недостаточно данных'
+    summary = f'Учтено {data["coverage"]}% веса' if total is not None else 'Недостаточно данных'
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
     body = f'''<div class="wk">
@@ -88,7 +88,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {choices("Что важнее", {k: v[0] for k, v in PROFILES.items()}, "profile", profile)}
 {choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
-<strong class="wk-total">{result}</strong>{'<span> / 10</span>' if bounds else ''}
+<strong class="wk-total">{result}</strong>{'<span> / 10</span>' if total is not None else ''}
 <p class="wk-hint">{summary}</p>
 '''
     if profile != 'balanced' or preference != 'mild':
@@ -131,8 +131,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     body += f'''<div class="wk-rows">{"".join(cards)}</div>
 {safety_html(data["safety"], city["country_code"])}
 {f'<p class="wk-note">{esc(note)}</p>' if note else ''}</section>
-<details class="wk-method"><summary>Почему оценка дана диапазоном?</summary>
-<p>Для каждого неизвестного показателя считаем две границы — 0 и 10 баллов. Безопасность занимает 20% веса. Когда известно меньше 40%, показываем только отдельные показатели.</p>
+<details class="wk-method"><summary>Как рассчитан рейтинг?</summary>
+<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Безопасность пока без балла, её вес 20% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
 <p>Для досуга нужны пять мест в трёх категориях. До пяти баллов дают разные категории, ещё до пяти — число мест с убывающей отдачей. Для любителей культуры учитываем удвоенное число музеев и исторических мест. Афиша отдельно.</p>
 <p>Расходы включают две ночи, четыре обеда и четыре поездки. Справочные цены отелей не подменяют корзину.</p>
 <p>Комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C. При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>

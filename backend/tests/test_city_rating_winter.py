@@ -39,8 +39,8 @@ def test_dates_and_coverage_across_year_end():
             if code not in NEW_CITIES:
                 continue
             page = client.get(f"/season/{code}?month=12&year=2026").text
-            interval = "–".join(f"{v:.1f}".replace(".", ",") for v in data["weekend"]["bounds"])
-            assert interval + "<small>/10</small>" in page
+            formatted = f'{data["weekend"]["score"]:.1f}'.replace(".", ",")
+            assert formatted + "<small>/10</small>" in page
             assert "Посмотреть время пешком по маршрутам" in page
             data = client.get(f"/api/v1/city-rating/{code}?month=1&year=2027").json()
             assert jan[code][0] == str(data["available"]) == "3"

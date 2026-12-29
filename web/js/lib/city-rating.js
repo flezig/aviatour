@@ -42,15 +42,15 @@ function reportFor(badge) {
   return read('/api/v1/city-rating/' + encodeURIComponent(ratingCity) + '?' + query);
 }
 const hasScore = report => report.available === 4 && Number.isFinite(report.score);
-const interval = report => report.weekend?.bounds?.map(n => scoreFormat.format(n)).join('–');
-const scoreValue = report => interval(report) ? interval(report) + '<small>/10</small>' : hasScore(report)
+const total = report => Number.isFinite(report.weekend?.score) ? scoreFormat.format(report.weekend.score) : null;
+const scoreValue = report => total(report) ? total(report) + '<small>/10</small>' : !report.weekend && hasScore(report)
   ? `${scoreFormat.format(report.score)}<small>/10</small>` : `${esc(report.available)} из 4`;
 
 function setValue(badge, report) {
-  badge.hidden = report.weekend ? !interval(report) : !hasScore(report);
+  badge.hidden = report.weekend ? !total(report) : !hasScore(report);
   if (badge.hidden) return;
   badge.querySelector('.city-rating-value').innerHTML = scoreValue(report);
-  badge.setAttribute('aria-label', 'Рейтинг города ' + badge.dataset.ratingName + ', ' + (interval(report) || scoreFormat.format(report.score)) + ' из 10');
+  badge.setAttribute('aria-label', 'Рейтинг города ' + badge.dataset.ratingName + ', ' + (total(report) || scoreFormat.format(report.score)) + ' из 10');
 }
 
 async function enhance(badge) {

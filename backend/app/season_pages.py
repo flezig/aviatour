@@ -149,9 +149,9 @@ def directory(catalog, month, query, today, photos, full=False, page=1, checked=
     checked = checked or {}
     codes = matching_codes(query)
     if full:
-        from .weekend import domestic_bounds
-        codes = [c for c in codes if domestic_bounds(c, month, year, today)
-                 or checked.get(c, {}).get("weekend", {}).get("bounds")]
+        from .weekend import domestic_score
+        codes = [c for c in codes if domestic_score(c, month, year, today) is not None
+                 or checked.get(c, {}).get("weekend", {}).get("score") is not None]
     airport_match = BY_IATA.get(query.strip().upper(), {}).get("city_code")
     needle = search_term(query)
     featured = ("LED", "KZN", "MOW", "IST")
@@ -200,7 +200,7 @@ def directory(catalog, month, query, today, photos, full=False, page=1, checked=
 <label class="rating-query"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
 <span class="sr-only">Город или код аэропорта</span><input type="search" name="q" maxlength="100" value="{esc(query)}" placeholder="Город или код аэропорта"></label>
 <label><span class="sr-only">Месяц</span><select name="month">{options}</select></label>
-<label class="rating-only"><input type="checkbox" name="full" value="1"{" checked" if full else ""}>Только с диапазоном оценки</label>
+<label class="rating-only"><input type="checkbox" name="full" value="1"{" checked" if full else ""}>Только с оценкой</label>
 <button type="submit" class="btn-inline">Найти город</button></form>
 <div id="rating-results"><p class="sr-only" role="status">Найдено городов: {len(codes)}</p>{results}{pagination}</div></section>
 <aside class="rating-slot" aria-label="Подробности рейтинга"></aside></div>

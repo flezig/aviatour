@@ -108,11 +108,11 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     scores = (activity, cost['score'], weather, movement)
     covered = sum(w for w, s in zip(weights, scores) if s is not None)
     partial = sum(w * s for w, s in zip(weights, scores) if s is not None)
-    # No synthetic safety points. Missing criteria retain their full possible range.
-    bounds = None
+    # Normalise known weights only. Safety warnings still override the score.
+    score = None
     if covered >= 40 and safety['state'] not in ('unknown', 'blocked', 'regional'):
-        bounds = (round(partial / 100, 1), round(partial / 100 + (100 - covered) / 10, 1))
-    return dict(scores=scores, weights=weights, coverage=covered, bounds=bounds,
+        score = math.floor(partial / covered * 10 + 0.5) / 10
+    return dict(scores=scores, weights=weights, coverage=covered, score=score,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, cost=cost['fact'], lodging=lodging(catalog, code, today))
 
@@ -138,14 +138,14 @@ def overview(report, today, advice=None):
     rows = [dict(key=item['key'], label=item['label'], weight=weight, fact=fact,
                  score=round(score, 1) if score is not None else None)
             for item, weight, fact, score in zip(report['components'], data['weights'], facts, data['scores'])]
-    return dict(bounds=data['bounds'], coverage=data['coverage'], components=rows,
+    return dict(score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=f"Учтено {data['coverage']}% веса. {message}",
                 url=f'/weekend/{code}?month={month}&year={year}')
 
 
-def domestic_bounds(code, month, year, today):
+def domestic_score(code, month, year, today):
     if season.CITIES[code]['country_code'] != 'RU':
         return None
     if code not in base.EVIDENCE and code not in base.SURVEY_CITIES:
         return None
-    return overview(base.report(code, month, year, today), today)['bounds']
+    return overview(base.report(code, month, year, today), today)['score']

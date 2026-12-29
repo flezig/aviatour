@@ -384,18 +384,18 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if code not in season.CITIES:
         return ""
     today = today or date.today()
-    from .weekend import domestic_bounds
+    from .weekend import domestic_score
     if checked_report and "weekend" in checked_report:
-        bounds = checked_report["weekend"]["bounds"]
+        score = checked_report["weekend"]["score"]
     else:
-        bounds = domestic_bounds(code, month, year, today)
-    if not bounds:
+        score = domestic_score(code, month, year, today)
+    if score is None:
         return ""
     hidden = ""
-    interval = "–".join(f"{n:.1f}".replace(".", ",") for n in bounds)
-    display = interval + "<small>/10</small>"
+    formatted = f"{score:.1f}".replace(".", ",")
+    display = formatted + "<small>/10</small>"
     label = "Рейтинг города"
-    aria = esc(f'{label} {season.CITIES[code]["city"]}, {interval} из 10')
+    aria = esc(f'{label} {season.CITIES[code]["city"]}, {formatted} из 10')
     year_attr = f' data-rating-year="{year}"' if year is not None else ""
     href = season.link(code, month, origin, year=year) + "#city-rating"
     return (f'<a{hidden} class="city-rating" data-rating-city="{esc(code)}" data-rating-month="{month}"{year_attr} '
@@ -528,9 +528,9 @@ def report_html(data, today, origin, other_month, *, photo=False):
     note = data["notice"] or data["verdict"]
     personalize = ""
     if view:
-        interval = view["bounds"]
-        value = ("–".join(f"{n:.1f}".replace(".", ",") for n in interval) + "<small>/10</small>"
-                 if interval else "Нет итога")
+        total = view["score"]
+        value = (f"{total:.1f}".replace(".", ",") + "<small>/10</small>"
+                 if total is not None else "Нет итога")
         note = view["note"]
         personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
     return ('<section class="season-method city-rating-report" id="city-rating">'
@@ -541,7 +541,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
             '<th scope="col">Балл из 10</th><th scope="col">Основание</th></tr></thead>'
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
-            '<p>Для диапазона учитываем досуг (30%), расходы (20%), климат (20%), передвижение (10%) и неизвестную безопасность (20%). Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
+            '<p>Складываем произведения баллов на веса и делим на сумму известных весов. Досуг — 30%, расходы и климат — по 20%, передвижение — 10%. Безопасность (20%) пока без оценки. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 

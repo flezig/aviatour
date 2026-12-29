@@ -9,14 +9,14 @@ from app.main import create_app
 TODAY = date(2026, 12, 29)
 
 
-def test_expired_events_leave_inventory_and_bounds():
+def test_expired_events_leave_inventory_and_score():
     data = w.assess('KZN', 12, 2026, TODAY, 'balanced', 'mild', {}, {})
     assert not data['events'] and len(data['places']) == 8
-    assert data['coverage'] == 80 and data['bounds'] == (5.1, 7.1)
+    assert data['coverage'] == 80 and data['score'] == 6.4
     assert 0 < data['scores'][3] < 10
     jan = w.assess('KZN', 1, 2027, TODAY, 'budget', 'cool', {}, {})
     assert jan['scores'][1] is None and jan['coverage'] == 45
-    assert jan['bounds'][1] - jan['bounds'][0] == pytest.approx(5.5)
+    assert jan['score'] == 7.5
     assert jan['events']
     assert all(sum(weights) == 80 for _, weights in w.PROFILES.values())
 
@@ -26,10 +26,10 @@ def test_expired_events_leave_inventory_and_bounds():
     ({'status': 'warning', 'alerts': ['avoid_all_travel_to_parts']}, 'regional'),
     ({'status': 'warning', 'alerts': ['avoid_all_travel']}, 'blocked'),
 ])
-def test_advisory_blocks_range_even_with_sufficient_weight(advice, state):
+def test_advisory_blocks_score_even_with_sufficient_weight(advice, state):
     data = w.assess('TBS', 12, 2026, TODAY, 'walk', 'cool', advice, {})
     assert data['coverage'] >= 40
-    assert data['safety']['state'] == state and data['bounds'] is None
+    assert data['safety']['state'] == state and data['score'] is None
 
 
 def test_city_country_separate_and_climate():

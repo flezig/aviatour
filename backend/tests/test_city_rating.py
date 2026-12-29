@@ -251,9 +251,9 @@ def test_verified_december_expansion_matches_public_rating(code, available, scor
         assert cost["score"] is None and cost["missing"]
         assert rating.badge(code, 12, year=2026, today=checked) == ""
     else:
-        bounds = data["weekend"]["bounds"]
-        assert bounds[1] - bounds[0] == pytest.approx(2)
-        formatted = "–".join(f"{n:.1f}".replace(".", ",") for n in bounds)
+        total = data["weekend"]["score"]
+        assert 0 <= total <= 10
+        formatted = f"{total:.1f}".replace(".", ",")
         assert f"{formatted}<small>/10</small>" in page
         assert f"{formatted}<small>/10</small>" in rating.badge(code, 12, year=2026, today=checked)
     assert rating.report(code, 12, 2027, date(2027, 11, 26))["available"] == 1

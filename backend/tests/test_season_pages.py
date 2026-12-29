@@ -57,7 +57,7 @@ def test_rating_directory_search_filters_and_month_links():
         cities = client.get("/season/", params={"q": "Питер", "month": 12}).text
         assert cities.index('data-rating-city="LED"') < cities.index("Питерборо")
         moscow = client.get("/season/?q=SVO&month=12&full=1").text
-        assert 'data-rating-city="MOW"' in moscow and '4,8–6,8<small>/10' in moscow
+        assert 'data-rating-city="MOW"' in moscow and '6,0<small>/10' in moscow
         partial = client.get("/season/?q=SAW&month=12").text
         assert "/season/IST?" in partial and 'data-rating-city="IST"' not in partial
         assert 'data-rating-city="IST"' not in client.get("/season/?q=SAW&month=12&full=1").text
