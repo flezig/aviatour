@@ -53,6 +53,7 @@ class Fare(BaseModel):
     flight_number: str | None = Field(default=None, pattern=r"^[A-Za-z0-9 -]{1,12}$")
     expires_at: AwareDatetime | None = None
     availability: Literal["available", "unknown", "unavailable"] | None = None
+    duration_to: int | None = Field(default=None, ge=0)
 
     @property
     def id(self) -> str:

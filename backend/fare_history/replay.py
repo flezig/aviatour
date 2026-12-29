@@ -53,11 +53,17 @@ def select(general: list[Fare], day: date) -> dict[str, list[str]]:
                 **{name: sorted(values, key=values.get)[:LIMIT] for name, values in scores.items()})
 
 
-def benchmark(db: Connection, month: str, until: date) -> dict:
+def benchmark(db: Connection, month: str, until: date, *, since: date | None = None, limit: int = LIMIT) -> dict:
+    if since is not None and since > until:
+        raise ValueError("Начало проверки позже её окончания")
+    if not 1 <= limit <= LIMIT:
+        raise ValueError(f"Допустимо от 1 до {LIMIT} проверок на город")
     totals = {name: dict(hits=0, checks=0) for name in RULES}
     capacity = 0
     cases, skipped = [], []
     for day in available_days(db, month, until):
+        if since is not None and day < since:
+            continue
         for origin, cities in PANEL.items():
             # A later single-route refresh should not replace the original comparison sample.
             general_sample = load(db, month, f"{origin}-ALL", day)
@@ -73,7 +79,7 @@ def benchmark(db: Connection, month: str, until: date) -> dict:
                 skipped.append(dict(origin=origin, day=day.isoformat(), problems=problems))
                 continue
             general = [fare for fare in samples["ALL"].fares if fare.city_code in cities]
-            predictions = select(general, day)
+            predictions = {name: choices[:limit] for name, choices in select(general, day).items()}
             # Detailed responses only define the comparison set after selection.
             reference = [fare for city in cities for fare in samples[city].fares]
             hot = showcase.hot_tickets(reference, showcase.usual_prices(reference), day)
@@ -82,12 +88,13 @@ def benchmark(db: Connection, month: str, until: date) -> dict:
             if not visible:
                 skipped.append(dict(origin=origin, day=day.isoformat(), problems={"ALL": "no_candidates"}))
                 continue
-            capacity += min(LIMIT, len(expected))
+            capacity += min(limit, len(expected))
             for name, selected in predictions.items():
                 totals[name]["hits"] += len(expected.intersection(selected))
                 totals[name]["checks"] += len(selected)
             cases.append(dict(origin=origin, day=day.isoformat(), candidates=len(visible),
                               window_start=min(stamps).isoformat(), window_end=max(stamps).isoformat(),
                               expected=sorted(expected), selected=predictions))
-    return dict(month=month, through=until.isoformat(), checks_limit=LIMIT, formulas=FORMULAS,
+    return dict(month=month, since=since.isoformat() if since else None, through=until.isoformat(),
+                checks_limit=limit, formulas=FORMULAS,
                 capacity=capacity, totals=totals, cases=cases, skipped=skipped)

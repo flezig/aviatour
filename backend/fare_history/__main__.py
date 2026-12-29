@@ -12,7 +12,7 @@ from app.catalog import BY_IATA
 from .analysis import Trip, drops, inspect_trip, report
 from .archive import archive
 from .collect import capture, import_files
-from .replay import benchmark
+from .replay import LIMIT, benchmark
 from .source import ROUTES, parameters
 
 
@@ -34,8 +34,9 @@ def execute(args: argparse.Namespace) -> dict:
         if args.command == "report":
             return report(db, args.month, args.day)
         if args.command == "drops":
-            return drops(db, args.month, args.day, args.min_rubles, args.min_percent, intraday=args.intraday)
-        return benchmark(db, args.month, args.through)
+            return drops(db, args.month, args.day, args.min_rubles, args.min_percent,
+                         intraday=args.intraday, since=args.since, min_stay_hours=args.min_stay_hours)
+        return benchmark(db, args.month, args.through, since=args.since, limit=args.limit)
 
 
 def main(argv=None):
@@ -48,10 +49,14 @@ def main(argv=None):
     collect.add_argument("--routes", nargs="+", metavar="ORG-DST", choices=ROUTES)
     collect.add_argument("--refresh", action="store_true", help="Повторить один маршрут спустя час или более")
     summary = sub.add_parser("report", help="Проверить покрытие и соседние даты")
-    declines = sub.add_parser("drops", help="Снижение цены к предыдущему дню, без отправки уведомлений")
+    declines = sub.add_parser("drops", help="Сравнить цены за два замера, без отправки уведомлений")
     declines.add_argument("--min-rubles", type=int, default=0)
     declines.add_argument("--min-percent", type=int, default=0)
-    declines.add_argument("--intraday", action="store_true", help="Взять два последних снимка за один день")
+    declines.add_argument("--min-stay-hours", type=int, default=0, help="Сколько часов нужно после прилёта")
+    reference = declines.add_mutually_exclusive_group()
+    reference.add_argument("--intraday", action="store_true", help="Взять два последних снимка за один день")
+    reference.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                           help="Явно сравнить с указанной датой вместо вчерашней")
     trip = sub.add_parser("trip", help="История и альтернативы по аэропортам и датам")
     trip.add_argument("origin", type=str.upper, metavar="FROM")
     trip.add_argument("destination", type=str.upper, metavar="TO")
@@ -59,6 +64,9 @@ def main(argv=None):
     trip.add_argument("inbound", type=date.fromisoformat, metavar="BACK")
     trip.add_argument("--stops", nargs=2, type=int, default=(0, 0), metavar=("OUT", "BACK"))
     replay = sub.add_parser("benchmark", help="Проверить правила на сохранённых ответах")
+    replay.add_argument("--limit", type=int, default=LIMIT, choices=range(1, LIMIT + 1),
+                        help="Максимум проверок на город вылета в день")
+    replay.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD", help="Первый день включительно")
     replay.add_argument("--through", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
     for command in (ingest, collect, summary, declines, replay):
         command.add_argument("--month", required=True, metavar="YYYY-MM", help="Месяц вылета")

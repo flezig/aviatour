@@ -1,6 +1,6 @@
 """Compare observed minima, never an inferred fare class, booking or available seat."""
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from sqlite3 import Connection
 
 from .archive import load
@@ -59,59 +59,83 @@ def _schedule(fare: Fare) -> tuple | None:
             fare.transfers, fare.return_transfers, fare.airline, fare.flight_number)
 
 
-def _schedule_prices(snapshot: Snapshot | None) -> dict[tuple, Fare]:
+def _schedule_prices(snapshot: Snapshot | None, *, after: date | None = None) -> dict[tuple, Fare]:
     result = {}
     if snapshot and not snapshot.incomplete and not snapshot.route.endswith("-ALL"):
         for fare in snapshot.fares:
+            if after is not None and fare.departure_at.date() <= after:
+                continue
             key = _schedule(fare)
             if key and (key not in result or fare.price_minor < result[key].price_minor):
                 result[key] = fare
     return result
 
 
+def _travel_window(fare: Fare) -> tuple[int, int | None]:
+    # As in web/js/lib/flight-results.js, stay starts at arrival, not at departure.
+    interval = fare.return_at.astimezone(UTC) - fare.departure_at.astimezone(UTC)
+    minutes = interval // timedelta(minutes=1)
+    stay = minutes - fare.duration_to if fare.duration_to else None
+    return minutes, stay if stay is not None and stay > 0 else None
+
+
 def drops(db: Connection, month: str, day: date, min_rubles: int, min_percent: int, *,
-          intraday: bool = False) -> dict:
-    """Local candidates only. Consecutive days and intraday comparisons are always separate."""
+          intraday: bool = False, since: date | None = None, min_stay_hours: int = 0) -> dict:
+    """Compare two snapshots. Never silently replace a missing day with a different day."""
     if min_rubles < 0 or not 0 <= min_percent <= 100:
         raise ValueError("Порог в рублях от нуля, процент от 0 до 100")
-    earlier_day = day if intraday else day - timedelta(days=1)
-    matches, compared = [], {}
-    up = down = unchanged = 0
+    if min_stay_hours < 0:
+        raise ValueError("Время на месте не может быть отрицательным")
+    if since is not None and (intraday or since >= day):
+        raise ValueError("Для сравнения по датам укажите более ранний день без --intraday")
+    if not intraday and day == date.min:
+        raise ValueError("Для сравнения нужен предыдущий день")
+    earlier_day = day if intraday else (since or day - timedelta(days=1))
+    mode = "intraday" if intraday else ("interval" if since else "daily")
+    matches, compared, skipped = [], {}, {}
+    counts = dict(up=0, down=0, unchanged=0)
+    price_matches = unknown_stay = 0
     for route in ROUTES:
         if route.endswith("-ALL"):
             continue
         latest = load(db, month, route, day)
-        current = _schedule_prices(latest)
-        if not current:
-            continue
         earlier = load(db, month, route, earlier_day, offset=int(intraday))
-        previous = _schedule_prices(earlier)
-        if not previous:
+        if status(latest) != "ok" or status(earlier) != "ok":
+            skipped[route] = dict(previous=status(earlier), current=status(latest))
             continue
-        compared[route] = dict(start=earlier.received.isoformat(), end=latest.received.isoformat(), checked=0)
+        # Both denominators exclude departures that are no longer in scope on the second day.
+        current = _schedule_prices(latest, after=day)
+        previous = _schedule_prices(earlier, after=day)
+        window = dict(start=earlier.received.isoformat(), end=latest.received.isoformat(),
+                      previous_schedules=len(previous), current_schedules=len(current),
+                      checked=0, up=0, down=0, unchanged=0)
+        compared[route] = window
         for key, fare in current.items():
-            if key not in previous or fare.departure_at.date() <= day:
+            if key not in previous:
                 continue
             before = previous[key]
             if before.received_at >= fare.received_at:
                 continue
-            compared[route]["checked"] += 1
+            window["checked"] += 1
             reduction = before.price_minor - fare.price_minor
-            if reduction == 0:
-                unchanged += 1
+            direction = "down" if reduction > 0 else "up" if reduction < 0 else "unchanged"
+            window[direction] += 1
+            counts[direction] += 1
+            if reduction <= 0 or reduction < min_rubles * 100 or reduction * 100 < min_percent * before.price_minor:
                 continue
-            if reduction < 0:
-                up += 1
+            price_matches += 1
+            interval, stay = _travel_window(fare)
+            if stay is None:
+                unknown_stay += 1
+            if min_stay_hours and (stay is None or stay < min_stay_hours * 60):
                 continue
-            down += 1
-            if reduction >= min_rubles * 100 and reduction * 100 >= min_percent * before.price_minor:
-                matches.append(dict(route=route, current=_quote(fare), previous=_quote(before),
-                                    decrease_minor=reduction))
-    checked = up + down + unchanged
+            matches.append(dict(route=route, current=_quote(fare), previous=_quote(before),
+                                decrease_minor=reduction, between_departures_minutes=interval, stay_minutes=stay))
+    checked = sum(counts.values())
     return dict(day=day.isoformat(), previous_day=earlier_day.isoformat(), month=month,
-                mode="intraday" if intraday else "daily", windows=compared,
-                down=down, up=up, unchanged=unchanged,
+                mode=mode, calendar_days=(day - earlier_day).days, windows=compared, skipped=skipped, **counts,
                 min_rubles=min_rubles, min_percent=min_percent, currency="RUB", availability_confirmed=False,
+                min_stay_hours=min_stay_hours, price_matches=price_matches, unknown_stay=unknown_stay,
                 compared_schedules=checked, status="ok" if checked else "no_comparable_schedules",
                 matches=sorted(matches, key=lambda x: -x["decrease_minor"]))
 

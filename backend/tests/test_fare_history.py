@@ -111,6 +111,23 @@ def test_reject_foreign_database_and_missing_reader(tmp_path):
         pass
 
 
+def test_original_snapshot_without_duration_reimports_without_rewriting_history(path):
+    with archive(path, write=True) as db:
+        record(db, quote(duration_to=95))
+        current = db.execute("SELECT fares FROM snapshots").fetchone()[0]
+        with pytest.raises(ValueError):
+            record(db, quote(duration_to=96))
+        old_fields = json.loads(zlib.decompress(current))
+        del old_fields[0]["duration_to"]
+        old = zlib.compress(json.dumps(old_fields, separators=(",", ":")).encode())
+        db.execute("UPDATE snapshots SET fares=?", (old,))
+        assert not record(db, quote(duration_to=95))
+        assert load(db, MONTH, ROUTE, DAY).fares[0].duration_to is None
+        assert db.execute("SELECT fares FROM snapshots").fetchone()[0] == old
+        with pytest.raises(ValueError):
+            record(db, quote(600000, duration_to=95))
+
+
 def test_newest_response_wins_even_if_empty_or_incomplete(path):
     with archive(path, write=True) as db:
         record(db, quote(), at=NOW, incomplete=True)
@@ -206,6 +223,68 @@ def test_no_interpolated_declines_after_a_gap_or_partial_day(path):
         assert not drops(db, MONTH, DAY, 0, 0)["matches"]
         record(db, quote(700000), at=NOW - timedelta(days=1), incomplete=True)
         assert not drops(db, MONTH, DAY, 0, 0)["matches"]
+
+
+def test_explicit_interval_does_not_change_the_strict_daily_result(path):
+    start = DAY - timedelta(days=2)
+    with archive(path, write=True) as db:
+        record(db, quote(500000), quote(600000, 21), quote(400000, 22), quote(700000, 23),
+               quote(800000, 14), at=NOW - timedelta(days=2))
+        record(db, quote(400000), quote(650000, 21), quote(400000, 22), quote(300000, 25))
+        daily = drops(db, MONTH, DAY, 0, 0)
+        assert daily["status"] == "no_comparable_schedules" and daily["calendar_days"] == 1
+        assert daily["skipped"][ROUTE] == dict(previous="missing", current="ok")
+        pair = drops(db, MONTH, DAY, 1000, 20, since=start)
+        assert pair["mode"] == "interval" and pair["calendar_days"] == 2
+        assert pair["previous_day"] == start.isoformat()
+        assert len(pair["matches"]) == 1 and pair["matches"][0]["decrease_minor"] == 100000
+        window = pair["windows"][ROUTE]
+        assert window["previous_schedules"] == window["current_schedules"] == 4
+        assert window["checked"] == pair["compared_schedules"] == 3
+        assert all(pair[k] == window[k] == 1 for k in ("unchanged", "up", "down"))
+        assert len(pair["skipped"]) == 29
+        # A partial intervening day must not influence the endpoints or silently replace one.
+        record(db, quote(900000), at=NOW - timedelta(days=1), incomplete=True)
+        assert drops(db, MONTH, DAY, 1000, 20, since=start) == pair
+        assert drops(db, MONTH, DAY, 0, 0)["skipped"][ROUTE]["previous"] == "incomplete"
+        assert not drops(db, MONTH, DAY, 0, 0, since=start - timedelta(days=1))["matches"]
+
+
+def test_interval_requires_a_distinct_earlier_date_and_is_not_intraday(path, capsys):
+    with archive(path, write=True) as db:
+        record(db, quote(), at=NOW)
+        for since in (DAY, DAY + timedelta(days=1)):
+            with pytest.raises(ValueError):
+                drops(db, MONTH, DAY, 0, 0, since=since)
+        with pytest.raises(ValueError):
+            drops(db, MONTH, DAY, 0, 0, intraday=True, since=DAY - timedelta(days=1))
+    args = ["--db", str(path), "drops", "--month", MONTH, "--day", str(DAY), "--since", "2025-01-13"]
+    assert main(args) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["mode"] == "interval" and data["status"] == "no_comparable_schedules"
+    with pytest.raises(SystemExit) as exc:
+        main([*args, "--intraday"])
+    assert exc.value.code == 2
+
+
+def test_stay_counts_from_arrival_including_timezone_and_excludes_unknown_duration(path):
+    with archive(path, write=True) as db:
+        # 09:00 Moscow -> 13:00 Ufa next day is 26 hours between departures.
+        fields = dict(city_code="UFA", destination_airport="UFA", return_at="2025-01-21T13:00:00+05:00")
+        for day, price in ((NOW - timedelta(days=1), 600000), (NOW, 400000)):
+            fares = [quote(price, **fields, flight_number=str(i), duration_to=duration)
+                     for i, duration in enumerate((120, 121, None, 0, 1560))]
+            record(db, *fares, at=day, route="MOW-UFA")
+        all_fares = drops(db, MONTH, DAY, 1000, 10)
+        assert len(all_fares["matches"]) == 5
+        assert all_fares["unknown_stay"] == 3
+        filtered = drops(db, MONTH, DAY, 1000, 10, min_stay_hours=24)
+        assert filtered["compared_schedules"] == filtered["price_matches"] == filtered["down"] == 5
+        assert len(filtered["matches"]) == 1
+        assert filtered["matches"][0]["between_departures_minutes"] == 26 * 60
+        assert filtered["matches"][0]["stay_minutes"] == 24 * 60
+        with pytest.raises(ValueError):
+            drops(db, MONTH, DAY, 0, 0, min_stay_hours=-1)
 
 
 def test_capture_resumes_and_stops_at_rate_limit(path):
@@ -304,6 +383,39 @@ def test_late_refresh_does_not_rewrite_the_earlier_round(path):
         data = benchmark(db, MONTH, DAY)
         assert not data["cases"]
         assert data["skipped"][0]["problems"]["window"] == "over_one_hour"
+
+
+def test_benchmark_separates_new_days_from_the_original_sample(path):
+    tomorrow = DAY + timedelta(days=1)
+    with archive(path, write=True) as db:
+        panel(db, NOW)
+        panel(db, NOW + timedelta(days=1), hot="KGD")
+        joint = benchmark(db, MONTH, tomorrow)
+        new = benchmark(db, MONTH, tomorrow, since=tomorrow)
+        assert new["cases"] == joint["cases"][1:]
+        assert new["cases"][0]["expected"] == ["KGD"]
+        assert new["capacity"] == 1 and joint["capacity"] == 2
+        assert all(row["day"] == str(tomorrow) for row in new["skipped"])
+        assert new["totals"]["simple"]["hits"] == 0 and joint["totals"]["simple"]["hits"] == 1
+        with pytest.raises(ValueError):
+            benchmark(db, MONTH, DAY, since=tomorrow)
+
+
+def test_smaller_budget_keeps_the_same_order_and_caps_the_target(path):
+    with archive(path, write=True) as db:
+        panel(db, NOW)
+        record(db, *[quote(200000 if n == 0 else 500000, start=17 + n, city_code="LED",
+                           destination_airport="LED") for n in range(8)],
+               route="MOW-LED", at=NOW + timedelta(minutes=5))
+        full = benchmark(db, MONTH, DAY)
+        one = benchmark(db, MONTH, DAY, limit=1)
+        assert full["capacity"] == 2 and one["capacity"] == one["checks_limit"] == 1
+        for rule, chosen in full["cases"][0]["selected"].items():
+            assert one["cases"][0]["selected"][rule] == chosen[:1]
+            assert one["totals"][rule]["checks"] == min(len(chosen), 1)
+        for invalid in (0, 4):
+            with pytest.raises(ValueError):
+                benchmark(db, MONTH, DAY, limit=invalid)
 
 
 def test_explicit_refresh_separate_from_daily_history(path):

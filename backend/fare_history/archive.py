@@ -54,7 +54,11 @@ def save(db: sqlite3.Connection, snapshot: Snapshot) -> bool:
         key,
     ).fetchone()
     if row:
-        if (row[0], row[1], zlib.decompress(row[2])) != (snapshot.incomplete, snapshot.excluded, raw):
+        stored = zlib.decompress(row[2])
+        # Older archives omitted duration_to. Reimporting the original response must
+        # neither change the old measurements nor suppress conflicts in newer ones.
+        same = stored == raw or stored == FARES.dump_json(snapshot.fares, exclude={"__all__": {"duration_to"}})
+        if (row[0], row[1]) != (snapshot.incomplete, snapshot.excluded) or not same:
             raise ValueError("Два разных ответа с одной меткой времени")
         return False
     db.execute(
