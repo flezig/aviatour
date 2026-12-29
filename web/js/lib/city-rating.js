@@ -107,7 +107,8 @@ function evidence(report, pageUrl) {
   comparisonUrl.hash = 'rating-comparison';
   const formula = hasScore(report) ? report.components.map(item => scoreFormat.format(item.score) + ' × ' + item.weight + '%').join(' + ')
     + '. После округления до десятых — ' + scoreFormat.format(report.score) + '.' : '';
-  return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников"><h3>Исходные данные по четырём показателям</h3>
+  return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников">${report.weekend?.explanation ? `<p>${esc(report.weekend.explanation)}</p>` : ''}
+    <h3>Исходные данные по четырём показателям</h3>
     <p>${hasScore(report) ? 'Прежний расчёт без безопасности. ' + formula : esc(verdict(report))}</p>`
     + report.components.map(item => `<section><h3>${esc(item.label)} (${esc(item.weight)}%)</h3><p>${esc(item.detail)}</p>
       ${item.missing.length ? `<p><b>Чего не хватает.</b> ${esc(item.missing.join(' '))}</p>` : ''}

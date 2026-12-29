@@ -112,7 +112,10 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     score = None
     if covered >= 40 and safety['state'] not in ('unknown', 'blocked', 'regional'):
         score = math.floor(partial / covered * 10 + 0.5) / 10
-    return dict(scores=scores, weights=weights, coverage=covered, score=score,
+    known = [label.lower() for label, value in zip(base.LABELS.values(), scores) if value is not None]
+    explanation = f'Учтено {covered}% веса. ' + ('Показатели с данными — ' + ', '.join(known) + '. ' if known else '')
+    explanation += 'Показатели без оценки исключены из расчёта.'
+    return dict(scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, cost=cost['fact'], lodging=lodging(catalog, code, today))
 
@@ -139,7 +142,7 @@ def overview(report, today, advice=None):
                  score=round(score, 1) if score is not None else None)
             for item, weight, fact, score in zip(report['components'], data['weights'], facts, data['scores'])]
     return dict(score=data['score'], coverage=data['coverage'], components=rows,
-                safety=data['safety'], note=f"Учтено {data['coverage']}% веса. {message}",
+                safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')
 
 

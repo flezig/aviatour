@@ -72,7 +72,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     note = MESSAGES[state] if state in ('unknown', 'blocked', 'regional') else ''
     if state == 'manual':
         note = 'Перед поездкой проверьте сводку МЧС.'
-    summary = f'Учтено {data["coverage"]}% веса' if total is not None else 'Недостаточно данных'
+    summary = '' if total is not None else 'Недостаточно данных'
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
     body = f'''<div class="wk">
@@ -89,7 +89,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
 <strong class="wk-total">{result}</strong>{'<span> / 10</span>' if total is not None else ''}
-<p class="wk-hint">{summary}</p>
+{f'<p class="wk-hint">{summary}</p>' if summary else ''}
 '''
     if profile != 'balanced' or preference != 'mild':
         body += f'<p class="wk-hint">{PROFILES[profile][0]}, {TEMPERATURES[preference].lower()}</p>'
@@ -132,6 +132,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {safety_html(data["safety"], city["country_code"])}
 {f'<p class="wk-note">{esc(note)}</p>' if note else ''}</section>
 <details class="wk-method"><summary>Как рассчитан рейтинг?</summary>
+<p>{esc(data["explanation"])}</p>
 <p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Безопасность пока без балла, её вес 20% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
 <p>Для досуга нужны пять мест в трёх категориях. До пяти баллов дают разные категории, ещё до пяти — число мест с убывающей отдачей. Для любителей культуры учитываем удвоенное число музеев и исторических мест. Афиша отдельно.</p>
 <p>Расходы включают две ночи, четыре обеда и четыре поездки. Справочные цены отелей не подменяют корзину.</p>

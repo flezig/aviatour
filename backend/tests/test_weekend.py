@@ -50,5 +50,10 @@ def test_catalogue_expiry_and_profile_page():
         assert response.status_code == 200 and 'январь 2027' in response.text
         assert 'Вес — 35%' in response.text and 'Справочные цены' in response.text
         assert 'Архивная статистика' in response.text and 'МЧС России' in response.text
+        for url, heading in [('/weekend/KZN?month=12', 'Как рассчитан рейтинг?'),
+                             ('/season/KZN?month=12', 'Источники и расчёт')]:
+            before, details = client.get(url).text.split(heading, 1)
+            assert 'Учтено' not in before
+            assert 'Учтено 80% веса' in details.split('</details>', 1)[0]
         assert client.get('/weekend/unknown').status_code == 404
         assert client.get('/weekend/KZN?profile=invalid').status_code == 422
