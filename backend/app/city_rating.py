@@ -390,10 +390,12 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     else:
         score = domestic_score(code, month, year, today)
     if score is None:
-        return ""
-    hidden = ""
-    formatted = f"{score:.1f}".replace(".", ",")
-    display = formatted + "<small>/10</small>"
+        from .weekend_factors import DAILY
+        if checked_report or code not in DAILY or season.CITIES[code]["country_code"] == "RU" or today < date(2026, 12, 29):
+            return ""
+    hidden = " hidden" if score is None else ""
+    formatted = f"{score:.1f}".replace(".", ",") if score is not None else ""
+    display = formatted + "<small>/10</small>" if formatted else ""
     label = "Рейтинг города"
     aria = esc(f'{label} {season.CITIES[code]["city"]}, {formatted} из 10')
     year_attr = f' data-rating-year="{year}"' if year is not None else ""
@@ -527,11 +529,14 @@ def report_html(data, today, origin, other_month, *, photo=False):
                + '. После округления до десятых — ' + f'{numeric:.1f}'.replace('.', ',') + '.') if numeric is not None else ""
     note = data["notice"] or data["verdict"]
     personalize = ""
+    attribution = ""
     if view:
         total = view["score"]
         value = (f"{total:.1f}".replace(".", ",") + "<small>/10</small>"
                  if total is not None else "Нет итога")
         note = view["note"]
+        if view.get('price_url'):
+            attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным Budget Your Trip</a></p>'
         personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
     return ('<section class="season-method city-rating-report" id="city-rating">'
             f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'
@@ -542,7 +547,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
             f'{("<p>" + esc(view["explanation"]) + "</p>") if view else ""}'
-            '<p>Складываем произведения баллов на веса и делим на сумму известных весов. Досуг — 30%, расходы и климат — по 20%, передвижение — 10%. Безопасность (20%) пока без оценки. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
+            f'{attribution}<p>Складываем произведения баллов на веса и делим на сумму известных весов. Досуг — 30%, расходы и климат — по 20%, передвижение — 10%. Безопасность (20%) пока без оценки. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 

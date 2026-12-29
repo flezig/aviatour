@@ -570,8 +570,10 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             year = city_rating.target_year(current, None, today)
             counts = city_rating.coverage_index(year, today)
             for code in season_pages.matching_codes(q):
-                if counts[code][current - 1] == "4" and season_pages.CITIES[code]["country_code"] != "RU":
-                    checked[code] = await monthly_city_rating(code, current, year)
+                if (counts[code][current - 1] == "4" or code in weekend.factors.DAILY) and season_pages.CITIES[code]["country_code"] != "RU":
+                    checked[code] = monthly_city_rating(code, current, year)
+            if checked:
+                checked = dict(zip(checked, await asyncio.gather(*checked.values())))
         return HTMLResponse(season_pages.directory(catalog, current, q, today, photos, full, page, checked),
                             headers={'Cache-Control': page_cache})
 

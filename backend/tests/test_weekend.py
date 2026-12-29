@@ -12,11 +12,11 @@ TODAY = date(2026, 12, 29)
 def test_expired_events_leave_inventory_and_score():
     data = w.assess('KZN', 12, 2026, TODAY, 'balanced', 'mild', {}, {})
     assert not data['events'] and len(data['places']) == 8
-    assert data['coverage'] == 80 and data['score'] == 6.4
+    assert data['coverage'] == 80 and data['score'] == 5.9
     assert 0 < data['scores'][3] < 10
     jan = w.assess('KZN', 1, 2027, TODAY, 'budget', 'cool', {}, {})
     assert jan['scores'][1] is None and jan['coverage'] == 45
-    assert jan['score'] == 7.5
+    assert jan['score'] is None
     assert jan['events']
     assert all(sum(weights) == 80 for _, weights in w.PROFILES.values())
 
@@ -57,3 +57,32 @@ def test_catalogue_expiry_and_profile_page():
             assert 'Учтено 80% веса' in details.split('</details>', 1)[0]
         assert client.get('/weekend/unknown').status_code == 404
         assert client.get('/weekend/KZN?profile=invalid').status_code == 422
+
+
+def test_common_inventory_prices_and_routes_after_last_saturday():
+    def city(code, advice=None):
+        return w.assess(code, 12, 2026, TODAY, 'balanced', 'mild', advice or {}, {})
+    moscow, kaluga = city('MOW'), city('KLF')
+    assert moscow['scores'][0] > kaluga['scores'][0]
+    assert 4 < moscow['scores'][1] < kaluga['scores'][1]
+    assert 0 < kaluga['scores'][3] < moscow['scores'][3] < 10
+    dubai = city('DXB', {'status': 'published'})
+    assert dubai['scores'][1] < moscow['scores'][1] and dubai['price_url']
+    assert dubai['score'] is not None
+    reviewed = dict(status='warning', alerts=['avoid_all_travel_to_parts'], updated_at='2026-11-18T16:36:28+00:00')
+    assert city('IST', reviewed)['score'] is not None
+    assert city('IST', dict(reviewed, updated_at='2026-12-29'))['score'] is None
+    assert city('IST', dict(reviewed, alerts=['avoid_all_travel']))['score'] is None
+    assert city('EVN', {'status': 'published'})['score'] is None
+
+
+def test_safety_weights_require_a_full_reviewed_set(monkeypatch):
+    def item(score):
+        return dict(score=score, checked='2026-12-01', until='2026-12-31', source='https://example.org')
+    sample = {'MOW': dict(violence=item(0), theft=item(4), night=item(8), scams=item(10)),
+              'RU': dict(country=item(5))}
+    monkeypatch.setattr(w.factors, 'RISK_INPUTS', sample)
+    assert w.factors.safety_index('MOW', 'RU', TODAY)[0] == 4.2
+    assert w.factors.safety_index('MOW', 'RU', date(2027, 1, 1))[0] is None
+    del sample['MOW']['theft']
+    assert w.factors.safety_index('MOW', 'RU', TODAY)[0] is None

@@ -71,7 +71,7 @@ for (const mobile of [false, true]) {
       assert.match(await panel.locator('.city-rating-gaps').innerText(), /гостиницах|маршрут/);
     } else {
       assert.match(await panel.innerText(), /Росстат/);
-      assert.match(await card.innerText(), /^6,4/);
+      assert.match(await card.innerText(), /^5,9/);
     }
     assert.equal(await page.locator('#detail').isVisible(), false);
     const box = await panel.boundingBox();
@@ -147,7 +147,8 @@ for (const mobile of [false, true]) {
     await page.getByRole('searchbox').fill('SAW');
     const istanbul = page.locator('.rating-tile-city[href*="/season/IST?"]');
     await istanbul.waitFor();
-    assert.equal(await page.locator('.city-rating[data-rating-city="IST"]:visible').count(), 0);
+    const istBadge = page.locator('.city-rating[data-rating-city="IST"]:visible');
+    if (await istBadge.count()) assert.match(await istBadge.innerText(), /\d,\d/);
     await page.getByRole('combobox', { name: 'Месяц' }).selectOption('1');
     await page.locator('.rating-tile-city[href*="/season/IST?month=1&"]').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

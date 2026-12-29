@@ -10,6 +10,7 @@ from .weekend import PROFILES, assess
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
+    'outside': 'Предупреждение относится к другим районам.',
     'unknown': 'Проверить предупреждения не удалось. Балл скрыт.',
     'blocked': 'FCDO предупреждает о поездках по направлению. Балл скрыт.',
     'regional': 'FCDO предупреждает о поездках в отдельные районы. До сверки маршрута балл скрыт.',
@@ -33,12 +34,18 @@ def safety_html(info, cc):
             source += f', <a href="https://www.gov.uk/foreign-travel-advice/{esc(links["fcdo"])}">FCDO для британских граждан</a>'
             if info['updated']:
                 source += f' (обновлено {esc(info["updated"][:10])})'
-    return f'''<details class="wk-safety"><summary>Безопасность<span>{'Есть предупреждение' if info['state'] in ('blocked', 'regional') else 'Нет оценки'}</span></summary>
-<p>{MESSAGES[info["state"]]} {source}</p>
+    criteria = ''.join(f'<li>{row["label"]} ({row["weight"]}%) — ' +
+                       (number(row['score']) if row['score'] is not None else 'нет оценки') + '</li>'
+                       for row in info['criteria'])
+    status = 'Нет оценки' if info['score'] is None else number(round(info['score'], 1))
+    if info['state'] in ('blocked', 'regional', 'outside'):
+        status = 'Есть предупреждение'
+    return f'''<details class="wk-safety"><summary>Безопасность<span>{status}</span></summary>
+<p>{esc(info["region"] or MESSAGES[info["state"]])} {source}</p><ul>{criteria}</ul>
 <p>Архивная статистика жертв умышленных убийств на 100 тысяч жителей за год.</p>
 <p><a href="https://data.unodc.org/api/dataset/reports/hom-victim-city">Город, UNODC</a> — {observation("city")}.
 <a href="https://data.worldbank.org/indicator/VC.IHR.PSRC.P5">Страна, Всемирный банк</a> — {observation("country")}.</p>
-<p>Эти данные не измеряют риск для туриста. Оценка безопасности остаётся неизвестной.</p></details>'''
+<p>Эти данные не измеряют риск для туриста. Для балла нужны все пять показателей.</p></details>'''
 
 
 def page(code, month, year, today, profile, preference, advice, catalog, photo=False):
@@ -70,9 +77,13 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     image = f'<img src="/photos/{esc(code)}.jpg" alt="">' if photo else ''
     state = data['safety']['state']
     note = MESSAGES[state] if state in ('unknown', 'blocked', 'regional') else ''
+    if state == 'outside':
+        note = data['safety']['region']
     if state == 'manual':
         note = 'Перед поездкой проверьте сводку МЧС.'
     summary = '' if total is not None else 'Недостаточно данных'
+    if data['scores'][1] is None:
+        summary = 'Для итога нужны цены на месте'
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
     body = f'''<div class="wk">
@@ -101,6 +112,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     leisure += '<p>' + ('Афиша на выходные месяца есть у площадок — ' + esc(', '.join(data['events']))
                         if data['events'] else 'Подтверждённой афиши пока нет.') + '</p>'
     cost = esc(data['cost'])
+    if data['price_url']:
+        cost += f' <a href="{esc(data["price_url"])}">Budget Your Trip</a>'
     stay = data['lodging']
     if stay:
         cost += (f'<p>Медиана за ночь по {stay["count"]} отелям — {number(stay["price"])} ₽. '
@@ -121,6 +134,14 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
             climate += f' В середине месяца около {number(round(data["light"], 1))} ч светового дня.'
     mobility = ('Нет полной выборки маршрутов.' if data['minutes'] is None else
                 f'Медиана пути — {number(round(data["minutes"], 1))} мин. Два отеля, пять мест и два времени в субботу. OSRM, OpenStreetMap.')
+    inv = data['inventory']
+    if inv:
+        leisure = (f'В радиусе 6 км от середины между двумя отелями на карте отмечено музеев — {inv["museums"]}, '
+                   f'галерей — {inv["galleries"]}, театров — {inv["theatres"]}, достопримечательностей — {inv["sights"]}, парков — {inv["parks"]}. '
+                   f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. ' + leisure)
+        if data['minutes'] is not None:
+            mobility += (f' На карте отмечено остановок автобуса — {inv["bus"]}, трамвая — {inv["tram"]}, '
+                         f'объектов метро — {inv["metro"]}. Частота движения не учитывается.')
     cards = []
     for label, weight, score, detail in zip(('Чем заняться', 'Расходы', 'Комфорт сезона', 'Передвижение'),
                                             data['weights'], data['scores'], (leisure, cost, climate, mobility)):
@@ -134,10 +155,10 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 <details class="wk-method"><summary>Как рассчитан рейтинг?</summary>
 <p>{esc(data["explanation"])}</p>
 <p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Безопасность пока без балла, её вес 20% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
-<p>Для досуга нужны пять мест в трёх категориях. До пяти баллов дают разные категории, ещё до пяти — число мест с убывающей отдачей. Для любителей культуры учитываем удвоенное число музеев и исторических мест. Афиша отдельно.</p>
-<p>Расходы включают две ночи, четыре обеда и четыре поездки. Справочные цены отелей не подменяют корзину.</p>
+<p>Для досуга учитываем разнообразие и количество мест на карте. Чем больше мест одной категории, тем меньше вклад каждого следующего. Если данных карты нет, оставляем примеры без балла. Афиша отдельно.</p>
+<p>Для России сравниваем две ночи, четыре обеда и четыре поездки с медианой. За рубежом используем ориентир расходов за день с проживанием по данным путешественников. Сопоставление приблизительное. Без цен итог скрыт.</p>
 <p>Комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C. При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
-<p>За путь до 10 минут даём 10 баллов, затем вычитаем балл за каждые пять минут до нуля. Берём среднее по 20 проверкам.</p></details>
+<p>55% дают маршруты из двух отелей, 45% — остановки автобуса, трамвая и метро по карте. Если данных о сети нет, учитываем только маршруты. При отсутствии актуального расписания используем пешее время.</p></details>
 <a class="btn-inline" href="{back}">К другим месяцам и источникам</a></div>'''
     return season.layout(title, 'Выходные с учётом интересов и погоды', path,
                          [('Aviator', '/'), ('Города', '/season/'), (title, path)], body, script='/js/weekend.js')

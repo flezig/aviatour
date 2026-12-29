@@ -2,10 +2,11 @@
 import math
 import calendar
 from datetime import date
-from statistics import mean, median
+from statistics import median
 
 from . import city_rating as base, season_pages as season
 from .city_insights import ISO3
+from . import weekend_factors as factors
 
 SAFETY = base.load_snapshot('weekend_safety.json')
 PROFILES = {
@@ -16,7 +17,8 @@ PROFILES = {
 }
 
 
-def safety_context(code, advice):
+def safety_context(code, advice, today=None):
+    today = today or date.today()
     cc = season.CITIES[code]['country_code']
     status = advice.get('status')
     alerts = advice.get('alerts') or []
@@ -28,7 +30,11 @@ def safety_context(code, advice):
         state = 'regional' if all(a.endswith('_to_parts') for a in alerts) else 'blocked'
     else:
         state = 'unknown'
-    return dict(state=state, city=SAFETY['cities'].get(code),
+    note = factors.regional_exception(code, cc, advice, today) if state == 'regional' else None
+    if note:
+        state = 'outside'
+    score, criteria = factors.safety_index(code, cc, today)
+    return dict(state=state, region=note, score=score, criteria=criteria, city=SAFETY['cities'].get(code),
                 country=SAFETY['countries'].get(ISO3.get(cc)), updated=advice.get('updated_at'))
 
 
@@ -44,20 +50,28 @@ def venues(code, month, year, today, culture):
     categories = {item['category'] for item in places.values()}
     # A thin inventory says little about the destination.
     score = None
-    if len(categories) >= 3 and len(places) >= 5:
+    # Preserve the old inventory score only for historical reports before the OSM pilot.
+    if today < date(2026, 12, 29) and len(categories) >= 3 and len(places) >= 5:
         count = len(places)
         if culture:
             count = 2 * sum(p['category'] in ('museums', 'history') for p in places.values())
         score = 1.25 * len(categories) + min(5, 5 * math.log1p(count) / math.log(17))
+    data = factors.inventory(code, today)
+    if data:
+        score = factors.leisure(data, culture)
     return score, list(places.values()), sorted(events)
 
 
-def mobility(routes, month, year, today):
-    if not routes or not base.applicable(routes, month, year, today):
+def mobility(routes, month, year, today, inventory=None):
+    if not routes:
+        return None, None
+    scheduled = base.applicable(routes, month, year, today)
+    walking = {k: v for k, v in routes.items() if k != 'weekend_dates'}
+    if not scheduled and not base.applicable(walking, month, year, today):
         return None, None
     minutes = []
     for slot in routes['saturday_local_times']:
-        transit = routes.get('transit_minutes', {}).get(slot)
+        transit = routes.get('transit_minutes', {}).get(slot) if scheduled else None
         for i, row in enumerate(routes['walk_minutes']):
             for j, walk in enumerate(row):
                 times = [t for t in (walk, transit[i][j] if transit else None) if t is not None]
@@ -65,7 +79,7 @@ def mobility(routes, month, year, today):
                     minutes.append(min(times))
     if len(minutes) != 20:
         return None, None
-    return mean(max(0, min(10, (60 - t) / 5)) for t in minutes), median(minutes)
+    return factors.transport(minutes, inventory), median(minutes)
 
 
 def climate(code, month, year, preference):
@@ -99,25 +113,32 @@ def lodging(catalog, code, today):
 
 
 def assess(code, month, year, today, profile, preference, advice, catalog, report=None):
-    safety = safety_context(code, advice)
+    safety = safety_context(code, advice, today)
+    inventory = factors.inventory(code, today)
     weights = PROFILES[profile][1]
     activity, places, events = venues(code, month, year, today, profile == 'culture')
-    movement, minutes = mobility(base.ROUTES.get(code), month, year, today)
+    movement, minutes = mobility(base.ROUTES.get(code), month, year, today, inventory)
     cost = (report or base.report(code, month, year, today))['components'][1]
     weather, light = climate(code, month, year, preference)
-    scores = (activity, cost['score'], weather, movement)
+    price, price_fact, price_url = factors.affordability(code, cost, today, year, month)
+    scores = (activity, price, weather, movement)
     covered = sum(w for w, s in zip(weights, scores) if s is not None)
     partial = sum(w * s for w, s in zip(weights, scores) if s is not None)
+    if safety['score'] is not None:
+        covered += 20
+        partial += 20 * safety['score']
     # Normalise known weights only. Safety warnings still override the score.
     score = None
-    if covered >= 40 and safety['state'] not in ('unknown', 'blocked', 'regional'):
+    if price is not None and covered >= 40 and safety['state'] not in ('unknown', 'blocked', 'regional'):
         score = math.floor(partial / covered * 10 + 0.5) / 10
     known = [label.lower() for label, value in zip(base.LABELS.values(), scores) if value is not None]
+    if safety['score'] is not None:
+        known.append('безопасность')
     explanation = f'Учтено {covered}% веса. ' + ('Показатели с данными — ' + ', '.join(known) + '. ' if known else '')
     explanation += 'Показатели без оценки исключены из расчёта.'
     return dict(scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
-                light=light, cost=cost['fact'], lodging=lodging(catalog, code, today))
+                light=light, inventory=inventory, cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
 
 
 def overview(report, today, advice=None):
@@ -126,6 +147,7 @@ def overview(report, today, advice=None):
     data = assess(code, month, year, today, 'balanced', 'mild', advice or {}, {}, report)
     state = data['safety']['state']
     message = {
+        'outside': data['safety']['region'],
         'manual': 'Сверьте предупреждения МЧС.',
         'unknown': 'Не удалось проверить предупреждения.',
         'regional': 'Есть региональное предупреждение FCDO.',
@@ -136,12 +158,19 @@ def overview(report, today, advice=None):
              data['cost'], report['components'][2]['fact'],
              f"Медиана пути — {base.number(round(data['minutes'], 1))} мин." if data['minutes'] is not None
              else 'Нет полной выборки маршрутов.']
+    inventory = data['inventory']
+    if inventory:
+        facts[0] = f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, парков {inventory['parks']}."
+        if data['minutes'] is not None:
+            facts[3] += f" Остановок автобуса по OSM — {inventory['bus']}."
+    if data['scores'][1] is None:
+        message = 'Для итога нужны цены. ' + message
     if data['light'] is not None:
         facts[2] += f" Световой день около {base.number(round(data['light'], 1))} ч."
     rows = [dict(key=item['key'], label=item['label'], weight=weight, fact=fact,
                  score=round(score, 1) if score is not None else None)
             for item, weight, fact, score in zip(report['components'], data['weights'], facts, data['scores'])]
-    return dict(score=data['score'], coverage=data['coverage'], components=rows,
+    return dict(price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')
 
