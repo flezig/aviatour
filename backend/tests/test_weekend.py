@@ -68,7 +68,8 @@ def test_common_inventory_prices_and_routes_after_last_saturday():
     assert 0 < kaluga['scores'][3] < moscow['scores'][3] < 10
     dubai = city('DXB', {'status': 'published'})
     assert dubai['scores'][1] < moscow['scores'][1] and dubai['price_url']
-    assert dubai['score'] is not None
+    assert dubai['score'] > kaluga['score']
+    assert dubai['interest']['views'] > kaluga['interest']['views']
     reviewed = dict(status='warning', alerts=['avoid_all_travel_to_parts'], updated_at='2026-11-18T16:36:28+00:00')
     assert city('IST', reviewed)['score'] is not None
     assert city('IST', dict(reviewed, updated_at='2026-12-29'))['score'] is None

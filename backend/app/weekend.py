@@ -10,7 +10,7 @@ from . import weekend_factors as factors
 
 SAFETY = base.load_snapshot('weekend_safety.json')
 PROFILES = {
-    'balanced': ('Универсальный', (30, 20, 20, 10)),
+    'balanced': ('Универсальный', (38, 12, 20, 10)),
     'budget': ('Сэкономить', (20, 35, 15, 10)),
     'walk': ('Больше гулять', (20, 10, 30, 20)),
     'culture': ('Музеи и история', (40, 15, 15, 10)),
@@ -58,7 +58,7 @@ def venues(code, month, year, today, culture):
         score = 1.25 * len(categories) + min(5, 5 * math.log1p(count) / math.log(17))
     data = factors.inventory(code, today)
     if data:
-        score = factors.leisure(data, culture)
+        score = factors.travel_appeal(code, today, factors.leisure(data, culture), culture)
     return score, list(places.values()), sorted(events)
 
 
@@ -138,7 +138,7 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     explanation += 'Показатели без оценки исключены из расчёта.'
     return dict(scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
-                light=light, inventory=inventory, cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
+                light=light, inventory=inventory, interest=factors.interest(code, today), cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
 
 
 def overview(report, today, advice=None):
@@ -161,6 +161,8 @@ def overview(report, today, advice=None):
     inventory = data['inventory']
     if inventory:
         facts[0] = f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, парков {inventory['parks']}."
+        if data['interest']:
+            facts[0] += f" Просмотров Викигида за год — {data['interest']['views']}."
         if data['minutes'] is not None:
             facts[3] += f" Остановок автобуса по OSM — {inventory['bus']}."
     if data['scores'][1] is None:

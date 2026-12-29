@@ -547,7 +547,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
             f'{("<p>" + esc(view["explanation"]) + "</p>") if view else ""}'
-            f'{attribution}<p>Складываем произведения баллов на веса и делим на сумму известных весов. Досуг — 30%, расходы и климат — по 20%, передвижение — 10%. Безопасность (20%) пока без оценки. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
+            f'{attribution}<p>Складываем произведения баллов на веса и делим на сумму известных весов. Досуг и интерес к городу — 38%, расходы — 12%, климат — 20%, передвижение — 10%. Безопасность (20%) пока без оценки. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 

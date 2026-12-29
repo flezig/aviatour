@@ -5,6 +5,7 @@ from statistics import mean
 
 from . import city_rating as base
 
+INTEREST = base.load_snapshot('weekend_interest.json')['cities']
 INVENTORY = base.load_snapshot('weekend_inventory.json')
 # Average traveller spending per person/day in USD, including accommodation.
 DAILY = {
@@ -70,6 +71,21 @@ def leisure(data, culture):
     caps = (250, 120, 200, 300, 300)
     weights = (35, 20, 25, 15, 5) if culture else (25, 10, 20, 25, 20)
     return sum(w * scale(data[k], cap) for k, cap, w in zip(keys, caps, weights)) / 10
+
+
+def interest(code, today):
+    if date(2026, 12, 29) <= today <= date(2027, 5, 31):
+        return INTEREST.get(code)
+
+
+def travel_appeal(code, today, density, culture):
+    record = interest(code, today)
+    if not record or density is None:
+        return density
+    # Reading a guide is an interest signal, not a count of visits.
+    attention = 10 * scale(record['views'] / 1000, 60)
+    share = .2 if culture else .5
+    return share * attention + (1 - share) * density
 
 
 def transport(times, data):
