@@ -576,8 +576,8 @@ def index_page(catalog, q='', region='all', guide=False, page=1, *, photos, coun
         <a class="directory-compare" href="/season/compare/">Сравнить рейтинги</a>
       </div>
       <div class="directory-controls">
-        <label class="directory-search"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
-          <input type="search" name="q" maxlength="100" value="{esc(q)}" autocomplete="off" aria-label="Город, страна или код аэропорта" placeholder="Город, страна или код">
+        <label class="directory-search">Куда хотите поехать<svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+          <input type="search" name="q" maxlength="100" value="{esc(q)}" autocomplete="off" placeholder="Город, страна или код">
         </label>
         <div class="directory-regions" role="group" aria-label="География">{region_controls}</div>
         <label class="directory-guide"><input type="checkbox" name="guide" value="1"{' checked' if guide else ''}>С путеводителем</label>

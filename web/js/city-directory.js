@@ -1,5 +1,6 @@
 import './lib/measure.js';
 import { $, esc } from './lib/ui.js';
+import { originChoices, originPicker } from './lib/directory-origin.js';
 import { storedOrigin } from './lib/origin.js';
 import { labels, match } from './lib/preferences.js';
 
@@ -19,7 +20,7 @@ const normalize = v => v.toLowerCase().replaceAll('ё', 'е').replace(/[-\s]+/g,
 const options = items => Object.entries(items).map(([v, title]) => `<option value="${esc(v)}">${esc(title)}</option>`).join('');
 const select = (key, name, items) => `<label>${name}<select name="${key}">${options(items)}</select></label>`;
 const check = (key, title) => `<label class="filter-choice"><input type="checkbox" name="${key}" value="1"><span>${title}</span></label>`;
-let data, origins, params, period, origin, interests, prices, message, rows, shown, observer;
+let setDeparture, defaultOrigin, data, origins, params, period, origin, interests, prices, message, rows, shown, observer;
 let loadId = 0, flightId = 0;
 const airports = new Map();
 const get = async url => {
@@ -34,9 +35,8 @@ function controls() {
   form.querySelector('.directory-regions').remove();
   form.querySelector('.directory-guide').remove();
   form.querySelector('.directory-controls').insertAdjacentHTML('beforeend',
-    select('origin', 'Откуда', Object.fromEntries(origins.map(o => [o.code,o.name]))) +
-    select('month', 'Когда', periods) +
-    select('country', 'Куда', { '': 'Все страны', ...Object.fromEntries(countries.map(([cc,c]) => [cc,c.name])) }) +
+    select('month', 'Месяц поездки', periods) +
+    select('country', 'Страна назначения', { '': 'Все страны', ...Object.fromEntries(countries.map(([cc,c]) => [cc,c.name])) }) +
     '<button type="button" id="filters" aria-expanded="false" aria-controls="extra">Фильтры</button>');
   form.insertAdjacentHTML('beforeend', `<div id="extra" hidden>
     ${select('budget','Билеты туда и обратно',{'':'Любая цена',10000:'До 10 000 ₽',20000:'До 20 000 ₽',40000:'До 40 000 ₽',80000:'До 80 000 ₽'})}
@@ -65,14 +65,15 @@ function sync() {
   params = new URLSearchParams(location.search);
   const field = form.elements;
   period = data.months.includes(params.get('month')) ? params.get('month') : data.months[0];
-  origin = origins.find(o => o.code === params.get('origin')) || origins[0];
+  const airport = params.get('airport');
+  origin = origins.find(o => o.code === params.get('origin') && (!airport || !o.all && o.iata === airport)) || defaultOrigin;
   for (const el of form.querySelectorAll('[name]')) {
     if (el === query && query.value === (params.get('q') || '')) continue;
     if (el.type === 'checkbox') el.checked = params.get(el.name) === '1';
     else el.value = params.get(el.name) || '';
   }
   field.month.value = period;
-  field.origin.value = origin.code;
+  setDeparture(origin);
   interests = Object.keys(labels).filter(id => field['tag_' + id].checked);
   const filters = [...$('extra').querySelectorAll('input:checked,select')].filter(el => el.value).length;
   $('filters').textContent = 'Фильтры' + (filters ? ' (' + filters + ')' : '');
@@ -334,8 +335,9 @@ async function refresh(restore) {
     ratings(id);
   }
   if (data.period !== period) return;
-  if (flightKey !== origin.code + period) {
-    flightKey = origin.code + period;
+  const key = (origin.all ? 'city-' + origin.code : 'airport-' + origin.iata) + period;
+  if (flightKey !== key) {
+    flightKey = key;
     flights();
   }
   fares();
@@ -352,10 +354,21 @@ function navigate(path, replace = false) {
 }
 async function init() {
   const requested = new URLSearchParams(location.search).get('month') || '';
-  [data, {cities:origins}] = await Promise.all([get('/api/v1/destinations?month=' + encodeURIComponent(requested)),get('/data/origins.json')]);
+  const [directory, defaults, airportsList] = await Promise.all([
+    get('/api/v1/destinations?month=' + encodeURIComponent(requested)),
+    get('/data/origins.json'),
+    get('/api/v1/airports').catch(() => []),
+  ]);
+  data = directory;
+  origins = defaults.cities;
   const preferred = storedOrigin();
-  if (preferred) origins = [preferred,...origins.filter(o=>o.code!==preferred.code)];
+  defaultOrigin = preferred || origins[0];
+  const choices = originChoices(airportsList, origins, data.cities);
+  origins = choices.length ? choices : origins.map(o=>({...o,keys:[o.name,o.code,o.iata].map(normalize),short:o.code}));
   controls();
+  setDeparture = originPicker(form.querySelector('.directory-controls'), origins, o => {
+    navigate(url({origin:o.code,airport:o.all ? '' : o.iata,page:''}));
+  });
   history.scrollRestoration = 'manual';
   let editing = false;
   query.oninput = () => {
@@ -368,7 +381,7 @@ async function init() {
     results.querySelector('[data-city], [data-country]')?.focus();
   };
   form.onchange = ({target}) => {
-    if (target === query) return;
+    if (target === query || !target.name) return;
     const changes = {[target.name]:target.type === 'checkbox' ? target.checked ? 1 : '' : target.value, all:'',page:''};
     if (target.name === 'country') Object.assign(changes,{q:'',region:''});
     if (target.name === 'sort' && target.value === 'fit' && !interests.length) {
