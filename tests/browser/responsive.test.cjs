@@ -105,13 +105,13 @@ test('Шапка одинакова на страницах сайта, вкла
     assert.equal(await page.locator('footer a[href="/how-we-count.html"]').isVisible(), true);
     for (const [path, current] of [
       ['/city/', 'Куда поехать'], ['/city/kazan', 'Куда поехать'], ['/season/compare/', 'Куда поехать'],
-      ['/trip.html', null], ['/how-we-count.html', null],
+      ['/trip.html', 'Мои поездки'], ['/how-we-count.html', null],
       ['/about.html', null], ['/#fav', 'Избранное'], ['/', 'Поиск'],
     ]) {
       await visit(page, path);
       assert.deepEqual(await links.allTextContents(), baseLinks, path);
       assert.deepEqual(await geometry(), expectedGeometry, path);
-      assert.deepEqual(await nav.locator('[aria-current]:visible').allTextContents(), current ? [current] : [], path);
+      assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), current ? [current] : [], path);
       assert.equal(await services.isVisible(), path === '/', path);
       if (path !== '/' && path !== '/#fav') {
         assert.equal(await page.locator('footer a[href="/how-we-count.html"]').isVisible(), true, path);
