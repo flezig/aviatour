@@ -3,7 +3,7 @@ import os
 import json
 import math
 import re
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from contextlib import asynccontextmanager, nullcontext
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -240,8 +240,10 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         try:
             if len(u) > 1000:
                 raise ValueError('link')
+            ticket = False
             try:
                 url = safe_search_url(u)
+                ticket = True
             except ValueError:
                 try:
                     url = safe_hotel_url(u)
@@ -253,7 +255,12 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         except ValueError:
             raise SearchError('validation', 'Эта партнёрская ссылка не поддерживается.', 422) from None
         label = s if re.fullmatch(r'[a-z0-9-]{1,32}', s) else ''
-        return RedirectResponse(await app.state.upstream.partner_link(url, label) or url, status_code=302, headers={'Cache-Control': 'no-store'})
+        target = await app.state.upstream.partner_link(url, label) or url
+        # The converter returns success even when tp.media rejects the subsequent
+        # browser request with 403. Preserve the validated search, including fare details.
+        if ticket and urlsplit(target).hostname == 'tp.media':
+            target = url
+        return RedirectResponse(target, status_code=302, headers={'Cache-Control': 'no-store'})
 
     # --- Главная-витрина (этап 3): один адрес на город вылета, кешируется как поиск ---
     def data_file(name, default):

@@ -338,7 +338,7 @@ def link_app(handler,**settings):
 FAMILY_SEARCH_URL = 'https://www.aviasales.com/search/SVO0210LED0410211'
 
 @pytest.mark.parametrize('destination', [SEARCH_URL, FAMILY_SEARCH_URL])
-def test_go_redirects_through_generated_partner_link_once(destination):
+def test_ticket_bypasses_forbidden_tp_media_and_caches_conversion(destination):
     def handler(request):
         body=json.loads(request.content)
         assert str(request.url)=='https://api.travelpayouts.com/links/v1/create' and request.headers['X-Access-Token']=='secret'
@@ -348,7 +348,7 @@ def test_go_redirects_through_generated_partner_link_once(destination):
     with TestClient(app,follow_redirects=False) as client:
         for _ in range(2):
             response=client.get('/go',params={'u':destination})
-            assert response.status_code==302 and response.headers['location']=='https://tp.media/r?marker=12345&trs=678&u=x'
+            assert response.status_code==302 and response.headers['location']==destination
             assert response.headers['cache-control']=='no-store'
     assert len(calls)==1
 
@@ -370,11 +370,11 @@ def test_go_passes_click_label_and_drops_unsafe_ones():
     seen=[]
     def handler(request):
         link=json.loads(request.content)['links'][0];seen.append(link.get('sub_id'))
-        return httpx.Response(200,json={'result':{'links':[{'code':'success','partner_url':'https://tp.media/r?sub_id='+str(link.get('sub_id'))}]}})
+        return httpx.Response(200,json={'result':{'links':[{'code':'success','partner_url':'https://avs.io/r?sub_id='+str(link.get('sub_id'))}]}})
     app,calls=link_app(handler)
     with TestClient(app,follow_redirects=False) as client:
         for label,expected in [('web-home-a','web-home-a'),('web-home-a','web-home-a'),('web-home-b','web-home-b'),('Bad Label!','None'),('x'*33,'None')]:
-            assert client.get('/go',params={'u':SEARCH_URL,'s':label}).headers['location']=='https://tp.media/r?sub_id='+expected
+            assert client.get('/go',params={'u':SEARCH_URL,'s':label}).headers['location']=='https://avs.io/r?sub_id='+expected
     assert seen==['web-home-a','web-home-b',None]
 
 @pytest.mark.parametrize('settings',[{'marker':''},{'trs':''},{'token':''},{'marker':'12345.sub'}])
@@ -405,6 +405,17 @@ def test_russia_region_is_one_search_filtered_by_country():
         assert [o['country_code'] for o in body['offers']]==['RU'] and len(calls)==1
 
 HOTEL_URL='https://www.aviasales.ru/hotels/search?location_id=1993&location_type=city&checkin=2026-12-26&checkout=2026-12-31&adults=1'
+
+def test_tp_media_fallback_only_applies_to_tickets():
+    partner = 'https://tp.media/r?marker=12345'
+    app, _ = link_app(lambda request: httpx.Response(200, json={
+        'result': {'links': [{'code': 'success', 'partner_url': partner}]}
+    }))
+    with TestClient(app, follow_redirects=False) as client:
+        for url in (SEARCH_URL.replace('.com/', '.ru/'), FAMILY_SEARCH_URL, HOTEL_URL):
+            response = client.get('/go', params={'u': url, 's': 'kzn-trip-tickets'})
+            assert response.status_code == 302
+            assert response.headers['location'] == (partner if url == HOTEL_URL else url)
 
 def test_go_accepts_aviasales_hotel_search_for_a_city_and_dates():
     app,calls=link_app(lambda request:httpx.Response(500),token='')
