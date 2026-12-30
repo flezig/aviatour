@@ -213,6 +213,28 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 320]]) {
 }
 
 for (const [engine, width] of [[chromium, 1280], [webkit, 320]]) {
+  test('Фотолента и раскрытие оставшихся подборок — ' + engine.name(), async t => {
+    const page = await openPage(t, engine, width, moscow, origin => {
+      const data = home(origin);
+      data.rows.push({ key: 'sea', title: 'К морю', items: ['IKT', 'OMS', 'LED'] });
+      return data;
+    });
+    await page.locator('[data-start-city=MOW]').waitFor({ state: 'attached' });
+    const more = page.getByRole('button', { name: 'Ещё 1 подборку' });
+    await more.waitFor();
+    assert.deepEqual(await more.locator('.portrait').evaluateAll(nodes => nodes.map(n => n.dataset.cityCode)), ['IKT', 'OMS', 'LED']);
+    const film = page.locator('#direction-links');
+    assert.deepEqual(await film.locator('a').evaluateAll(nodes => nodes.map(n => n.dataset.city)), destinations.slice(0, 6));
+    assert.equal(await page.locator('.directions-toggle').innerText(), 'Все 16');
+    assert.equal(await film.evaluate(el => el.scrollWidth > el.clientWidth), width < 600);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await more.click();
+    await page.locator('[data-feed=sea]').waitFor();
+    assert.equal(await more.count(), 0);
+    await film.locator('a').last().click();
+    await page.waitForURL(url => url.searchParams.get('to') === 'IKT');
+  });
+
   test('Каталог возвращает позицию и фокус после перехода — ' + engine.name(), async t => {
     const page = await openPage(t, engine, width);
     const trigger = page.locator('.directions-toggle');
@@ -307,6 +329,8 @@ test('Карточки показывают логотипы, а подборк�
 for (const [engine, width] of [[chromium, 960], [webkit, 320]]) {
   test('Прокрутка над подборкой следует направлению жеста — ' + engine.name(), async t => {
     const page = await openPage(t, engine, width);
+    // Справочник городов и подборки загружаются независимо. Оба обновляют витрину.
+    await page.locator('[data-start-city=MOW]').waitFor({ state: 'attached' });
     for (const feed of ['weekend-1', 'budget10000']) {
       const strip = page.locator(`[data-feed=${feed}] .strip`);
       const card = strip.locator('.tile').first();

@@ -436,7 +436,18 @@ select:not([multiple]) {
 .pager button[aria-current="page"] { background: var(--ink); color: var(--card); }
 .pager button:disabled { opacity: .45; cursor: default; }
 .pager .gap { align-self: center; padding: 0 var(--s-1); color: var(--ink-2); }
-.more-rows { justify-self: center; }
+.more-rows, .directions-toggle {
+  min-height: var(--tap);
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.more-rows { justify-self: center; display: flex; align-items: center; gap: 16px; padding: 4px; }
+.more-photos { display: flex; padding-left: 9px; }
+.more-photos .portrait { width: 43px; height: 49px; margin-left: -9px; border: 2px solid var(--paper); border-radius: 9px; }
+.more-photos .portrait:first-child { transform: rotate(-9deg); }
+.more-photos .portrait:last-child { transform: rotate(8deg); }
+.more-photos .portrait > span, .more-photos .portrait::after, .more-photos:not(:has(.portrait > img)) { display: none; }
 
 /* --- Выдача --- */
 .results { padding-top: var(--s-5); display: grid; gap: var(--s-3); scroll-margin-top: var(--s-4); }
@@ -1260,7 +1271,6 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .weekend-periods button { min-height: 44px; padding: 0 16px; border-radius: 9px; background: var(--card); color: var(--ink); font-weight: 600; }
 .weekend-periods button[aria-pressed="true"] { background: var(--selected-fill); color: var(--brand); }
 .home-directions { display: grid; gap: 12px; }
-.direction-links { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); column-gap: 28px; }
 .direction-link { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 66px; color: var(--ink); border-bottom: 1px solid var(--line); text-decoration: none; }
 .direction-link:hover b { text-decoration: underline; }
 .direction-info { display: grid; gap: 2px; }
@@ -1268,12 +1278,42 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .direction-info > span { font-size: var(--fs-cap); color: var(--ink-2); white-space: nowrap; }
 .direction-link .portrait { align-self: center; width: 44px; height: 44px; border-radius: 8px; }
 .direction-link .portrait-name, .direction-link .portrait-country, .direction-link .portrait::after { display: none; }
-.directions-toggle { justify-self: start; }
-@media (min-width: 600px) { .compact-list .directions-toggle { display: none; } }
-@media (min-width: 600px) and (max-width: 999px) { .direction-links { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.direction-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.direction-head h2 { text-wrap: balance; }
+.directions-toggle { min-width: var(--tap); font-size: 15px; }
+.direction-film {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 13px;
+  min-width: 0;
+}
+.direction-film .direction-link { display: flex; flex-direction: column; align-items: stretch; min-width: 0; border: 0; }
+.direction-film .portrait { width: 100%; height: auto; aspect-ratio: 1.13; border-radius: 15px; }
+.direction-film .direction-info { gap: 3px; letter-spacing: -.018em; }
+.direction-film .direction-info > span { font: 800 18px/1.3 var(--f-head); color: var(--ink); }
+.direction-film .direction-info small { color: var(--ink-2); font-size: 14px; }
+#catalogLinks .direction-info small { font-size: inherit; }
+@media (max-width: 999px) {
+  .direction-film {
+    display: flex;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 4px var(--gutter);
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .direction-film .direction-link { flex: 0 0 min(43%, 185px); scroll-snap-align: start; }
+}
 @media (max-width: 599px) {
-  .direction-links { grid-template-columns: 1fr; }
-  .direction-links[data-expanded="false"] > :nth-child(n+5) { display: none; }
+  .direction-film .portrait { aspect-ratio: .86; }
+  .direction-film .direction-info, .more-rows { font-size: 15px; }
+  .more-rows { gap: 12px; }
+  .more-photos .portrait { width: 36px; height: 43px; }
+}
+@media (max-width: 360px) {
+  .direction-film .direction-link { flex-basis: 47%; }
+  .direction-film .direction-info { font-size: 14px; }
 }
 
 #directionCatalog .sheet-body { padding: var(--s-3) var(--s-4) var(--s-4); }

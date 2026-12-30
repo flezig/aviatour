@@ -932,12 +932,32 @@ function directionList(catalog = false) {
     const params = new URLSearchParams({ from: origin.iata, to: offer.destination_airport, tc: offer.city_code, month: facts(offer).out.key.slice(0, 7), weekend: '0' });
     if (origin.all) params.set('fc', origin.code);
     setPassengerParams(params, state.query.passengers);
-    return `<a class="direction-link" data-city="${esc(offer.city_code)}" href="/?${esc(params.toString())}">${portrait(offer.city_code, offer.city)}<span class="direction-info"><b>${esc(offer.city)}</b><span>от ${moneyHtml(offer.price_minor)}</span></span></a>`;
+    return `<a class="direction-link" data-city="${esc(offer.city_code)}" href="/?${esc(params.toString())}">${portrait(offer.city_code, offer.city)}<span class="direction-info"><b>${esc(offer.city)}</b><span><small>от</small> ${moneyHtml(offer.price_minor)}</span></span></a>`;
   }).join('');
   if (catalog) return links;
-  const toggle = sorted.length > 4 && $('directionCatalog') ? `<button type="button" class="btn-inline directions-toggle" aria-haspopup="dialog" aria-controls="directionCatalog">Все направления (${sorted.length})</button>` : '';
-  return `<section class="home-directions${sorted.length <= 6 ? ' compact-list' : ''}" aria-labelledby="direction-heading"><h2 id="direction-heading">Направления из ${esc(origin.from || 'города ' + origin.name)}</h2>
-    <div id="direction-links" class="direction-links" data-expanded="false">${links}</div>${toggle}</section>`;
+  const toggle = sorted.length > 6 && $('directionCatalog') ? `<button type="button" class="directions-toggle" aria-label="Все направления (${sorted.length})" aria-haspopup="dialog" aria-controls="directionCatalog">Все ${sorted.length}</button>` : '';
+  return `<section class="home-directions" aria-labelledby="direction-heading">
+    <header class="direction-head"><h2 id="direction-heading">Направления из ${esc(origin.from || 'города ' + origin.name)}</h2>${toggle}</header>
+    <div id="direction-links" class="direction-film">${links}</div></section>`;
+}
+function moreRows(rows) {
+  if (!rows.length) return '';
+  // По одному городу из разных подборок. Если подборка одна, берём ещё два её города.
+  const groups = rows.map(rowOffers);
+  const previews = new Map();
+  for (const offers of groups) {
+    const next = offers.find(offer => !previews.has(offer.city_code));
+    if (next) previews.set(next.city_code, next.city);
+    if (previews.size === 3) break;
+  }
+  if (previews.size < 3) for (const offer of groups.flat()) {
+    previews.set(offer.city_code, offer.city);
+    if (previews.size === 3) break;
+  }
+  const photos = Array.from(previews, ([code, name]) => portrait(code, name)).join('');
+  return `<button type="button" class="more-rows" data-more-rows>
+    <span class="more-photos" aria-hidden="true">${photos}</span>
+    Ещё ${rows.length} ${plural(rows.length, 'подборку', 'подборки', 'подборок')}</button>`;
 }
 function renderShowcase() {
   const section = $('showcaseRows'), tickets = $('departureRow');
@@ -969,7 +989,7 @@ function renderShowcase() {
   const first = [available.find(row => row.key === 'hot'), weekend, available.find(row => row.key.startsWith('budget'))].filter(Boolean);
   const ordered = [...first, ...available.filter(row => !first.includes(row) && !weekends.includes(row))];
   const visible = ordered.slice(0, state.allRows ? ordered.length : 4);
-  const hidden = ordered.length - visible.length;
+  const more = moreRows(ordered.slice(visible.length));
   const photos = portraitGroup();
   const shown = new Set(state.recent.map(item => item.offer.city_code));
   const hot = visible[0]?.key === 'hot' ? visible.shift() : null;
@@ -991,7 +1011,6 @@ function renderShowcase() {
     return showcaseRow(row, row === weekend ? weekends : [], shown, photos);
   }).join('');
   const empty = !mixed && !departures && !rows ? statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.') : '';
-  const more = hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '';
   section.innerHTML = recent + rows + more + empty + (mixed || state.homeStatus === 'partial' ? '' : directionList());
   if (state.homeStatus === 'done' && !mixed) addCollections(section, [...state.home.offers.values()], null, o => openDetail(o));
   $('resultsStatus').textContent = mixed && !departures ? 'Выберите город вылета' : 'Подборки загружены';
