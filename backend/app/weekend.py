@@ -124,6 +124,9 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     recognition = factors.recognition(code, today, activity) if inventory else None
     if recognition:
         activity += recognition['bonus']
+    visitors = factors.visitor_ratings(code, today, activity) if inventory else None
+    if visitors:
+        activity += visitors['delta']
     movement, minutes = mobility(base.ROUTES.get(code), month, year, today, inventory)
     cost = (report or base.report(code, month, year, today))['components'][1]
     weather, light = climate(code, month, year, preference)
@@ -143,7 +146,7 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
         known.append('безопасность')
     explanation = f'Учтено {covered}% веса. ' + ('Показатели с данными — ' + ', '.join(known) + '. ' if known else '')
     explanation += 'Показатели без оценки исключены из расчёта.'
-    return dict(recognition=recognition, scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
+    return dict(visitors=visitors, recognition=recognition, scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, inventory=inventory, interest=factors.interest(code, today), cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
 
@@ -173,6 +176,8 @@ def overview(report, today, advice=None):
         if recognition := data['recognition']:
             facts[0] += ' ' + recognition['detail'] + ' ' + '. '.join(
                 f"{item['name']} — {item['label']}" for item in recognition['items']) + '.'
+        if data['visitors']:
+            facts[0] += ' ' + data['visitors']['detail']
         if data['interest']:
             facts[0] += f" Просмотров Викигида за год — {data['interest']['views']}."
         if data['minutes'] is not None:
@@ -184,7 +189,7 @@ def overview(report, today, advice=None):
     rows = [dict(key=item['key'], label=item['label'], weight=weight, fact=fact,
                  score=round(score, 1) if score is not None else None)
             for item, weight, fact, score in zip(report['components'], data['weights'], facts, data['scores'])]
-    return dict(recognition=data['recognition'], price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
+    return dict(visitors=data['visitors'], recognition=data['recognition'], price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')
 

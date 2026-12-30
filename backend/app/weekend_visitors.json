@@ -1,0 +1,57 @@
+{
+  "MAD": {
+    "year": 2025,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Ayuntamiento de Madrid",
+    "url": "https://datos.madrid.es/dataset/300683-0-estudio-museos-exposiciones/information",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "places": [
+      {
+        "name": "Мадридский планетарий",
+        "count": 1681,
+        "total": 14344
+      },
+      {
+        "name": "Музей истории Мадрида",
+        "count": 954,
+        "total": 8811
+      },
+      {
+        "name": "Выставочные залы Конде-Дуке",
+        "count": 817,
+        "total": 7111
+      },
+      {
+        "name": "Музей Сан-Исидро",
+        "count": 522,
+        "total": 4946
+      },
+      {
+        "name": "Музей современного искусства",
+        "count": 455,
+        "total": 4221
+      },
+      {
+        "name": "Часовня Сан-Антонио-де-ла-Флорида",
+        "count": 416,
+        "total": 4004
+      },
+      {
+        "name": "Муниципальный музей книгопечатания",
+        "count": 77,
+        "total": 736
+      },
+      {
+        "name": "Храм Дебод",
+        "count": 75,
+        "total": 694
+      },
+      {
+        "name": "Замок Аламеда",
+        "count": 11,
+        "total": 104
+      }
+    ]
+  }
+}
