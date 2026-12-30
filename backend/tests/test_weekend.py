@@ -12,13 +12,13 @@ TODAY = date(2026, 12, 29)
 def test_expired_events_leave_inventory_and_score():
     data = w.assess('KZN', 12, 2026, TODAY, 'balanced', 'mild', {}, {})
     assert not data['events'] and len(data['places']) == 8
-    assert data['coverage'] == 80 and data['score'] == 5.9
+    assert data['coverage'] == 80 and data['score'] == 7.2
     assert 0 < data['scores'][3] < 10
     jan = w.assess('KZN', 1, 2027, TODAY, 'budget', 'cool', {}, {})
-    assert jan['scores'][1] is None and jan['coverage'] == 45
+    assert jan['scores'][1] is None and jan['coverage'] == 47
     assert jan['score'] is None
     assert jan['events']
-    assert all(sum(weights) == 80 for _, weights in w.PROFILES.values())
+    assert all(sum(weights) == 100 for _, weights in w.PROFILES.values())
 
 
 @pytest.mark.parametrize('advice,state', [
@@ -48,6 +48,7 @@ def test_catalogue_expiry_and_profile_page():
     with TestClient(create_app(now=lambda: datetime(2026, 12, 29, tzinfo=UTC))) as client:
         response = client.get('/weekend/KZN?month=1&profile=budget&temperature=cool')
         assert response.status_code == 200 and 'январь 2027' in response.text
+        assert "Просмотры путеводителей учитываются только в популярности" in response.text
         assert 'Вес — 35%' in response.text and 'Справочные цены' in response.text
         assert 'Архивная статистика' in response.text and 'МЧС России' in response.text
         for url, heading in [('/weekend/KZN?month=12', 'Как рассчитан рейтинг?'),
@@ -87,3 +88,104 @@ def test_safety_weights_require_a_full_reviewed_set(monkeypatch):
     assert w.factors.safety_index('MOW', 'RU', date(2027, 1, 1))[0] is None
     del sample['MOW']['theft']
     assert w.factors.safety_index('MOW', 'RU', TODAY)[0] is None
+
+
+@pytest.mark.parametrize('profile', w.PROFILES)
+def test_guide_views_only_change_popularity(monkeypatch, profile):
+    def assess():
+        return w.assess('KZN', 12, 2026, TODAY, profile, 'mild', {}, {})
+
+    monkeypatch.setattr(w.factors, 'INTEREST', {})
+    baseline = assess()
+    for views in (0, 10**9):
+        monkeypatch.setitem(w.factors.INTEREST, 'KZN', {'views': views})
+        result = assess()
+        assert result['interest']['views'] == views
+        assert result['scores'][:7] == baseline['scores'][:7]
+        assert result['scores'][7] != baseline['scores'][7]
+        assert result['scores'][8] == baseline['scores'][8]
+    monkeypatch.setattr(w.factors, 'INVENTORY', {})
+    assert assess()['scores'][0] is None
+
+
+@pytest.mark.parametrize('culture', [True, False])
+def test_leisure_rewards_variety_and_caps_each_category(culture):
+    def score(*counts):
+        keys = ('museums', 'galleries', 'theatres', 'sights', 'parks')
+        return w.factors.leisure(dict(zip(keys, counts, strict=True)), culture)
+
+    assert score(0, 0, 0, 0, 0) == 0
+    assert score(10, 10, 10, 10, 10) > score(50, 0, 0, 0, 0)
+    assert score(250, 120, 200, 300, 300) == score(*([1000] * 5)) == 10
+    assert score(10, 0, 0, 0, 0) - score(9, 0, 0, 0, 0) > (
+        score(11, 0, 0, 0, 0) - score(10, 0, 0, 0, 0))
+
+
+def test_recognition_limits_dates_and_independent_examples(monkeypatch):
+    day = date(2026, 12, 30)
+    bonus = w.factors.recognition
+    assert bonus('KZN', TODAY, 7) is None
+    assert bonus('KZN', date(2027, 7, 1), 7) is None
+    assert bonus('KZN', day, None) is None
+    assert bonus('KLF', day, 7) is None
+    assert bonus('KZN', day, 7)['bonus'] == pytest.approx(.6)
+    assert bonus('BKK', day, 7)['bonus'] == pytest.approx(.6)
+    assert bonus('SVX', day, 7)['bonus'] == pytest.approx(.6)
+    assert bonus('IST', day, 8)['bonus'] == pytest.approx(.6)
+    assert bonus('IST', day, 4)['bonus'] == .8
+    assert bonus('IST', day, 10)['bonus'] == 0
+    rows = w.factors.LANDMARKS
+    monkeypatch.setitem(rows['museums'], 'KZN', ['Казанский кремль', 'Дубль'])
+    assert len(bonus('KZN', day, 7)['items']) == 1
+
+
+def test_landmark_explanation_and_coverage(monkeypatch):
+    day = date(2026, 12, 30)
+    report = w.base.report('KZN', 12, 2026, day)
+    result = w.overview(report, day)
+    assert result['score'] == 7.6 and result['coverage'] == 88
+    assert 'Казанский кремль' in result['components'][0]['fact']
+    assert result['components'][0]['score'] == 8.2
+    with TestClient(create_app(now=lambda: datetime(2026, 12, 30, tzinfo=UTC))) as client:
+        page = client.get('/weekend/KZN?month=12&year=2026')
+        assert 'https://whc.unesco.org/en/list/980/' in page.text
+        assert result['recognition']['detail'] in page.text
+    monkeypatch.setattr(w.factors, 'INVENTORY', {})
+    missing = w.overview(report, day)
+    assert missing['recognition'] is None and missing['components'][0]['score'] is None
+
+
+def test_nine_city_dimensions_and_incomplete_sources():
+    today = date(2026, 12, 30)
+    report = w.overview(w.base.report('KZN', 12, 2026, today), today)
+    parts = {p['key']: p for p in report['components']}
+    assert {k: v['weight'] for k, v in parts.items()} == dict(
+        activities=20, beauty=15, climate=15, cost=12, safety=12, food=8, nature=8, mobility=5, popularity=5)
+    assert parts['safety']['score'] is None and report['coverage'] == 88
+    assert len(report['months']) == 12 and 'food' in report['themes']
+    assert report['budget']['ticket']['price'] == 250
+    assert '2023' in parts['food']['fact'] and '2025' in parts['popularity']['fact']
+    assert w.dims.budget('KZN', 2027, 1, today)['current'] is False
+
+
+def test_action_import_uses_only_aggregates(monkeypatch):
+    import csv
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / 'scripts'))
+    import import_rating_actions as importer
+    rows = csv.DictReader(['city,month,views,saves', 'MOW,2026-11,200,15', 'LED,2026-11,25,5'])
+    result = importer.snapshot(rows, TODAY)
+    assert result['cities'] == {'MOW': dict(views=200, saves=15)}
+    monkeypatch.setattr(w.dims, 'ACTIONS', result)
+    assert 'Aviatour' in w.dims.popularity('MOW', 12, TODAY)[1]
+    assert 'Aviatour' not in w.dims.popularity('MOW', 12, date(2027, 2, 3))[1]
+    with pytest.raises(ValueError):
+        importer.snapshot(csv.DictReader(['city,month,views,saves,identifier']), TODAY)
+
+
+def test_award_can_outweigh_a_large_inventory():
+    data = dict(museums=1, parks=3, galleries=1, theatres=2, sights=6)
+    for culture in (True, False):
+        small = w.factors.leisure(data, culture, awarded=True)
+        assert small > w.factors.leisure(dict(data, museums=20), culture)
+        assert small <= 10

@@ -6,6 +6,10 @@ from statistics import mean
 from . import city_rating as base
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
+GEO = base.load_snapshot('weekend_geo_reviews.json')
+PARIS = base.load_snapshot('weekend_paris_reviews.json')
+VISITORS = base.load_snapshot('weekend_visitors.json') | GEO | PARIS
+LANDMARKS = base.load_snapshot('weekend_landmarks.json')
 INVENTORY = base.load_snapshot('weekend_inventory.json')
 # Average traveller spending per person/day in USD, including accommodation.
 DAILY = {
@@ -66,26 +70,84 @@ def scale(value, saturation):
     return min(1, log1p(value) / log1p(saturation))
 
 
-def leisure(data, culture):
+def leisure(data, culture, *, awarded=False):
     keys = ('museums', 'galleries', 'theatres', 'sights', 'parks')
     caps = (250, 120, 200, 300, 300)
     weights = (35, 20, 25, 15, 5) if culture else (25, 10, 20, 25, 20)
-    return sum(w * scale(data[k], cap) for k, cap, w in zip(keys, caps, weights)) / 10
+    # Reward a choice of places across categories, even in smaller cities.
+    def category(count, cap):
+        return .7 * scale(count, cap) + .3 * min(count / 10, 1)
+
+    scores = [category(data[k], cap) for k, cap in zip(keys, caps)]
+    # An awarded museum can anchor a weekend even if few other museums are mapped.
+    if awarded:
+        scores[0] = max(.9, scores[0])
+    return sum(w * score for w, score in zip(weights, scores)) / 10
+
+
+def visitor_ratings(code, today, score):
+    survey = VISITORS.get(code)
+    if (not survey or score is None
+            or not survey['checked'] <= today.isoformat() <= survey['until']):
+        return None
+    if not survey['places']:
+        return None
+    for item in survey['places']:
+        n, total = item['count'], item['total']
+        if type(n) is not int or n <= 0 or type(total) is not int or not 0 <= total <= 10 * n:
+            return None
+    count = sum(p['count'] for p in survey['places'])
+    average = sum(p['total'] for p in survey['places']) / count
+    places = []
+    for item in survey['places']:
+        n = item['count']
+        # Rank small samples conservatively against the survey mean, independent of profile.
+        adjusted = (item['total'] + 100 * average) / (n + 100)
+        places.append(dict(name=item['name'], count=n, rating=item['total'] / n, adjusted=adjusted))
+    weight = .25 * min(1, count / 500) * min(1, len(places) / 3)
+    if code in GEO or code in PARIS:
+        weight *= .5
+    delta = max(-.5, min(.5, weight * (mean(p['adjusted'] for p in places) - score)))
+    label = "Архив отзывов Яндекс Карт за январь — июль 2023 года" if code in GEO else f"Опрос посетителей за {survey['year']} год"
+    if code in PARIS:
+        label = 'Архив оценок посетителей музеев за 2024 год'
+    detail = (f"{label}. Оценок — {count}, мест — {len(places)}. "
+              f"Балл досуга с учётом отзывов — {base.number(round(score + delta, 2))} "
+              f"вместо {base.number(round(score, 2))}.")
+    return dict({k: v for k, v in survey.items() if k not in ("food", "parks")}, places=sorted(places, key=lambda p: -p['adjusted']), count=count,
+                delta=delta, detail=detail)
+
+
+def recognition(code, today, score):
+    """One example per institution, independent of the number of listings."""
+    if score is None or not LANDMARKS['checked'] <= today.isoformat() <= LANDMARKS['until']:
+        return None
+    items = []
+    if code in LANDMARKS['heritage']:
+        name, ref = LANDMARKS['heritage'][code]
+        items.append(dict(name=name, label='Всемирное наследие ЮНЕСКО',
+                          url=f'https://whc.unesco.org/en/list/{ref}/'))
+    elif code in LANDMARKS['memory']:
+        name, slug = LANDMARKS['memory'][code]
+        items.append(dict(name=name, label='Программа ЮНЕСКО «Память мира»',
+                          url=f'https://www.unesco.org/en/memory-world/{slug}'))
+    if code in LANDMARKS['museums']:
+        name, award = LANDMARKS['museums'][code]
+        if not items or items[0]['name'] != name:
+            items.append(dict(name=name, label=award, url='https://europeanforum.museum/editions/winners'))
+    if not items:
+        return None
+    share = .2 if len(items) == 1 else .3
+    bonus = min(.8, (10 - score) * share)
+    return dict(items=items, bonus=bonus, checked=LANDMARKS['checked'],
+                detail=(f'За культурную ценность или музейную награду добавляем '
+                        f'{base.number(round(bonus, 2))} к баллу досуга '
+                        f'({int(share * 100)}% разницы до 10, максимум 0,8).'))
 
 
 def interest(code, today):
     if date(2026, 12, 29) <= today <= date(2027, 5, 31):
         return INTEREST.get(code)
-
-
-def travel_appeal(code, today, density, culture):
-    record = interest(code, today)
-    if not record or density is None:
-        return density
-    # Reading a guide is an interest signal, not a count of visits.
-    attention = 10 * scale(record['views'] / 1000, 60)
-    share = .2 if culture else .5
-    return share * attention + (1 - share) * density
 
 
 def transport(times, data):

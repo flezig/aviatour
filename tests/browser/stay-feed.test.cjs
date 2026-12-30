@@ -31,6 +31,36 @@ async function setup(t, engine, width, options = {}) {
 }
 
 for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
+  test('Без геопозиции доступны подборки, фото и переход к отелю — ' + engine.name(), async t => {
+    const page = await setup(t, engine, width);
+    await page.addInitScript(() => Object.defineProperty(navigator, 'geolocation', { value: {
+      getCurrentPosition(ok, fail) { fail({ code: 1 }); }
+    } }));
+    await page.goto(base + '/?service=stays');
+    const picks = page.locator('#stayPicks');
+    const buttons = picks.locator('[data-pick-hotel]');
+    await buttons.first().waitFor();
+    assert.equal(await page.locator('#stayPlace').innerText(), 'Куда едете?');
+    assert.equal(await picks.locator('section').count(), 2);
+    assert.equal(new Set(await picks.locator('.stay-pick-city').allTextContents()).size, 6);
+    assert.equal(await picks.locator('[data-level=excellent]').count(), 6);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.equal(await picks.locator('.stay-shelf').first().evaluate(el => el.scrollWidth > el.clientWidth), width < 700);
+    const card = picks.locator('section').last().locator('article').first();
+    const hotel = await card.locator('button[data-pick-hotel]').getAttribute('data-pick-hotel');
+    const city = await card.locator('.stay-pick-city').innerText();
+    await card.locator('.stay-photo').click();
+    await page.locator('#stayPhoto [data-close]').click();
+    await card.locator('[data-pick-hotel]').click();
+    const selected = page.locator('#stayCards article[data-hotel="' + hotel + '"]');
+    await selected.waitFor();
+    assert.equal(await page.locator('#stayPlace').innerText(), city);
+    assert.equal(await page.locator('#stayQuick').isVisible(), false);
+    assert.equal(await page.locator('#stayCalendar').isVisible(), false);
+    await page.waitForFunction(() => document.activeElement.matches('#stayCards article'));
+    assert.ok(await selected.evaluate(el => el === document.activeElement && el.getBoundingClientRect().top < innerHeight));
+  });
+
   test('миниатюры Яндекса загружаются возле экрана, ссылка сохраняется при сбое — ' + engine.name(), async t => {
     const page = await setup(t, engine, width);
     const calls = [];
@@ -474,6 +504,7 @@ test('ближайшие отели сразу по ссылке с датами
   assert.equal(new URL(await nearbyMap.getAttribute('href')).searchParams.get('pt'), '49.12434,55.78643');
   assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
   assert.match(await page.locator('#stayCount').innerText(), /отелей рядом/);
+  assert.equal(await page.locator('#stayQuick').isVisible(), false);
   assert.match(await page.locator('.stay-cost').first().innerText(), /за 2 ночи/);
   assert.equal(await page.locator('#stayOrder').inputValue(), 'distance');
   assert.match(await page.locator('.stay-distance').first().innerText(), /Менее 100 м от вас/);

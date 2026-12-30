@@ -6,14 +6,14 @@ from statistics import median
 
 from . import city_rating as base, season_pages as season
 from .city_insights import ISO3
-from . import weekend_factors as factors
+from . import weekend_factors as factors, weekend_dimensions as dims
 
 SAFETY = base.load_snapshot('weekend_safety.json')
 PROFILES = {
-    'balanced': ('Универсальный', (38, 12, 20, 10)),
-    'budget': ('Сэкономить', (20, 35, 15, 10)),
-    'walk': ('Больше гулять', (20, 10, 30, 20)),
-    'culture': ('Музеи и история', (40, 15, 15, 10)),
+    'balanced': ('Универсальный', (20, 12, 15, 5, 15, 8, 8, 5, 12)),
+    'budget': ('Сэкономить', (15, 35, 10, 5, 8, 6, 6, 3, 12)),
+    'walk': ('Больше гулять', (12, 10, 23, 15, 12, 4, 10, 2, 12)),
+    'culture': ('Музеи и история', (35, 10, 10, 5, 15, 5, 5, 3, 12)),
 }
 
 
@@ -38,6 +38,10 @@ def safety_context(code, advice, today=None):
                 country=SAFETY['countries'].get(ISO3.get(cc)), updated=advice.get('updated_at'))
 
 
+LEISURE_METHOD = ('70% базовой оценки даёт количество мест, 30% — разнообразие. '
+                  'Учитываем до 10 мест каждого вида для разнообразия. Музей с проверенной премией даёт минимум 9/10 в категории музеев. Просмотры путеводителей учитываются только в популярности.')
+
+
 def venues(code, month, year, today, culture):
     records = base.EVIDENCE.get(code, {}).get('activities', [])
     places, events = {}, set()
@@ -58,7 +62,9 @@ def venues(code, month, year, today, culture):
         score = 1.25 * len(categories) + min(5, 5 * math.log1p(count) / math.log(17))
     data = factors.inventory(code, today)
     if data:
-        score = factors.travel_appeal(code, today, factors.leisure(data, culture), culture)
+        awarded = (code in factors.LANDMARKS['museums'] and
+                   factors.LANDMARKS['checked'] <= today.isoformat() <= factors.LANDMARKS['until'])
+        score = factors.leisure(data, culture, awarded=awarded)
     return score, list(places.values()), sorted(events)
 
 
@@ -117,26 +123,30 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     inventory = factors.inventory(code, today)
     weights = PROFILES[profile][1]
     activity, places, events = venues(code, month, year, today, profile == 'culture')
+    recognition = factors.recognition(code, today, activity) if inventory else None
+    if recognition:
+        activity += recognition['bonus']
+    visitors = factors.visitor_ratings(code, today, activity) if inventory else None
+    if visitors:
+        activity += visitors['delta']
     movement, minutes = mobility(base.ROUTES.get(code), month, year, today, inventory)
     cost = (report or base.report(code, month, year, today))['components'][1]
     weather, light = climate(code, month, year, preference)
     price, price_fact, price_url = factors.affordability(code, cost, today, year, month)
-    scores = (activity, price, weather, movement)
+    extra, details = dims.extra(code, month, today, inventory, safety)
+    scores = (activity, price, weather, movement, *extra)
     covered = sum(w for w, s in zip(weights, scores) if s is not None)
     partial = sum(w * s for w, s in zip(weights, scores) if s is not None)
-    if safety['score'] is not None:
-        covered += 20
-        partial += 20 * safety['score']
     # Normalise known weights only. Safety warnings still override the score.
     score = None
     if price is not None and covered >= 40 and safety['state'] not in ('unknown', 'blocked', 'regional'):
         score = math.floor(partial / covered * 10 + 0.5) / 10
-    known = [label.lower() for label, value in zip(base.LABELS.values(), scores) if value is not None]
-    if safety['score'] is not None:
-        known.append('безопасность')
+    known = [label.lower() for label, value in zip(dims.LABELS, scores) if value is not None]
     explanation = f'Учтено {covered}% веса. ' + ('Показатели с данными — ' + ', '.join(known) + '. ' if known else '')
     explanation += 'Показатели без оценки исключены из расчёта.'
-    return dict(scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
+    months = [round(climate(code, m, year, preference)[0], 1) for m in range(1, 13)] if code in season.NORMALS else []
+    return dict(details=details, themes=dims.themes(code, price), months=months,
+                budget=dims.budget(code, year, month, today), visitors=visitors, recognition=recognition, scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, inventory=inventory, interest=factors.interest(code, today), cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
 
@@ -160,7 +170,14 @@ def overview(report, today, advice=None):
              else 'Нет полной выборки маршрутов.']
     inventory = data['inventory']
     if inventory:
-        facts[0] = f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, парков {inventory['parks']}."
+        facts[0] = (f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, "
+                    f"парков {inventory['parks']}, галерей {inventory['galleries']}, "
+                    f"достопримечательностей {inventory['sights']}. {LEISURE_METHOD}")
+        if recognition := data['recognition']:
+            facts[0] += ' ' + recognition['detail'] + ' ' + '. '.join(
+                f"{item['name']} — {item['label']}" for item in recognition['items']) + '.'
+        if data['visitors']:
+            facts[0] += ' ' + data['visitors']['detail']
         if data['interest']:
             facts[0] += f" Просмотров Викигида за год — {data['interest']['views']}."
         if data['minutes'] is not None:
@@ -169,10 +186,13 @@ def overview(report, today, advice=None):
         message = 'Для итога нужны цены. ' + message
     if data['light'] is not None:
         facts[2] += f" Световой день около {base.number(round(data['light'], 1))} ч."
-    rows = [dict(key=item['key'], label=item['label'], weight=weight, fact=fact,
+    rows = [dict(key=key, label=label, weight=weight, fact=fact,
                  score=round(score, 1) if score is not None else None)
-            for item, weight, fact, score in zip(report['components'], data['weights'], facts, data['scores'])]
-    return dict(price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
+            for key, label, weight, fact, score in zip(dims.KEYS, dims.LABELS, data['weights'],
+                                                         [*facts, *data['details']], data['scores'], strict=True)]
+    cheaper = bool(data['price_url'] and factors.DAILY[code][1] < factors.DAILY['PAR'][1])
+    return dict(cheaperParis=cheaper, themes=data['themes'], months=data['months'], budget=data['budget'],
+                visitors=data['visitors'], recognition=data['recognition'], price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')
 

@@ -157,7 +157,8 @@ export function setupGallery(card, hotel) {
   const restore = carousel(box, frames, selected, frame => { selected = frame; }, () => {
     box.hidden = true;
     card.querySelector('.stay-map')?.removeAttribute('hidden');
-    card.querySelector('h3').after(box.querySelector('.stay-score, .caption'));
+    const rating = box.querySelector('.stay-score, .caption');
+    (card.querySelector('h3') ?? box).after(rating);
   });
   button.onclick = () => {
     // WebKit не фокусирует кнопку при касании. Возвращаем фокус при закрытии окна.

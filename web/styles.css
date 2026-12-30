@@ -1434,3 +1434,30 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
   .wk-heading { gap:8px; }
   .wk-row > summary { gap:6px; grid-template-columns:1fr 48px 27px 9px; font-size:14px; }
 }
+
+/* Выбор интересов, сезон и расчёт поездки */
+.rating-interests, .visit-months, .trip-rating, .rated-collections { margin: 14px 0; font: 400 14px/1.45 var(--f-text); overflow-wrap:anywhere; }
+.rating-interests output:not(:empty) { display:block; padding:10px 12px; background:var(--fill); border-radius:12px; margin-bottom:8px; }
+:is(.visit-months,.rating-interests,.trip-rating,.rated-collections) summary { cursor:pointer; font-weight:600; padding:8px 0; }
+.rating-interests details > div, .rated-collections nav { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.rating-interests label { cursor:pointer; display:flex; align-items:center; gap:6px; padding:7px 10px; border-radius:12px; background:var(--fill); }
+.rating-interests input { accent-color:var(--brand); width:15px; height:15px; flex:none; }
+.rating-interests label:has(:checked), .visit-months .peak, .rated-collections [aria-pressed=true] { background:#155e53; color:white; }
+.visit-months nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+.visit-months nav a { text-decoration:none; text-align:center; border-radius:10px; background:var(--fill); padding:8px 0; font-size:13px; }
+.visit-months b { display:block; }
+.trip-calc { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0; }
+.trip-calc :is(input,select) { display:block; width:100%; border:1px solid var(--line); padding:8px; border-radius:10px; font:inherit; background:var(--card); color:inherit; }
+.trip-calc :is(output,label:last-of-type) { grid-column:1/-1; }
+.trip-calc output { font-weight:600; }
+.trip-rating:empty { display:none; }
+.trip-rating, .rated-collections { border-block:1px solid var(--line); padding:6px 0; }
+.trip-rating b { color:var(--accent); }
+.rated-collections nav button { white-space:normal; height:auto; min-height:36px; }
+.rated-collections div button { display:block; width:100%; text-align:left; background:var(--card); color:inherit; padding:12px; border-radius:12px; margin-bottom:4px; border:1px solid var(--line); cursor:pointer; }
+.rated-collections div button:hover { border-color:var(--accent); }
+.wk-row > summary, .city-rating-criteria th { overflow-wrap:anywhere; }
+@media(max-width:540px) {
+  .wk-row > summary { grid-template-columns:minmax(0,1fr) 30px 9px; padding:10px 0; row-gap:4px; }
+  .wk-row > summary > :first-child { grid-row:2; grid-column:1/-1; min-height:3px; }
+}

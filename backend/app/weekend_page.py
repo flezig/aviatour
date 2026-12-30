@@ -6,7 +6,8 @@ from urllib.parse import urlencode
 from . import city_rating as base, season_pages as season
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
-from .weekend import PROFILES, assess
+from .weekend_dimensions import LABELS
+from .weekend import LEISURE_METHOD, PROFILES, assess
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
@@ -86,6 +87,18 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         summary = 'Для итога нужны цены на месте'
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
+    calendar_html = ''
+    if scores := data['months']:
+        best = scores.index(max(scores))
+        links = []
+        for i, value in enumerate(scores):
+            params = urlencode(dict(month=i+1, year=year, profile=profile, temperature=preference))
+            links.append(f'<a href="?{esc(params)}" class="{"peak" if value == max(scores) else ""}">'
+                         f'{season.SHORT[i]}<b>{number(value)}</b></a>')
+        calendar_html = (f'<details class="visit-months"><summary>Лучший месяц по климату — '
+                         f'{MONTH_NAMES[best].lower()}, {number(scores[best])}/10</summary>'
+                         f'<nav aria-label="Климат по месяцам">{"".join(links)}</nav>'
+                         '<p>Климатические нормы, осадки и длина дня. Без учёта цен.</p></details>')
     body = f'''<div class="wk">
 <header class="wk-heading">{image}<div><h1>{esc(city["city"])}</h1>
 <p>{MONTH_NAMES[month-1]} {year}</p></div>
@@ -100,7 +113,10 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
 <strong class="wk-total">{result}</strong>{'<span> / 10</span>' if total is not None else ''}
+<span>Данные на {data['coverage']}%</span>
 {f'<p class="wk-hint">{summary}</p>' if summary else ''}
+<div data-interests="{' '.join(data['themes'])}"></div>
+{calendar_html}
 '''
     if profile != 'balanced' or preference != 'mild':
         body += f'<p class="wk-hint">{PROFILES[profile][0]}, {TEMPERATURES[preference].lower()}</p>'
@@ -138,19 +154,53 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     if inv:
         leisure = (f'В радиусе 6 км от середины между двумя отелями на карте отмечено музеев — {inv["museums"]}, '
                    f'галерей — {inv["galleries"]}, театров — {inv["theatres"]}, достопримечательностей — {inv["sights"]}, парков — {inv["parks"]}. '
-                   f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. ' + leisure)
+                   f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. {LEISURE_METHOD} ' + leisure)
         if data['minutes'] is not None:
             mobility += (f' На карте отмечено остановок автобуса — {inv["bus"]}, трамвая — {inv["tram"]}, '
                          f'объектов метро — {inv["metro"]}. Частота движения не учитывается.')
+    if recognition := data['recognition']:
+        leisure += '<p>' + esc(recognition['detail']) + '</p><ul>' + ''.join(
+            f'<li>{esc(item["name"])} — <a href="{esc(item["url"])}">{esc(item["label"])}</a></li>'
+            for item in recognition['items']) + '</ul>'
+    if visitors := data['visitors']:
+        leisure += (f'<p>{esc(visitors["detail"])}</p><details><summary>Оценки по местам</summary>'
+                    '<p>Оценки визита по шкале от 0 до 10. К ответам по каждому месту добавляем '
+                    '100 условных оценок на уровне среднего по опросу. Так малые выборки влияют меньше.</p><ol>')
+        for place in visitors['places']:
+            leisure += (f'<li>{esc(place["name"])} — {number(round(place["rating"], 2))} '
+                        f'(оценок — {place["count"]}). После сглаживания — '
+                        f'{number(round(place["adjusted"], 2))}.</li>')
+        leisure += (f'</ol><p>Расчёт Aviatour по данным <a href="{esc(visitors["url"])}">'
+                    f'{esc(visitors["source"])}</a>, <a href="{esc(visitors["license"])}">'
+                    f'{esc(visitors.get("licenseLabel", "CC BY 4.0"))}</a>.</p></details>')
     guide = data['interest']
     if inv and guide:
         leisure += (f'<p>Просмотры путеводителей за декабрь 2025 — ноябрь 2026 г. — {guide["views"]:,}. '
                     f'<a href="https://ru.wikivoyage.org/wiki/{esc(guide["ru"])}">Викигид</a> и '
                     f'<a href="https://en.wikivoyage.org/wiki/{esc(guide["en"])}">Wikivoyage</a>. '
                     'Это интерес читателей. Число туристов может отличаться.</p>').replace(',', ' ')
+    rates = dict(hotel='', meal='', bus='')
+    ticket = None
+    if budget := data['budget']:
+        rates = budget['rates']
+        ticket = budget['ticket']
+        cost += (f'<p><a href="{esc(budget["source"])}">Росстат, {budget["date"]}</a>. '
+                 f'{"Ориентир" if budget["current"] else "Архивные цены"} на человека без перелёта.</p>')
+        if ticket:
+            cost += f'<a href="{esc(ticket["url"])}">{esc(ticket["name"])}, {ticket["price"]} ₽</a>'
+    else:
+        cost += '<p>Расчёт на одного человека без перелёта. Укажите цены в рублях.</p>'
+    cost += f'''<div class="trip-calc">
+        <label>Дней <select name="days"><option>2</option><option>3</option></select></label>
+        <label>Ночь, ₽ <input name="night" type="number" min="0" step="any" value="{rates['hotel']}"></label>
+        <label>Обед, ₽ <input name="meal" type="number" min="0" step="any" value="{rates['meal']}"></label>
+        <label>Проезд, ₽ <input name="bus" type="number" min="0" step="any" value="{rates['bus']}"></label>
+        <label>Развлечения за поездку, ₽ <input name="fun" type="number" min="0" step="any"
+            placeholder="Укажите сумму" value="{ticket['price'] if ticket else ''}"></label>
+        <output aria-live="polite"></output></div>'''
     cards = []
-    for label, weight, score, detail in zip(('Чем заняться', 'Расходы', 'Комфорт сезона', 'Передвижение'),
-                                            data['weights'], data['scores'], (leisure, cost, climate, mobility)):
+    details = [leisure, cost, climate, mobility, *(esc(text) for text in data['details'])]
+    for label, weight, score, detail in zip(LABELS, data['weights'], data['scores'], details, strict=True):
         value = '—' if score is None else number(round(score, 1))
         bar = f'<meter min="0" max="10" value="{score:.2f}" aria-label="{label}"></meter>' if score is not None else '<span></span>'
         cards.append(f'<details class="wk-row"><summary>{label}{bar}<b>{value}</b></summary>'
@@ -160,8 +210,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {f'<p class="wk-note">{esc(note)}</p>' if note else ''}</section>
 <details class="wk-method"><summary>Как рассчитан рейтинг?</summary>
 <p>{esc(data["explanation"])}</p>
-<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Безопасность пока без балла, её вес 20% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
-<p>Для досуга учитываем места на карте и просмотры путеводителей поровну. В профиле «Музеи и история» карта даёт 80%. Чем больше мест одной категории, тем меньше вклад каждого следующего. Если данных карты нет, оставляем примеры без балла. Афиша отдельно.</p>
+<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Без оценки безопасности её вес 12% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
+<p>Для досуга учитываем выбор мест, признание и оценки посетителей. Популярность рассчитана отдельно. Чем больше мест одной категории, тем меньше вклад каждого следующего. Если данных карты нет, оставляем примеры без балла. Афиша отдельно.</p>
 <p>Для России сравниваем две ночи, четыре обеда и четыре поездки с медианой. За рубежом используем ориентир расходов за день с проживанием по данным путешественников. Сопоставление приблизительное. Без цен итог скрыт.</p>
 <p>Комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C. При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
 <p>55% дают маршруты из двух отелей, 45% — остановки автобуса, трамвая и метро по карте. Если данных о сети нет, учитываем только маршруты. При отсутствии актуального расписания используем пешее время.</p></details>
