@@ -303,6 +303,10 @@ select:not([multiple]) {
 .showcase > *, #departureRow > *, #showcaseRows > * { min-width: 0; }
 .row { display: grid; gap: var(--s-1); }
 .row-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); }
+.row-mark:has(img) { width: 32px; }
+.row-head:has(img.sticker) .row-hint { grid-column: 2 / -1; grid-row: 2; color: var(--ink-2); font-weight: 400; }
+.row-head:has(img.sticker) .row-mark { grid-row: 1; }
+.row-mark img.sticker { width: 32px; height: 32px; }
 .row-mark { grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 48px; height: 48px; }
 .row-head h2:first-child { grid-column: 1 / 3; }
 .row-head h2 { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
@@ -330,6 +334,7 @@ select:not([multiple]) {
   .row-head { column-gap: var(--s-2); }
   .row-head h2 { font-size: var(--fs-h3); }
   .row-mark { width: 32px; height: 36px; }
+  .row-mark img.sticker { width: 25px; height: 25px; }
   .row-mark .sticker { width: 30px; height: 30px; }
 }
 @media (min-width: 900px) {
@@ -1547,10 +1552,10 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .rating-interests, .visit-months, .trip-rating, .rated-collections { margin: 14px 0; font: 400 14px/1.45 var(--f-text); overflow-wrap:anywhere; }
 .rating-interests output:not(:empty) { display:block; padding:10px 12px; background:var(--fill); border-radius:12px; margin-bottom:8px; }
 :is(.visit-months,.rating-interests,.trip-rating,.rated-collections) summary { cursor:pointer; font-weight:600; padding:8px 0; }
-.rating-interests details > div, .rated-collections nav { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.rating-interests details > div { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
 .rating-interests label { cursor:pointer; display:flex; align-items:center; gap:6px; padding:7px 10px; border-radius:12px; background:var(--fill); }
 .rating-interests input { accent-color:var(--brand); width:15px; height:15px; flex:none; }
-.rating-interests label:has(:checked), .visit-months .peak, .rated-collections [aria-pressed=true] { background:#155e53; color:white; }
+.rating-interests label:has(:checked), .visit-months .peak { background:#155e53; color:white; }
 .visit-months nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
 .visit-months nav a { text-decoration:none; text-align:center; border-radius:10px; background:var(--fill); padding:8px 0; font-size:13px; }
 .visit-months b { display:block; }
@@ -1559,11 +1564,48 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .trip-calc :is(output,label:last-of-type) { grid-column:1/-1; }
 .trip-calc output { font-weight:600; }
 .trip-rating:empty { display:none; }
-.trip-rating, .rated-collections { border-block:1px solid var(--line); padding:6px 0; }
+.trip-rating { border-block:1px solid var(--line); padding:6px 0; }
 .trip-rating b { color:var(--accent); }
-.rated-collections nav button { white-space:normal; height:auto; min-height:36px; }
-.rated-collections div button { display:block; width:100%; text-align:left; background:var(--card); color:inherit; padding:12px; border-radius:12px; margin-bottom:4px; border:1px solid var(--line); cursor:pointer; }
-.rated-collections div button:hover { border-color:var(--accent); }
+.rated-collections { container-type:inline-size; min-width:0; }
+.rated-collections header { display:flex; align-items:center; justify-content:space-between; gap:0 16px; }
+.rated-collections h2 { font-size:25px; letter-spacing:-.03em; }
+.rated-collections label {
+  position:relative; display:inline-flex; align-items:center; gap:4px; min-height:44px;
+  color:var(--accent); font-size:15px; font-weight:600; white-space:nowrap;
+}
+.rated-collections select { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.rated-collections label:has(:focus-visible), .rated-more:focus-visible { outline:2px solid var(--focus-ring); border-radius:5px; }
+.rated-collections p, .rated-collections details { color:var(--ink-2); }
+.rated-collections > p { font-size:15px; margin:4px 0 20px; }
+.rated-collections footer { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; margin-top:6px; color:var(--ink-2); }
+.rated-collections footer > span { padding-top:10px; }
+.rated-collections details[open] { width:100%; }
+.rated-collections summary { width:fit-content; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--line); }
+.rated-output:has(.rated-card) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.rated-card {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-content:end; align-items:baseline; gap:6px 12px; min-height:clamp(200px,23cqw,254px);
+  padding:24px; color:white; background:#344354; text-align:left; border-radius:17px; overflow:hidden;
+}
+.rated-card:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+.rated-card:only-child, .rated-more { grid-column:1/-1; }
+.rated-card img, .rated-card::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1; }
+.rated-card::after { content:''; background:linear-gradient(0deg,#060e1ce6,transparent 74%); }
+.rated-grade { position:absolute; top:15px; right:15px; background:var(--rating-color); padding:5px 9px; font:700 14px/1.25 var(--f-text); border-radius:7px; }
+.rated-card strong, .rated-card b { font:800 clamp(20px,2.4cqw,28px)/1.15 var(--f-head); letter-spacing:-.03em; }
+.rated-card b { font-size:clamp(17px,2.1cqw,23px); white-space:nowrap; }
+.rated-card small { grid-column:1/-1; font-size:15px; }
+.rated-more { justify-self:center; min-height:44px; font-weight:600; }
+.rated-more:hover, .rated-card:hover strong { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+@container (max-width: 760px) {
+  .rated-collections header { flex-direction:column-reverse; align-items:flex-start; }
+  .rated-collections h2 { font-size:20px; }
+  .rated-collections label, .rated-collections > p, .rated-card small { font-size:13px; }
+  .rated-output:has(.rated-card) { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .rated-card { min-height:clamp(175px,45cqw,240px); padding:16px; }
+  .rated-card strong { font-size:clamp(17px,5.8cqw,23px); }
+  .rated-grade { top:12px; right:12px; font-size:13px; padding:4px 7px; }
+}
 .wk-row > summary, .city-rating-criteria th { overflow-wrap:anywhere; }
 @media(max-width:540px) {
   .wk-row > summary { grid-template-columns:minmax(0,1fr) 30px 9px; padding:10px 0; row-gap:4px; }

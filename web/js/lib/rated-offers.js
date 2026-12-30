@@ -1,4 +1,5 @@
-import { esc } from './ui.js';
+import { cityViews } from './portrait.js';
+import { esc, icon } from './ui.js';
 import { fmtMoney, zoned } from './format.js';
 import { facts, shortRange } from './flight-results.js';
 import { reportFor } from './city-rating.js';
@@ -43,7 +44,7 @@ export async function showTripRating(box, offer, offers, budget) {
 
 const reasons = {
   hidden: 'От 7 за город и до 6 за популярность.',
-  value: 'Балл досуга на рубль стоимости перелёта.',
+  value: 'Выше города, где больше занятий при меньшей цене билета.',
   short: 'От 36 до 60 часов на месте, по рейтингу поездки.',
   weather: 'Климат в текущем месяце от 8 из 10 по многолетним нормам.',
   beauty: 'Атмосфера от 7 и билеты до медианы выборки.',
@@ -51,16 +52,51 @@ const reasons = {
   paris: 'История и романтика, атмосфера и досуг от 7. Расходы на месте ниже парижских по Budget Your Trip.',
 };
 
-export function addCollections(section, offers, budget, open) {
+const themes = { ...collections, value: 'Больше впечатлений за свои деньги' };
+
+function ratedCard(item, origin, open) {
+  const { offer, code, city, price } = item;
+  const { out, back } = facts(offer);
+  const score = decimal(city);
+  const views = cityViews(code);
+  const src = code === 'IST' ? '/photos/ideas/IST.jpg' : views[1] || views[0];
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'rated-card';
+  button.innerHTML = `<img loading="lazy" decoding="async" alt="" src="${esc(src)}">
+    <span class="rated-grade" data-score="${Math.floor(city * 2)}"><span class="sr-only">Рейтинг города </span>${score}/10</span>
+    <strong>${esc(offer.city)}</strong><b>${esc(fmtMoney(price))}</b>
+    <small>${origin ? '' : 'Вылет из города ' + esc(offer.origin_city) + ', '}${esc(shortRange(out.key, back.key))}</small>`;
+  const image = button.querySelector('img');
+  image.onerror = () => { image.hidden = true; };
+  button.onclick = () => open(offer);
+  return button;
+}
+
+export function addCollections(section, offers, budget, open, fromNames) {
+  offers = offers.filter(offer => facts(offer).dep > Date.now());
   if (!offers.length) return;
-  const box = document.createElement('details');
+  const first = offers[0];
+  const singleOrigin = offers.every(o => o.origin_city === first.origin_city);
+  const from = fromNames.get(first.origin_city_code);
+  const origin = singleOrigin ? (from ? 'Из ' + from : 'Город вылета — ' + first.origin_city) : '';
+  const box = document.createElement('section');
   box.className = 'rated-collections';
-  box.innerHTML = '<summary>Подборки по рейтингу</summary><nav>' +
-    Object.entries(collections).map(([key, name]) => `<button type="button" class="chip" data-kind="${key}">${name}</button>`).join('') +
-    '</nav><div aria-live="polite"></div>';
+  box.setAttribute('aria-label', 'Подборки по рейтингу');
+  box.innerHTML = `<header><h2>${themes.value}</h2>
+    <label>Сменить подборку ${icon('chevron-down')}
+      <select aria-label="Сменить подборку">${Object.entries(themes).map(([key, name]) =>
+        `<option value="${key}"${key === 'value' ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>
+    </label></header>
+    <p>${origin ? esc(origin) + ', туда и обратно' : 'Билеты туда и обратно'}</p>
+    <div class="rated-output" aria-live="polite"></div>
+    <footer><span></span><details><summary>Как считаем рейтинг</summary>
+      <p>На фото указана оценка города из 10 за месяц поездки. Порядок городов зависит от темы подборки.</p>
+    </details></footer>`;
   section.append(box);
-  const output = box.querySelector('div');
-  let loading, selected;
+  const select = box.querySelector('select');
+  const output = box.querySelector('.rated-output');
+  let loading;
   async function load() {
     const reference = limit(offers, budget);
     const queue = [...offers], rows = [];
@@ -72,26 +108,43 @@ export function addCollections(section, offers, budget, open) {
     }));
     return rows;
   }
-  box.querySelector('nav').onclick = async event => {
-    const kind = event.target.dataset.kind;
-    if (!kind) return;
-    selected = kind;
-    for (const button of box.querySelectorAll('[data-kind]')) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
-    output.textContent = 'Сравниваем доступные билеты…';
+  async function show() {
+    const kind = select.value;
+    box.querySelector('h2').textContent = themes[kind];
+    box.querySelector('footer span').textContent = reasons[kind];
+    if (!loading) output.textContent = 'Сравниваем билеты…';
     loading ??= load();
     const rows = await loading;
-    if (selected !== kind) return;
+    if (!box.isConnected || select.value !== kind) return;
     const current = zoned(new Date(), 'Europe/Moscow').key.slice(0, 7);
     const list = rank(kind, rows, current).slice(0, 8);
-    output.innerHTML = `<p>${reasons[kind]}</p>`;
-    if (!list.length) output.append('Среди этих билетов пока нет подходящих вариантов с достаточными данными.');
-    for (const item of list) {
-      const button = document.createElement('button');
-      const x = facts(item.offer);
-      button.type = 'button';
-      button.textContent = `${item.offer.origin_city} → ${item.offer.city}, ${shortRange(x.out.key, x.back.key)}, ${fmtMoney(item.price)}. Город ${decimal(item.city)}/10`;
-      button.onclick = () => open(item.offer);
-      output.append(button);
+    if (!list.length) {
+      output.textContent = rows.length ? 'Подходящих билетов пока нет. Попробуйте другую подборку.' : 'Для этих рейсов пока нет оценок городов.';
+      return;
     }
+    const cards = list.map(item => ratedCard(item, origin, open));
+    output.replaceChildren(...cards.slice(0, 2));
+    if (cards.length > 2) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'rated-more';
+      more.textContent = 'Показать ещё ' + (cards.length - 2);
+      more.onclick = () => {
+        more.replaceWith(...cards.slice(2));
+        cards[2].focus({ preventScroll: true });
+      };
+      output.append(more);
+    }
+  }
+  // Данные нужны только при приближении к подборке. Запросы к уже открытым городам берём из общего кеша.
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    show();
+  }, { rootMargin: '400px' });
+  observer.observe(box);
+  select.onchange = () => {
+    observer.disconnect();
+    show();
   };
 }

@@ -312,7 +312,9 @@ test('Карточки показывают логотипы, а подборк�
 
   const weekends = page.getByRole('region', { name: 'На выходные' });
   await weekends.waitFor();
-  assert.equal(await weekends.locator('.row-mark').count(), 0);
+  assert.equal(await weekends.locator('.row-mark img').getAttribute('src'), '/idea-weekender.svg');
+  assert.equal(await page.locator('[data-feed=holidays] .row-mark img').getAttribute('src'), '/idea-calendar.svg');
+  assert.equal(await page.locator('[data-feed=budget10000] .row-mark img').getAttribute('src'), '/idea-wallet.svg');
   assert.equal(await weekends.locator('.tile .trip-timing').count(), 0);
   assert.equal(await weekends.getByText('Без отпуска', { exact: true }).count(), 0);
   const second = weekends.getByRole('button', { name: '17–19 марта' });
@@ -631,3 +633,30 @@ for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
     await page.locator('#results .offer').first().waitFor();
   });
 }
+
+test('Подборка по рейтингу показывает пару, открывает остальные города и меняет тему', async t => {
+  const page = await openPage(t, chromium, 1360);
+  await page.route('**/api/v1/city-rating/*', route => {
+    const code = new URL(route.request().url()).pathname.split('/').pop();
+    const components = [{ key: 'activities', score: 8 }, { key: 'popularity', score: code === 'UFA' ? 5 : 8 }];
+    return route.fulfill({ json: { weekend: { score: 7.8, components } } });
+  });
+  await page.reload();
+  const box = page.locator('#showcase .rated-collections');
+  await box.scrollIntoViewIfNeeded();
+  const cards = box.locator('.rated-card');
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 2);
+  assert.equal(await box.locator('option').count(), 7);
+  assert.deepEqual(await cards.locator('strong').allTextContents(), ['Город 1', 'Город 2']);
+  assert.equal(await cards.first().locator('.rated-grade').getAttribute('data-score'), '15');
+  await box.locator('.rated-more').click();
+  assert.equal(await cards.count(), 8);
+  await box.locator('select').selectOption('paris');
+  assert.equal(await cards.count(), 0);
+  await box.getByText(/Подходящих билетов пока нет/).waitFor();
+  await box.locator('select').selectOption('hidden');
+  assert.equal(await cards.count(), 1);
+  await cards.first().click();
+  await page.locator('#detail[open]').waitFor();
+});

@@ -667,7 +667,7 @@ function renderResults() {
   const links = `${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button>`;
   const focused = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${links}</div>${body}`;
-  if (status === 'done') addCollections(section, [...state.shown.values()], q.budget, o => openDetail(o, collection?.key));
+  if (status === 'done') addCollections(section, [...state.shown.values()], q.budget, o => openDetail(o, collection?.key), state.fromNames);
   // На телефоне условия открываются под кнопкой. Переносим те же элементы вместе с обработчиками.
   if (!collection && mobileResults.matches) {
     if ($('resultFilters')) $('resultFilters').prepend(searchShortcuts);
@@ -920,7 +920,7 @@ function showcaseRow(row, weekends, shown, photos) {
     return `<button type="button" data-weekend="${esc(period.key)}" aria-pressed="${period.key === row.key}">${esc(date)}</button>`;
   }).join('');
   const controls = periods ? `<div class="weekend-periods" role="group" aria-label="Даты выходных">${periods}</div>` : '';
-  return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, row.kind === 'pass', periods || row.key.startsWith('weekend') ? null : rowSticker(row), controls);
+  return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, row.kind === 'pass', rowSticker(row), controls);
 }
 
 function directionList(catalog = false) {
@@ -1064,7 +1064,7 @@ function renderShowcaseRows() {
   }).join('');
   const empty = !mixed && !departures && !rows ? statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.') : '';
   section.innerHTML = recent + rows + more + empty + (mixed || state.homeStatus === 'partial' ? '' : directionList());
-  if (state.homeStatus === 'done' && !mixed) addCollections(section, [...state.home.offers.values()], null, o => openDetail(o));
+  if (state.homeStatus === 'done' && !mixed) addCollections(section, [...state.home.offers.values()], null, o => openDetail(o), state.fromNames);
   $('resultsStatus').textContent = mixed && !departures ? 'Выберите город вылета' : 'Подборки загружены';
 }
 // До выбора города не делаем предположений о маршруте, ценах и местоположении.

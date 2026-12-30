@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#31343b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+  <linearGradient id="purse" x2=".7" y2="1">
+  <stop stop-color="#92d7bb"/>
+  <stop offset="1" stop-color="#48a384"/>
+  </linearGradient>
+  </defs>
+  <g transform="rotate(-7 16 16)">
+  <path d="M4 13Q3 10 6 9L22 4Q25 3 25 6L25 14" fill="#418873"/>
+  <path d="M7 12L27 6V16" stroke="none" fill="#95c7a6"/>
+  <path d="M2 12Q2 9 7 10L25 10Q29 10 29 14L29 25Q29 29 24 29H8Q2 29 2 24Z" stroke="none" fill="url(#purse)"/>
+  <path d="M2 13Q9 20 29 20V14Q29 10 25 10H6Z" fill="#b9eed2" opacity=".34" stroke="none"/>
+  <path d="M28 15H23a4 4 0 0 0 0 8h6q1 0 1-2v-5q0-1-2-1Z" fill="#aee8cf"/>
+  <circle cx="23.5" cy="19" r="1.25" fill="#30323b" stroke="none"/>
+  <path d="M3 23Q3 29 9 29H22"/>
+  </g>
+</svg>
