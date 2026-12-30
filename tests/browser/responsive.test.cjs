@@ -73,6 +73,8 @@ test('В поездках первой идёт ближайшая, а прош�
   t.after(() => browser.close());
   const page = await openPage(browser, { width: 1360, height: 850 }, false);
   await page.clock.setFixedTime(new Date('2027-01-03T02:00:00Z'));
+  await page.route('**/api/v1/city-rating-index*', route => route.fulfill({ json: { IST: '400000000000' } }));
+  await page.route('**/api/v1/city-rating/IST?*', route => route.fulfill({ json: { available: 4, score: 7.8 } }));
   await visit(page, '/trip.html');
   await page.evaluate(async () => {
     const { saveTrip } = await import('/js/lib/trip.js');
@@ -88,6 +90,10 @@ test('В поездках первой идёт ближайшая, а прош�
   const title = page.locator('.trip-cover h2');
   assert.equal(await title.innerText(), 'Стамбул');
   await page.getByText('Вылет из Москвы в 08:00').waitFor();
+  const badge = page.locator('.trip-cover .city-rating[data-score]');
+  assert.deepEqual(await badge.evaluate(el => [
+    getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector('.city-rating-value')).color,
+  ]), ['rgb(51, 119, 36)', 'rgb(255, 255, 255)']);
   assert.equal(await page.locator('.trip-grid b').innerText(), 'Казань');
   await page.getByText('Открыть план').click();
   assert.equal(await page.locator('.plan-hero h1').innerText(), 'Стамбул');
@@ -144,6 +150,7 @@ test('Шапка одинакова на страницах сайта, вкла
     ]) {
       await visit(page, path);
       assert.deepEqual(await links.allTextContents(), baseLinks, path);
+      assert.equal(await links.locator('svg:visible').count(), baseLinks.length, path);
       assert.deepEqual(await geometry(), expectedGeometry, path);
       assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), current ? [current] : [], path);
       assert.equal(await services.isVisible(), path === '/', path);

@@ -196,29 +196,65 @@ body.other-service #homeIdeas {
   flex-wrap: wrap;
   gap: 0 24px;
 }
-:where(#homeIdeas, #ideaPlan) .weather-modes {
+#part-climate .temperature {
   display: flex;
   align-items: center;
-  column-gap: 26px;
-}
-#homeIdeas .weather-modes button {
-  min-height: 44px;
-  padding: 0;
+  gap: 6px;
   white-space: nowrap;
-  background: transparent;
-  color: #626974;
+  color: var(--ink-2);
   font-size: 15px;
-  font-weight: 500;
-  line-height: 1.3;
 }
-#homeIdeas .weather-modes [aria-pressed='true'] {
-  color: #9e3542;
-  font-weight: 700;
+#part-climate .temperature strong {
+  min-width: 3em;
+  color: var(--ink);
+  font: 700 18px/1.2 var(--f-head);
+  font-variant-numeric: tabular-nums;
+}
+#weatherTemp {
+  appearance: none;
+  flex: 1;
+  width: 202px;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: linear-gradient(90deg, #5c92d8, #72c6c7, #f8c763, #e16d45, #a63545) center / 100% 5px no-repeat;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#weatherTemp:focus {
+  outline: none;
+}
+#weatherTemp:focus-visible {
+  --thumb-focus: 0 0 0 2px #9e3542;
+}
+#weatherTemp::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #30343b;
+  box-shadow: var(--thumb-focus, 0 1px 5px #14273b55);
+}
+#weatherTemp::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #30343b;
+  box-shadow: var(--thumb-focus, 0 1px 5px #14273b55);
+}
+@media (forced-colors: active) {
+  #weatherTemp { appearance: auto; }
+  #weatherTemp:focus-visible { outline: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #part-climate .tiles button { animation: climate-in 150ms ease-out; }
+  @keyframes climate-in {
+    from { opacity: .8; transform: translateY(2px); }
+  }
 }
 @media (hover: hover) {
-  #homeIdeas .weather-modes button[aria-pressed='false']:hover {
-    color: #30343b;
-  }
   #part-climate .month-word:hover span {
     color: #7d1e2d;
   }
@@ -233,13 +269,8 @@ body.other-service #homeIdeas {
     display: block;
     line-height: 44px;
   }
-  :where(#homeIdeas, #ideaPlan) .weather-modes {
-    width: min(100%, 358px);
-    justify-content: space-between;
-    column-gap: 0;
-  }
-  #homeIdeas .weather-modes button {
-    font-size: clamp(13px, 3.8vw, 15px);
+  #part-climate .weather-modes {
+    width: 100%;
   }
 }
 #homeIdeas .tiles {

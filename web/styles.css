@@ -165,7 +165,14 @@ details[open] > summary::after { transform: rotate(180deg); }
 .nav a[aria-current] { color: var(--accent); background: var(--accent-soft); }
 .nav .icon { display: none; }
 @media (min-width: 900px) {
+  .site-header .nav .icon { display: block; width: 19px; height: 19px; }
+  .site-header .nav a { gap: 7px; }
   .site-header .nav a[aria-current] { border-radius: 0; background: transparent; box-shadow: inset 0 -2px var(--ink); }
+}
+
+@media (min-width: 900px) and (max-width: 959px) {
+  .site-header .nav a { padding-inline: 5px; gap: 5px; }
+  .site-header .top { gap: 12px; }
 }
 
 .footer { display: grid; gap: var(--s-3); margin-top: var(--s-7); padding-top: var(--s-5); padding-bottom: calc(var(--s-6) + var(--inset-bottom)); border-top: 1px solid var(--line); }
@@ -301,12 +308,27 @@ select:not([multiple]) {
 .row-head h2 { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
 .row-hint { grid-column: 2 / -1; font-size: var(--fs-cap); font-weight: 500; color: var(--ink); }
 .sticker { width: 36px; height: 36px; flex-shrink: 0; }
-.row-all { grid-column: 3; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-chip); color: var(--accent); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; }
-.row-all:hover { background: var(--fill); }
+.row-all { min-height: var(--tap); text-align: left; letter-spacing: inherit; }
+.row-all:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.row-rail { position: relative; min-width: 0; }
+.row-step {
+  position: absolute; z-index: 3; top: var(--photo-middle); transform: translateY(-50%);
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: white; color: #071d36; box-shadow: 0 4px 18px #071d3629, 0 1px 3px #071d360a;
+}
+.row-step .icon { width: 25px; height: 25px; }
+.row-step[data-step="-1"] { left: max(-24px, 4px - var(--gutter)); }
+.row-step[data-step="1"] { right: calc(var(--rail-end) + max(-24px, 4px - var(--gutter))); }
+.row-step:hover { color: var(--brand); }
+/* Оставляем место слева от вертикального названия города при перелистывании. */
+.strip--stamps { scroll-padding-inline-start: calc(var(--gutter) + 22px); }
+@media (max-width: 899px) {
+  .row-step { width: 44px; height: 44px; }
+  .row-step .icon { width: 22px; height: 22px; }
+}
 @media (max-width: 430px) {
   .row-head { column-gap: var(--s-2); }
   .row-head h2 { font-size: var(--fs-h3); }
-  .row-all { padding-inline: var(--s-1); }
   .row-mark { width: 32px; height: 36px; }
   .row-mark .sticker { width: 30px; height: 30px; }
 }
@@ -314,7 +336,6 @@ select:not([multiple]) {
   .row-head { grid-template-columns: auto auto minmax(0, 1fr) auto; }
   .row-mark { grid-row: 1; }
   .row-hint { grid-column: 3; grid-row: 1; }
-  .row-all { grid-column: 4; }
 }
 .strip { display: flex; gap: var(--s-4); overflow: auto hidden; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); overscroll-behavior-x: contain;
   margin: 0 calc(-1 * var(--gutter)); padding: var(--s-2) var(--gutter) var(--s-3); scrollbar-width: none; }
@@ -914,7 +935,9 @@ a.month:hover .month-bar rect { fill: var(--accent); }
 .trip-grid b { font: 800 18px/1.3 var(--f-head); }
 .trip-grid small { display: block; font-size: 15px; color: var(--ink-2); margin-top: 4px; }
 .trip-grid .plan-list-item:hover b { color: var(--ink-2); }
-.trip-index .city-rating { position: absolute; top: 6px; left: 6px; background: var(--card); margin: 0; min-height: 28px; padding: 4px 7px; }
+.trip-index .city-rating { position: absolute; top: 6px; left: 6px; margin: 0; min-height: 28px; padding: 4px 7px; }
+.trip-index .city-rating[data-score] { background: var(--rating-color); }
+.trip-index .city-rating[data-score] .city-rating-value { color: white; }
 .trip-cover .city-rating { left: auto; right: 12px; top: 12px; }
 @media (max-width: 760px) {
   .trip-index { margin-top: 24px; }
@@ -1224,7 +1247,6 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
   #showcase .row-head { grid-template-columns: auto minmax(0,1fr) auto; }
   #showcase .row-mark { grid-row: 1 / span 2; }
   #showcase .row-hint { grid-area: 2 / 2 / 3 / -1; }
-  #showcase .row-all { grid-column: 3; }
   main.wrap:has(> .prose) { max-width: none; }
   main.wrap:has(> .prose) > :not(.prose), .city > .crumbs, .city > .photo-credit { grid-column: 1; }
   main.wrap:has(> .prose) > .prose { grid-column: 2; grid-row: 1 / span 3; }

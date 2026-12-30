@@ -604,3 +604,30 @@ test('Размороженная главная сверяет город до �
   assert.equal(await page.locator('#directionCatalog').isVisible(), false);
   assert.equal(await page.evaluate(() => history.state?.catalog), undefined);
 });
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('Стрелки листают рейсы и открывают всю подборку в конце — ' + engine.name(), async t => {
+    const page = await openPage(t, engine, width);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('[data-start-city=MOW]').waitFor({ state: 'attached' });
+    const row = page.locator('[data-feed=hot]');
+    const next = row.locator('.row-step[data-step="1"]');
+    const prev = row.locator('.row-step[data-step="-1"]');
+    await next.waitFor();
+    assert.equal(await prev.isVisible(), false);
+    await next.press('Enter');
+    await prev.waitFor();
+    await prev.press('Enter');
+    await prev.waitFor({ state: 'hidden' });
+    assert.equal(await row.locator('.strip').evaluate(el => el.scrollLeft), 0);
+    for (let i = 0; i < 5 && !await next.evaluate(el => el.hasAttribute('data-open-list')); i++) {
+      const strip = row.locator('.strip');
+      const left = await strip.evaluate(el => el.scrollLeft);
+      await next.click();
+      await page.waitForFunction(x => document.querySelector('[data-feed=hot] .strip').scrollLeft > x, left);
+    }
+    assert.equal(await next.getAttribute('aria-label'), 'Все варианты: Ближайшие вылеты');
+    await next.click();
+    await page.locator('#results .offer').first().waitFor();
+  });
+}
