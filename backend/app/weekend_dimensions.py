@@ -49,6 +49,41 @@ def popularity(code, month, today):
     return (mean(signals), ' '.join(notes)) if signals else (None, 'Нет данных о спросе.')
 
 
+LANDSCAPES = base.load_snapshot('weekend_landscape.json')
+
+
+def landscape_for(code, today, inventory):
+    terrain = LANDSCAPES.get(code)
+    if (terrain and inventory and today.isoformat() >= '2026-12-30'
+            and all(inventory.get(k) == terrain[k] for k in ('lat', 'lon'))):
+        return terrain
+    return None
+
+
+def landscape_score(park_score, terrain):
+    """Editorial preference for coastal and varied landscapes, on a 0–10 scale."""
+    distance = terrain['sea_km']
+    spread = terrain['high_m'] - terrain['low_m']
+    sea = 0 if distance is None else 1.5 * min(1, max(0, (40 - distance) / 30))
+    mountains = 1.6 * min(1, max(0, (spread - 300) / 500))
+    # Fade the plain penalty near the coast. Never stack both deductions.
+    penalty = 0
+    notes = [f'Берём 85% оценки парков ({base.number(round(.85 * park_score, 2))}).',
+             f'Перепад высот в радиусе 40 км — {spread} м.']
+    if sea:
+        notes.append(f'До морского берега по прямой {base.number(distance)} км (+{base.number(round(sea, 2))}).')
+    if mountains:
+        notes.append(f'Горный рельеф (+{base.number(round(mountains, 2))}).')
+    if terrain.get('desert_source'):
+        penalty = 1.8
+        notes.append('Пустынный ландшафт (−1,8).')
+    elif sea < 1.5 and spread < 150:
+        penalty = min(1, (150 - spread) / 50) * (1 - sea / 1.5)
+        notes.append(f'Преимущественно равнинная местность (−{base.number(round(penalty, 2))}).')
+    score = .85 * park_score + sea + mountains - penalty
+    return max(0, min(10, score)), ' '.join(notes)
+
+
 def extra(code, month, today, inventory, safety):
     beauty = food = nature = None
     atmosphere = 'Нет сопоставимой выборки мест.'
@@ -61,7 +96,7 @@ def extra(code, month, today, inventory, safety):
         atmosphere = (f'Ориентир для прогулок по карте OSM. Достопримечательностей — {sights}, '
                       f'парков — {parks}. Личные впечатления могут отличаться.')
         nature = 10 * factors.scale(parks, 60)
-        landscape = f'Парки в радиусе 6 км по OSM — {parks}. За пределами города природа не оценена.'
+        landscape = f'Парки в радиусе 6 км по OSM — {parks}.'
     geo = factors.GEO.get(code)
     if geo and geo['checked'] <= today.isoformat() <= geo['until']:
         for key in ('food', 'parks'):
@@ -76,6 +111,12 @@ def extra(code, month, today, inventory, safety):
             elif nature is not None:
                 nature = .75 * nature + .25 * rating
                 landscape += ' ' + description
+    terrain = landscape_for(code, today, inventory)
+    if nature is not None and terrain:
+        nature, explanation = landscape_score(nature, terrain)
+        landscape += ' ' + explanation
+    elif nature is not None:
+        landscape += ' За пределами города природа не оценена.'
     pop, demand = popularity(code, month, today)
     return (beauty, food, nature, pop, safety['score']), (
         atmosphere, cuisine, landscape, demand,

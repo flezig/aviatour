@@ -1,0 +1,143 @@
+{
+  "AER": {
+    "lat": 43.5821,
+    "lon": 39.72095,
+    "sea_km": 1.1,
+    "low_m": 15,
+    "high_m": 1608
+  },
+  "BEG": {
+    "lat": 44.81824,
+    "lon": 20.45924,
+    "sea_km": null,
+    "low_m": 67,
+    "high_m": 238
+  },
+  "BKK": {
+    "lat": 13.74974,
+    "lon": 100.49414,
+    "sea_km": 19.0,
+    "low_m": 2,
+    "high_m": 8
+  },
+  "DXB": {
+    "lat": 25.26248,
+    "lon": 55.29525,
+    "sea_km": 0.4,
+    "low_m": 0,
+    "high_m": 111,
+    "desert_source": "https://www.mediaoffice.ae/en/general-information/geographic-location-climate"
+  },
+  "EVN": {
+    "lat": 40.17801,
+    "lon": 44.51291,
+    "sea_km": null,
+    "low_m": 825,
+    "high_m": 2725
+  },
+  "GOJ": {
+    "lat": 56.32347,
+    "lon": 43.99692,
+    "sea_km": null,
+    "low_m": 67,
+    "high_m": 152
+  },
+  "IST": {
+    "lat": 41.00803,
+    "lon": 28.97632,
+    "sea_km": 0.7,
+    "low_m": 11,
+    "high_m": 199
+  },
+  "KGD": {
+    "lat": 54.70616,
+    "lon": 20.5112,
+    "sea_km": 26.2,
+    "low_m": -2,
+    "high_m": 105
+  },
+  "KLF": {
+    "lat": 54.51,
+    "lon": 36.2505,
+    "sea_km": null,
+    "low_m": 131,
+    "high_m": 236
+  },
+  "KUF": {
+    "lat": 53.19142,
+    "lon": 50.09552,
+    "sea_km": null,
+    "low_m": 26,
+    "high_m": 235
+  },
+  "KZN": {
+    "lat": 55.7864,
+    "lon": 49.11593,
+    "sea_km": null,
+    "low_m": 48,
+    "high_m": 185
+  },
+  "LED": {
+    "lat": 59.93475,
+    "lon": 30.31967,
+    "sea_km": 5.3,
+    "low_m": 5,
+    "high_m": 103
+  },
+  "MAD": {
+    "lat": 40.4159,
+    "lon": -3.703,
+    "sea_km": null,
+    "low_m": 550,
+    "high_m": 932
+  },
+  "MOW": {
+    "lat": 55.75254,
+    "lon": 37.62003,
+    "sea_km": null,
+    "low_m": 126,
+    "high_m": 208
+  },
+  "PAR": {
+    "lat": 48.85577,
+    "lon": 2.34264,
+    "sea_km": null,
+    "low_m": 34,
+    "high_m": 170
+  },
+  "PKV": {
+    "lat": 57.81649,
+    "lon": 28.3346,
+    "sea_km": null,
+    "low_m": 28,
+    "high_m": 124
+  },
+  "SVX": {
+    "lat": 56.83796,
+    "lon": 60.60139,
+    "sea_km": null,
+    "low_m": 229,
+    "high_m": 386
+  },
+  "TBS": {
+    "lat": 41.69042,
+    "lon": 44.80641,
+    "sea_km": null,
+    "low_m": 328,
+    "high_m": 1441
+  },
+  "TLL": {
+    "lat": 59.43573,
+    "lon": 24.74376,
+    "sea_km": 1.3,
+    "low_m": 8,
+    "high_m": 73
+  },
+  "ВЛМ": {
+    "lat": 56.13004,
+    "lon": 40.40594,
+    "sea_km": null,
+    "low_m": 96,
+    "high_m": 183
+  }
+}

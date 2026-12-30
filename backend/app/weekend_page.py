@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from . import city_rating as base, season_pages as season
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
-from .weekend_dimensions import LABELS
+from .weekend_dimensions import KEYS, LABELS, landscape_for
 from .weekend import LEISURE_METHOD, PROFILES, assess
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
@@ -200,6 +200,15 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         <output aria-live="polite"></output></div>'''
     cards = []
     details = [leisure, cost, climate, mobility, *(esc(text) for text in data['details'])]
+    if landscape_for(code, today, inv):
+        details[KEYS.index('nature')] += ('<p>При расчёте отбрасываем по 5% самых высоких и низких точек суши. '
+                       'Море даёт до 1,5 балла в пределах 10 км, дальше прибавка убывает до нуля на 40 км. '
+                       'При перепаде от 300 до 800 м прибавка растёт от 0 до 1,6 балла. '
+                       'Без моря при перепаде ниже 150 м вычитаем до одного балла, при 100 м и меньше — один. '
+                       'Ближе к морю снижение за равнину уменьшается до нуля в 10 км от берега. '
+                       'За подтверждённую пустыню вычитаем 1,8 вместо поправки за равнину. '
+                       'Это редакционная оценка разнообразия ландшафта. '
+                       '<a href="/credits.html#landscape">Источники геоданных</a></p>')
     for label, weight, score, detail in zip(LABELS, data['weights'], data['scores'], details, strict=True):
         value = '—' if score is None else number(round(score, 1))
         bar = f'<meter min="0" max="10" value="{score:.2f}" aria-label="{label}"></meter>' if score is not None else '<span></span>'
