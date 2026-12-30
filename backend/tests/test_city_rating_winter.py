@@ -97,14 +97,14 @@ def importer(monkeypatch):
 
 
 def test_price_import_archives_the_whole_week_and_does_not_fill_new_gaps(importer, monkeypatch):
-    prior = deepcopy(rating.PRICES)
+    prior = deepcopy(rating.PRICES["history"][0])
     old = rating.survey_cost("Казань", 2026, 12, CHECKED)
     rows = {importer.ALIASES.get(name, name): rates.copy() for name, rates in prior["cities"].items()}
     rows["Казань"]["hotel"] += 50
     rows["Абакан"] = {"bus": 10}
     current = importer.build_snapshot(prior, {"Абакан"}, rows, "dim2026_9999999", date(2026, 12, 21),
                                       CHECKED, date(2027, 2, 28))
-    assert current["history"] == [prior] and prior == rating.PRICES
+    assert current["history"] == [prior] and prior == rating.PRICES["history"][0]
     monkeypatch.setattr(rating, "PRICE_SNAPSHOTS", rating.price_series(current))
     assert rating.survey_cost("Казань", 2026, 12, CHECKED - timedelta(days=1)) == old
     assert rating.survey_cost("Казань", 2026, 11, CHECKED) == old
@@ -117,7 +117,7 @@ def test_price_import_archives_the_whole_week_and_does_not_fill_new_gaps(importe
 
 
 def test_incomplete_or_redated_week_is_rejected(importer):
-    prior = rating.PRICES
+    prior = rating.PRICES["history"][0]
     rates = {importer.ALIASES.get(name, name): row.copy() for name, row in prior["cities"].items()}
     def build(week_key, observed):
         return importer.build_snapshot(prior, set(), rates, week_key, observed, CHECKED, date(2027, 1, 31))

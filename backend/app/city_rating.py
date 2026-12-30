@@ -399,6 +399,13 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if score is None:
         from .weekend_factors import DAILY
         if checked_report or code not in DAILY or season.CITIES[code]["country_code"] == "RU" or today < date(2026, 12, 29):
+            from .weekend_dimensions import landscape_for, landscape_score
+            if terrain := landscape_for(code, today):
+                value = f"{landscape_score(terrain)[0]:.1f}".replace(".", ",")
+                period = target_year(month, year, today)
+                return (f'<a class="city-rating" href="/weekend/{esc(code)}?month={month}&amp;year={period}#nature">'
+                        f'<span class="city-rating-label">Природа</span>'
+                        f'<span class="city-rating-value">{value}<small>/10</small></span></a>')
             return ""
     hidden = " hidden" if score is None else ""
     formatted = f"{score:.1f}".replace(".", ",") if score is not None else ""
