@@ -190,8 +190,16 @@ function dayPlan(d = day) {
     })
     .join('');
 }
+function guidePhoto(id) {
+  return pictures(id, id === 'IST' ? discover.img[id] : cities[id].img);
+}
 function guide() {
   const id = trips[route][0];
+  const cards = trips.slice(1).map((_, offset) => {
+    const index = (route + offset + 1) % trips.length;
+    const code = trips[index][0];
+    return `<button type="button" data-guide-city="${index}">${guidePhoto(code)}${name(code)}</button>`;
+  }).join('');
   const days =
     '<div class="day-switch" role="group" aria-label="День маршрута">' +
     links(['Первый день', 'Второй день'], 'day', day) +
@@ -199,11 +207,11 @@ function guide() {
     dayPlan() +
     '</ol>';
   return (
-    head('Город за 48 часов', '<button class="quiet" data-next>Другой город</button>') +
+    head('Город за 48 часов', `<div class="postcards" role="group" aria-label="Маршруты в других городах">${cards}</div>`) +
     '<div class="tripbox"><button class="story" aria-haspopup="dialog" data-town="' +
     id +
     '">' +
-    pictures(id, id === 'IST' ? discover.img[id] : cities[id].img) +
+    guidePhoto(id) +
     '<strong>' +
     name(id) +
     '</strong><span>' +
@@ -596,6 +604,38 @@ function intent({ code, img, hotel = null, source = 'popular', dates = null }) {
   });
   update();
 }
+// При сравнении городов сохраняем выбранный день.
+function switchGuide(index) {
+  route = (index + trips.length) % trips.length;
+  const section = $('part-guide');
+  section.innerHTML = guide();
+  section.querySelector('.story').focus({ preventScroll: true });
+}
+
+board.addEventListener('keydown', event => {
+  if (!event.target.closest('.story, .postcards') || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  switchGuide(route + (event.key === 'ArrowRight' ? 1 : -1));
+});
+
+let swipe;
+board.addEventListener('pointerdown', event => {
+  const cover = event.target.closest('.story');
+  if (!cover || !event.isPrimary || event.button !== 0) return;
+  cover.setPointerCapture(event.pointerId);
+  swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+board.addEventListener('pointercancel', event => {
+  if (swipe?.id === event.pointerId) swipe = null;
+});
+board.addEventListener('pointerup', event => {
+  if (swipe?.id !== event.pointerId) return;
+  const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) switchGuide(route + (dx < 0 ? 1 : -1));
+});
+
 board.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -607,11 +647,8 @@ board.addEventListener('click', (e) => {
     board.querySelector('.seasons').innerHTML = climateResults();
     return;
   }
-  if (d.next !== undefined) {
-    route = (route + 1) % trips.length;
-    day = 0;
-    $('part-guide').innerHTML = guide();
-    $('part-guide').querySelector('[data-next]').focus({ preventScroll: true });
+  if (d.guideCity !== undefined) {
+    switchGuide(Number(d.guideCity));
     return;
   }
   if (d.day !== undefined) {
