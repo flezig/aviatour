@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Сравнение авиакомпаний — Aviator</title>
+  <meta name="description" content="Сравните багаж, обмен, возврат и выбор места в экономклассе. Проверьте, помещается ли ваша сумка.">
+  <meta name="theme-color" content="#f5f6f7">
+  <link rel="canonical" href="https://aviatour.vercel.app/cabin-bags.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Aviator">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Сравнение авиакомпаний — Aviator">
+  <meta property="og:description" content="Сравните багаж, обмен, возврат и выбор места в экономклассе. Проверьте, помещается ли ваша сумка.">
+  <meta property="og:url" content="https://aviatour.vercel.app/cabin-bags.html">
+  <meta property="og:image" content="https://aviatour.vercel.app/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/cabin-bags.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="top wrap">
+      <a class="brand" href="/" aria-label="Aviator, к поиску"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plane"></use></svg></span>Aviator</a>
+      <nav class="nav" aria-label="Разделы сайта">
+        <a href="/">Поиск</a>
+        <a href="/city/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg>Города</a>
+        <a href="/#fav"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg>Избранное</a>
+        <a href="/trip.html"><svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg><span><span class="nav-extra">Мои </span>поездки</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap bags" id="main">
+    <h1>Авиакомпании</h1>
+    <p class="bags-sub">Сравните условия перелёта в экономклассе</p>
+    <div class="guide-switch" role="group" aria-label="Раздел сравнения">
+      <button id="tariffs" type="button" aria-pressed="true">Тарифы</button>
+      <button id="cabin" type="button" aria-pressed="false">Ручная кладь</button>
+    </div>
+    <div class="bag-tools">
+      <label class="bag-search"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+        <input type="search" aria-label="Авиакомпания или код" placeholder="Авиакомпания или код" id="carrier"></label>
+      <button type="button" class="btn-primary" id="measure" aria-expanded="false" aria-controls="bag-form">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="6" width="14" height="14" rx="3"/><path d="M9 6V2h6v4M8 20v2m8-2v2M10 10v6m4-6v6"/></svg>Проверить сумку</button>
+    </div>
+    <div id="fare-tools">
+      <div class="fare-options" role="group" aria-label="Что важно">
+        <label><input type="checkbox" name="hold">С багажом</label>
+        <label><input type="checkbox" name="refund">Возврат деньгами</label>
+        <label><input type="checkbox" name="change">Обмен без сбора</label>
+        <label><input type="checkbox" name="seat">Выбор места включён</label>
+      </div>
+      <p class="bag-fine">Условия более чем за 48 часов до вылета. При обмене возможна доплата за разницу в цене.</p>
+    </div>
+    <form id="bag-form" hidden>
+      <p>Измерьте сумку вместе с колёсами, карманами и ручками. Стороны можно указать в любом порядке.</p>
+      <div class="measurements">
+        <label>Длина, см<input type="number" min="0.1" max="300" step="0.1" required placeholder="55"></label>
+        <label>Ширина, см<input type="number" min="0.1" max="300" step="0.1" required placeholder="40"></label>
+        <label>Глубина, см<input type="number" min="0.1" max="300" step="0.1" required placeholder="20"></label>
+        <label>Вес, кг<input type="number" min="0.1" max="100" step="0.1" required placeholder="7"></label>
+        <button class="btn-primary">Сравнить</button>
+      </div>
+    </form>
+    <div class="bag-status"><span role="status" id="bag-result"></span><button type="button" id="clear" hidden>Сбросить</button></div>
+    <noscript>Для сравнения авиакомпаний включите JavaScript.</noscript>
+    <p hidden id="weight-note" class="bag-fine">Показаны только подтверждённые нормы. Если вес нужно уточнить, перевозчик не попадает в результаты. Для ИрАэро проверяем меньший размер CRJ-200.</p>
+    <div id="bag-tables"></div>
+    <aside id="fare-note" class="bag-fine">Сравниваем добровольный возврат и обмен, стандартное место и сдаваемый багаж. Суммы в столбцах обмена и возврата — сборы перевозчика. В раскрытой строке есть ограничения и ссылка на правила. Проверьте условия для своего рейса перед покупкой. Проверено 30 декабря 2026 года.</aside>
+    <aside id="bag-note" class="bag-fine">Цвет обозначает габариты основного места. Вес проверяйте отдельно. «Уточнить» означает, что единый лимит веса не подтверждён. Доплаты указаны за конкретные услуги, подробности открываются нажатием на строку. «По тарифу» и «По маршруту» означают, что единой цены увеличения нет в справке. Иногда сумку придётся сдать в багаж. Сверьте билет и правила фактического перевозчика на каждом участке. Проверено 30 декабря 2026 года.</aside>
+  </main>
+
+  <footer class="wrap footer">
+    <nav aria-label="Информация">
+      <a href="/city/">Города</a>
+      <a href="/kuda/">Куда улететь</a>
+      <a href="/how-we-count.html">Как мы считаем</a>
+      <a href="/how-we-earn.html">Как мы зарабатываем</a>
+      <a href="/about.html">О проекте</a>
+      <a href="/privacy.html" data-metrika hidden>Конфиденциальность</a>
+      <a href="/credits.html">Авторы фото</a>
+    </nav>
+  </footer>
+
+  <script src="/config.js" defer></script>
+  <script type="module" src="/js/site.js"></script>
+  <script type="module" src="/js/cabin-bags.js"></script>
+</body>
+</html>
