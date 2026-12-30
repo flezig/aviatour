@@ -35,7 +35,7 @@ def test_snapshot_and_shrinkage():
     assert visitor_ratings('MAD', DAY, 0)['delta'] == .5
     assert visitor_ratings('MAD', DAY, 10)['delta'] < 0
     assert visitor_ratings('MAD', DAY, None) is None
-    assert visitor_ratings('KZN', DAY, 6) is None
+    assert visitor_ratings('XXX', DAY, 6) is None
     assert visitor_ratings('MAD', date(2026, 12, 29), 8) is None
     assert visitor_ratings('MAD', date(2027, 7, 1), 8) is None
 
@@ -62,3 +62,23 @@ def test_madrid_page_and_rating(monkeypatch):
     original = weekend.overview(report, DAY, advice)
     assert original['components'][0]['score'] == 9.3
     assert original['coverage'] == current['coverage'] and original['visitors'] is None
+
+
+def test_geo_sample_is_dated_separate_and_scaled():
+    from app.weekend_factors import GEO
+    assert len(GEO) == 11
+    assert sum(p['count'] for s in GEO.values() for p in s['places']) == 2472
+    for code, survey in GEO.items():
+        data = visitor_ratings(code, DAY, 8)
+        assert data['licenseLabel'] == 'MIT' and '2023' in data['detail']
+        assert 'food' not in data and 'parks' not in data
+        assert len(data['places']) == len({p['name'] for p in data['places']})
+        assert all(0 <= p['rating'] <= 10 and p['count'] >= 3 for p in data['places'])
+        assert visitor_ratings(code, date(2027, 7, 1), 8) is None
+
+
+def test_paris_uses_independent_archived_sample():
+    result = visitor_ratings('PAR', DAY, 9.8)
+    assert result['count'] == 486 and len(result['places']) == 5
+    assert result['delta'] < 0 and '2024' in result['detail']
+    assert next(p for p in result['places'] if p['name'] == 'Лувр')['rating'] == pytest.approx(750 / 87)

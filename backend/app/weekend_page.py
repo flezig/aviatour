@@ -156,7 +156,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
                         f'{number(round(place["adjusted"], 2))}.</li>')
         leisure += (f'</ol><p>Расчёт Aviatour по данным <a href="{esc(visitors["url"])}">'
                     f'{esc(visitors["source"])}</a>, <a href="{esc(visitors["license"])}">'
-                    'CC BY 4.0</a>.</p></details>')
+                    f'{esc(visitors.get("licenseLabel", "CC BY 4.0"))}</a>.</p></details>')
     guide = data['interest']
     if inv and guide:
         leisure += (f'<p>Просмотры путеводителей за декабрь 2025 — ноябрь 2026 г. — {guide["views"]:,}. '

@@ -142,9 +142,9 @@ def test_landmark_explanation_and_coverage(monkeypatch):
     day = date(2026, 12, 30)
     report = w.base.report('KZN', 12, 2026, day)
     result = w.overview(report, day)
-    assert result['score'] == 6.6 and result['coverage'] == 80
+    assert result['score'] == 6.7 and result['coverage'] == 80
     assert 'Казанский кремль' in result['components'][0]['fact']
-    assert result['components'][0]['score'] == 8.1
+    assert result['components'][0]['score'] == 8.2
     with TestClient(create_app(now=lambda: datetime(2026, 12, 30, tzinfo=UTC))) as client:
         page = client.get('/weekend/KZN?month=12&year=2026')
         assert 'https://whc.unesco.org/en/list/980/' in page.text
