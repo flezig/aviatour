@@ -105,12 +105,14 @@ def test_api_directory_and_fallback_match():
         assert "Номера на 20–22 ноября 2026 года" in page
         assert 'data-rating-city="KZN"' in client.get("/season/?q=Казань&month=11").text
         assert page.count('src="/photos/KZN.jpg"') == 1
-        assert page.count('class="rating-scale"') == 4
+        assert page.count('class="rating-scale"') == 5
         for component in response.json()["weekend"]["components"]:
+            if component["score"] is None:
+                continue
             assert f'<rect width="{round(component["score"] * 10)}%"' in page
         january = client.get("/season/KZN?month=1&year=2027").text
-        assert january.count('class="rating-scale is-missing"') == 1
-        assert january.count('class="rating-scale"') == 3
+        assert january.count('class="rating-scale is-missing"') == 5
+        assert january.count('class="rating-scale"') == 4
 
 
 def test_missing_photo_and_zero_score_do_not_look_like_missing_scores():

@@ -384,18 +384,21 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if code not in season.CITIES:
         return ""
     today = today or date.today()
-    from .weekend import domestic_score
     if checked_report and "weekend" in checked_report:
-        score = checked_report["weekend"]["score"]
+        view = checked_report["weekend"]
+    elif season.CITIES[code]["country_code"] == "RU" and (code in EVIDENCE or code in SURVEY_CITIES):
+        from .weekend import overview
+        view = overview(report(code, month, year, today), today)
     else:
-        score = domestic_score(code, month, year, today)
+        view = {}
+    score = view.get("score")
     if score is None:
         from .weekend_factors import DAILY
         if checked_report or code not in DAILY or season.CITIES[code]["country_code"] == "RU" or today < date(2026, 12, 29):
             return ""
     hidden = " hidden" if score is None else ""
     formatted = f"{score:.1f}".replace(".", ",") if score is not None else ""
-    display = formatted + "<small>/10</small>" if formatted else ""
+    display = formatted + f'<small>/10</small><small>, данные {view["coverage"]}%</small>' if formatted else ""
     label = "Рейтинг города"
     aria = esc(f'{label} {season.CITIES[code]["city"]}, {formatted} из 10')
     year_attr = f' data-rating-year="{year}"' if year is not None else ""
@@ -520,8 +523,8 @@ def report_html(data, today, origin, other_month, *, photo=False):
         value = f"{score:.1f}".replace(".", ",") if score is not None else "—"
         scale = (f'<svg class="rating-scale" aria-hidden="true"><rect width="{round(score * 10)}%" height="100%"/></svg>'
                  if score is not None else '<span class="rating-scale is-missing" aria-hidden="true"></span>')
-        cells.append(f'<tr><th scope="row"><svg class="icon" aria-hidden="true"><use href="/icons.svg#{icons[c["key"]]}"></use></svg>'
-                     f'{esc(c["label"])}</th><td>{value}</td><td>{scale}{esc(c["fact"])}</td></tr>')
+        cells.append(f'<tr><th scope="row"><svg class="icon" aria-hidden="true"><use href="/icons.svg#{icons.get(c["key"], "pin")}"></use></svg>'
+                     f'{esc(c["label"])} ({c["weight"]}%)</th><td>{value}</td><td>{scale}{esc(c["fact"])}</td></tr>')
     cover = (f'<img src="/photos/{esc(data["code"])}.jpg" loading="lazy" decoding="async" alt="">' if photo else "")
     numeric = data["score"]
     value = f"{numeric:.1f}".replace(".", ",") + "<small>/10</small>" if numeric is not None else f'{data["available"]} из 4'
@@ -534,7 +537,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
         total = view["score"]
         value = (f"{total:.1f}".replace(".", ",") + "<small>/10</small>"
                  if total is not None else "Нет итога")
-        note = view["note"]
+        note = f'Данные на {view["coverage"]}%. ' + view["note"]
         if view.get('price_url'):
             attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным Budget Your Trip</a></p>'
         personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
@@ -547,7 +550,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'
             '<details class="rating-evidence"><summary>Источники и расчёт</summary>'
             f'{("<p>" + esc(view["explanation"]) + "</p>") if view else ""}'
-            f'{attribution}<p>Складываем произведения баллов на веса и делим на сумму известных весов. Досуг и интерес к городу — 38%, расходы — 12%, климат — 20%, передвижение — 10%. Безопасность (20%) пока без оценки. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
+            f'{attribution}<p>Складываем произведения баллов на веса и делим на сумму известных весов. Вес каждого из девяти показателей указан рядом с названием. Ниже приведены исходные данные и прежний расчёт по четырём показателям. '
             f'{esc(formula)}</p><dl>{rows}</dl></details>{comparison}'
             + city_comparison_html(data, today, origin, other_month) + '</section>')
 

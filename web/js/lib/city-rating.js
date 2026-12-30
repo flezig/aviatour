@@ -1,3 +1,4 @@
+import { initInterests } from './preferences.js';
 import { esc, icon } from './ui.js';
 
 const badgeSelector = 'a.city-rating[data-rating-city][data-rating-month]';
@@ -35,7 +36,7 @@ function read(url) {
   }
   return requests.get(url);
 }
-function reportFor(badge) {
+export function reportFor(badge) {
   const { ratingCity, ratingMonth, ratingYear } = badge.dataset;
   const query = new URLSearchParams({ month: ratingMonth });
   if (ratingYear) query.set('year', ratingYear);
@@ -49,7 +50,8 @@ const scoreValue = report => total(report) ? total(report) + '<small>/10</small>
 function setValue(badge, report) {
   badge.hidden = report.weekend ? !total(report) : !hasScore(report);
   if (badge.hidden) return;
-  badge.querySelector('.city-rating-value').innerHTML = scoreValue(report);
+  badge.querySelector('.city-rating-value').innerHTML = scoreValue(report)
+    + (report.weekend && !badge.classList.contains('city-rating--photo') ? `<small>, данные ${report.weekend.coverage}%</small>` : '');
   badge.setAttribute('aria-label', 'Рейтинг города ' + badge.dataset.ratingName + ', ' + (total(report) || scoreFormat.format(report.score)) + ' из 10');
 }
 
@@ -93,10 +95,14 @@ function summary(report) {
     const scale = known
       ? `<svg class="rating-scale" aria-hidden="true"><rect width="${Math.round(item.score * 10)}%" height="100%"/></svg>`
       : '<span class="rating-scale is-missing" aria-hidden="true"></span>';
-    return `<tr><th scope="row">${icon(icons[item.key])}${esc(item.label)}</th><td>${known ? scoreFormat.format(item.score) : '—'}</td>
+    return `<tr><th scope="row">${icon(icons[item.key] || "pin")}${esc(item.label)} (${item.weight}%)</th><td>${known ? scoreFormat.format(item.score) : '—'}</td>
       <td>${scale}${esc(item.fact || item.budget_label || item.gap || item.missing[0] || item.detail)}</td></tr>`;
   }).join('');
-  return `<div class="rating-lead"><strong>${scoreValue(report)}</strong><p>${esc(verdict(report))}</p></div>
+  const scores = report.weekend?.months || [];
+  const best = scores.indexOf(Math.max(...scores));
+  return `<div class="rating-lead"><strong>${scoreValue(report)}</strong><p>${report.weekend ? 'Данные на ' + report.weekend.coverage + '%. ' : ''}${esc(verdict(report))}</p></div>
+    ${best >= 0 ? `<p class="caption">Лучший месяц по климату — ${months[best]}, ${scoreFormat.format(scores[best])}/10</p>` : ''}
+    ${report.weekend ? `<div data-interests="${esc(report.weekend.themes?.join(' '))}"></div>` : ''}
     ${report.weekend ? `<a class="btn-inline" href="${esc(report.weekend.url)}">Настроить и проверить безопасность</a>` : ''}
     <div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th><th scope="col">Балл из 10</th>
     <th scope="col">Основание</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -194,6 +200,7 @@ function mount(badge) {
 function fillBody() {
   const body = panel.querySelector('.rating-body');
   body.innerHTML = view === 'sources' ? evidence(report, active.href) : summary(report);
+  initInterests(body);
   panel.querySelector('.rating-open-sources').hidden = view === 'sources';
   const period = months[report.month - 1] + ' ' + report.year;
   const back = view === 'sources';

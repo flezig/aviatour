@@ -65,8 +65,8 @@ for (const mobile of [false, true]) {
 
     if (mobile) await card.tap(); else await card.hover();
     await panel.locator('tbody tr').first().waitFor();
-    assert.equal(await panel.locator('tbody tr').count(), 4);
-    assert.equal(await panel.locator('tbody .rating-scale').count(), 4);
+    assert.equal(await panel.locator('tbody tr').count(), 9);
+    assert.equal(await panel.locator('tbody .rating-scale').count(), 9);
     assert.ok(await panel.locator('tbody tr').evaluateAll(rows => rows.every(row => {
       const label = row.querySelector('th'), scale = row.querySelector('.rating-scale');
       return label.querySelector('use') && scale.getBoundingClientRect().width <= row.clientWidth &&
@@ -75,7 +75,7 @@ for (const mobile of [false, true]) {
     assert.equal(await panel.locator('h2').innerText(), 'Казань');
     assert.equal(await panel.locator('.rating-caption').innerText(), 'декабрь 2026');
     assert.match(await panel.innerText(), /Росстат/);
-    assert.match(await card.innerText(), /^6,4/);
+    assert.match(await card.innerText(), /^7,2/);
     assert.equal(await panel.locator('.rating-lead strong').innerText(), await card.innerText());
     assert.equal(await page.locator('#detail').isVisible(), false);
     const box = await panel.boundingBox();
@@ -92,10 +92,13 @@ for (const mobile of [false, true]) {
     const trip = page.locator('[data-open="kzn-test"]').first();
     await trip.press('Enter');
     await page.locator('#detail:modal').waitFor();
+    await page.locator('#detail .trip-rating summary').waitFor({ timeout: 5000 });
+    assert.match(await page.locator('#detail .trip-rating').innerText(), /Рейтинг поездки/);
     const detailBadge = page.locator('#detail .city-rating');
     if (mobile) await detailBadge.tap(); else await detailBadge.hover();
     await panel.locator('tbody').waitFor();
     assert.equal(details.length, 1);
+    assert.equal(await panel.locator('.rating-interests input').count(), 10);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#detail').isVisible(), true);
     await panel.waitFor({ state: 'hidden' });
@@ -144,7 +147,7 @@ test('из открытого билета можно одним касание�
   await page.waitForURL(url => url.pathname === '/weekend/KZN');
   assert.equal(new URL(page.url()).searchParams.get('month'), '12');
   assert.equal(new URL(page.url()).searchParams.get('year'), '2026');
-  assert.equal(await page.locator('.wk-total').innerText(), '6,4');
+  assert.equal(await page.locator('.wk-total').innerText(), '7,2');
 });
 
 for (const mobile of [false, true]) {
@@ -162,7 +165,7 @@ for (const mobile of [false, true]) {
       assert.equal(await page.locator('.rating-sheet').evaluate(dialog => dialog.matches(':modal')), true);
     }
     await panel.locator('tbody').waitFor();
-    assert.equal(await panel.locator('tbody tr').count(), 4);
+    assert.equal(await panel.locator('tbody tr').count(), 9);
     assert.equal(await panel.locator('h2').innerText(), 'Санкт-Петербург');
     await panel.getByRole('button', { name: 'Источники и расчёт' }).click();
     assert.ok(await panel.locator('.rating-document li a').count() > 0);
@@ -191,7 +194,7 @@ test('широкая таблица маршрутов прокручивает�
   await page.goto(url.href);
   for (const width of [320, 390, 375]) {
     await page.setViewportSize({ width, height: 812 });
-    assert.equal(await page.locator('#city-rating .rating-scale').count(), 4);
+    assert.equal(await page.locator('#city-rating .rating-scale').count(), 9);
     assert.ok(await page.locator('.rating-overview').evaluate(el => el.scrollWidth <= el.clientWidth));
     const comparison = page.locator('#city-weekend-comparison table');
     assert.ok(await comparison.evaluate(table => {
