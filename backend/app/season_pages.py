@@ -206,7 +206,7 @@ def directory(catalog, month, query, today, photos, full=False, page=1, checked=
 <aside class="rating-slot" aria-label="Подробности рейтинга"></aside></div>
 <a class="rating-compare-link" href="/season/compare/">Сравнить города за ноябрь и декабрь 2026</a>'''
     return layout("Рейтинги городов", "Рейтинг на выходные по городу и месяцу, цены, погода и источники.",
-                  "/season/", [("Aviator", "/"), ("Города", "/city/"), ("Рейтинги городов", "/season/")], body,
+                  "/season/", [("Aviator", "/"), ("Куда поехать", "/city/"), ("Рейтинги городов", "/season/")], body,
                   script="/js/rating-directory.js")
 
 
