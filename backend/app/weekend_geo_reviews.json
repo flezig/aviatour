@@ -1,0 +1,1597 @@
+{
+  "MOW": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "places": [
+      {
+        "name": "Московский зоопарк",
+        "count": 162,
+        "total": 1442
+      },
+      {
+        "name": "Главный вход ВДНХ",
+        "count": 82,
+        "total": 796
+      },
+      {
+        "name": "Театр Терезы Дуровой",
+        "count": 69,
+        "total": 666
+      },
+      {
+        "name": "Государственная Третьяковская галерея",
+        "count": 58,
+        "total": 568
+      },
+      {
+        "name": "Солнце Москвы",
+        "count": 57,
+        "total": 480
+      },
+      {
+        "name": "Государственный Дарвиновский музей",
+        "count": 54,
+        "total": 528
+      },
+      {
+        "name": "Музей-заповедник Кусково",
+        "count": 52,
+        "total": 508
+      },
+      {
+        "name": "Экспериментаниум",
+        "count": 47,
+        "total": 450
+      },
+      {
+        "name": "Зайкафе",
+        "count": 46,
+        "total": 456
+      },
+      {
+        "name": "Палеонтологический музей имени Ю.А. Орлова РАН",
+        "count": 46,
+        "total": 424
+      }
+    ],
+    "food": [
+      {
+        "name": "Кусочки",
+        "count": 128,
+        "total": 1262
+      },
+      {
+        "name": "Pivaldi",
+        "count": 103,
+        "total": 960
+      },
+      {
+        "name": "The Бык",
+        "count": 61,
+        "total": 558
+      },
+      {
+        "name": "The бык",
+        "count": 41,
+        "total": 358
+      },
+      {
+        "name": "CHICKO",
+        "count": 38,
+        "total": 350
+      },
+      {
+        "name": "Nicepricecafe",
+        "count": 38,
+        "total": 256
+      },
+      {
+        "name": "Горыныч",
+        "count": 38,
+        "total": 336
+      },
+      {
+        "name": "Каспийка",
+        "count": 38,
+        "total": 334
+      },
+      {
+        "name": "White Rabbit",
+        "count": 37,
+        "total": 338
+      },
+      {
+        "name": "Кавказская пленница",
+        "count": 37,
+        "total": 368
+      }
+    ],
+    "parks": [
+      {
+        "name": "Музей-заповедник Царицыно",
+        "count": 82,
+        "total": 784
+      },
+      {
+        "name": "Зарядье",
+        "count": 56,
+        "total": 526
+      },
+      {
+        "name": "Ботанический сад МГУ имени М.В. Ломоносова Аптекарский огород",
+        "count": 38,
+        "total": 368
+      },
+      {
+        "name": "Воронцовский парк",
+        "count": 38,
+        "total": 370
+      },
+      {
+        "name": "Кусковский лесопарк",
+        "count": 36,
+        "total": 338
+      },
+      {
+        "name": "Центральный парк культуры и отдыха им. М. Горького",
+        "count": 36,
+        "total": 336
+      },
+      {
+        "name": "Ландшафтный парк Митино",
+        "count": 33,
+        "total": 318
+      },
+      {
+        "name": "Парк Сокольники",
+        "count": 31,
+        "total": 290
+      },
+      {
+        "name": "Измайловский парк",
+        "count": 30,
+        "total": 298
+      },
+      {
+        "name": "Парк Останкино",
+        "count": 29,
+        "total": 288
+      }
+    ]
+  },
+  "LED": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "parks": [
+      {
+        "name": "Нижний парк Петергофа",
+        "count": 122,
+        "total": 1184
+      },
+      {
+        "name": "Остров Новая Голландия",
+        "count": 92,
+        "total": 858
+      },
+      {
+        "name": "Ботанический сад Петра Великого",
+        "count": 58,
+        "total": 528
+      },
+      {
+        "name": "Остров Фортов",
+        "count": 46,
+        "total": 428
+      },
+      {
+        "name": "Летний сад",
+        "count": 35,
+        "total": 346
+      },
+      {
+        "name": "Приморский парк Победы",
+        "count": 31,
+        "total": 302
+      },
+      {
+        "name": "ГКУ СПб Парк 300-летия Санкт-Петербурга",
+        "count": 29,
+        "total": 252
+      },
+      {
+        "name": "СПб ГБУК МДК Цпкио им. С.М. Кирова",
+        "count": 29,
+        "total": 284
+      },
+      {
+        "name": "Екатерининский парк",
+        "count": 25,
+        "total": 248
+      },
+      {
+        "name": "Таврический сад",
+        "count": 24,
+        "total": 238
+      }
+    ],
+    "places": [
+      {
+        "name": "Гранд Макет Россия",
+        "count": 117,
+        "total": 1124
+      },
+      {
+        "name": "Государственный Эрмитаж",
+        "count": 79,
+        "total": 766
+      },
+      {
+        "name": "Музей Фаберже",
+        "count": 75,
+        "total": 738
+      },
+      {
+        "name": "Государственный академический Мариинский театр",
+        "count": 71,
+        "total": 652
+      },
+      {
+        "name": "Юсуповский дворец",
+        "count": 68,
+        "total": 652
+      },
+      {
+        "name": "Музей железных дорог России",
+        "count": 63,
+        "total": 614
+      },
+      {
+        "name": "Ленинградский зоопарк",
+        "count": 55,
+        "total": 494
+      },
+      {
+        "name": "Дом компании Зингер",
+        "count": 45,
+        "total": 442
+      },
+      {
+        "name": "Государственный музей-заповедник Царское Село, Екатерининский дворец",
+        "count": 41,
+        "total": 392
+      },
+      {
+        "name": "Варшавский вокзал",
+        "count": 40,
+        "total": 360
+      }
+    ],
+    "food": [
+      {
+        "name": "Евразия",
+        "count": 79,
+        "total": 772
+      },
+      {
+        "name": "Карл и Фридрих",
+        "count": 54,
+        "total": 486
+      },
+      {
+        "name": "Марчеллис",
+        "count": 41,
+        "total": 394
+      },
+      {
+        "name": "Альпенхаус",
+        "count": 40,
+        "total": 378
+      },
+      {
+        "name": "Грузинский ресторан Чача Хинкали",
+        "count": 40,
+        "total": 396
+      },
+      {
+        "name": "Деда Хинкали",
+        "count": 40,
+        "total": 380
+      },
+      {
+        "name": "Тайяки",
+        "count": 40,
+        "total": 396
+      },
+      {
+        "name": "ДеДа Хинкали",
+        "count": 38,
+        "total": 380
+      },
+      {
+        "name": "Корюшка",
+        "count": 34,
+        "total": 314
+      },
+      {
+        "name": "ЛарисуВаннуХочу",
+        "count": 30,
+        "total": 290
+      }
+    ]
+  },
+  "AER": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "parks": [
+      {
+        "name": "Ривьера-Сочи",
+        "count": 67,
+        "total": 622
+      },
+      {
+        "name": "Парк Дендрарий",
+        "count": 51,
+        "total": 480
+      },
+      {
+        "name": "Лазаревский парк культуры и отдыха",
+        "count": 24,
+        "total": 226
+      },
+      {
+        "name": "эко-парк Озеро Дивное",
+        "count": 6,
+        "total": 54
+      },
+      {
+        "name": "Приморский парк",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Сад Русско-Японской дружбы",
+        "count": 4,
+        "total": 38
+      },
+      {
+        "name": "Мацестинский лесопарк",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Парк имени М.В. Фрунзе",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "парк имени Кирова",
+        "count": 3,
+        "total": 30
+      }
+    ],
+    "food": [
+      {
+        "name": "Мидийное Место",
+        "count": 45,
+        "total": 436
+      },
+      {
+        "name": "Pro. Хинкали",
+        "count": 43,
+        "total": 428
+      },
+      {
+        "name": "Мамино",
+        "count": 28,
+        "total": 272
+      },
+      {
+        "name": "Высота 5642",
+        "count": 26,
+        "total": 236
+      },
+      {
+        "name": "Клёво",
+        "count": 23,
+        "total": 216
+      },
+      {
+        "name": "У Рыбака",
+        "count": 23,
+        "total": 210
+      },
+      {
+        "name": "Белые ночи",
+        "count": 19,
+        "total": 168
+      },
+      {
+        "name": "Феттуччине",
+        "count": 19,
+        "total": 180
+      },
+      {
+        "name": "Хинкали Танцевали",
+        "count": 19,
+        "total": 180
+      },
+      {
+        "name": "Тамада",
+        "count": 16,
+        "total": 122
+      }
+    ],
+    "places": [
+      {
+        "name": "Дача И.В. Сталина",
+        "count": 31,
+        "total": 292
+      },
+      {
+        "name": "Морской вокзал Сочи",
+        "count": 13,
+        "total": 116
+      },
+      {
+        "name": "Зимний театр",
+        "count": 12,
+        "total": 118
+      },
+      {
+        "name": "Мега музей СССР",
+        "count": 12,
+        "total": 120
+      },
+      {
+        "name": "Свирское ущелье",
+        "count": 9,
+        "total": 78
+      },
+      {
+        "name": "Дагомысские корыта",
+        "count": 6,
+        "total": 60
+      },
+      {
+        "name": "Платановая аллея",
+        "count": 6,
+        "total": 58
+      },
+      {
+        "name": "Сочинский художественный музей имени Д.Д. Жилинского",
+        "count": 6,
+        "total": 58
+      },
+      {
+        "name": "Терренкур Тропа здоровья",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Аквариум & Морской зоопарк",
+        "count": 4,
+        "total": 22
+      }
+    ]
+  },
+  "KZN": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "food": [
+      {
+        "name": "Тюбетей",
+        "count": 99,
+        "total": 970
+      },
+      {
+        "name": "Лофт-ресторан на Крыше",
+        "count": 69,
+        "total": 688
+      },
+      {
+        "name": "Грузинские Истории",
+        "count": 50,
+        "total": 470
+      },
+      {
+        "name": "Хачапури тетушки Марико",
+        "count": 40,
+        "total": 380
+      },
+      {
+        "name": "Шашлыкоff",
+        "count": 37,
+        "total": 358
+      },
+      {
+        "name": "Tatar by tubetey",
+        "count": 34,
+        "total": 338
+      },
+      {
+        "name": "Van Gogh",
+        "count": 27,
+        "total": 254
+      },
+      {
+        "name": "Ресторан Дадиани",
+        "count": 25,
+        "total": 230
+      },
+      {
+        "name": "4 Кухни",
+        "count": 21,
+        "total": 196
+      },
+      {
+        "name": "Extra Lounge",
+        "count": 20,
+        "total": 190
+      }
+    ],
+    "places": [
+      {
+        "name": "Казанский Кремль",
+        "count": 83,
+        "total": 824
+      },
+      {
+        "name": "Река Замбези, Казанский зооботанический сад",
+        "count": 36,
+        "total": 294
+      },
+      {
+        "name": "Улица Баумана",
+        "count": 27,
+        "total": 266
+      },
+      {
+        "name": "Татарский государственный театр кукол Экият",
+        "count": 26,
+        "total": 258
+      },
+      {
+        "name": "Храм всех религий",
+        "count": 26,
+        "total": 240
+      },
+      {
+        "name": "Музей Чак-чака",
+        "count": 20,
+        "total": 196
+      },
+      {
+        "name": "Национальный музей Республики Татарстан",
+        "count": 15,
+        "total": 148
+      },
+      {
+        "name": "Набережная озера Кабан",
+        "count": 14,
+        "total": 126
+      },
+      {
+        "name": "Дворец земледельцев",
+        "count": 13,
+        "total": 130
+      },
+      {
+        "name": "Музей чая",
+        "count": 13,
+        "total": 130
+      }
+    ],
+    "parks": [
+      {
+        "name": "Парк Победы",
+        "count": 14,
+        "total": 138
+      },
+      {
+        "name": "Центральный парк культуры и отдыха имени Горького",
+        "count": 12,
+        "total": 110
+      },
+      {
+        "name": "Горкинско-Ометьевский лес",
+        "count": 11,
+        "total": 108
+      },
+      {
+        "name": "Парк имени Урицкого",
+        "count": 10,
+        "total": 100
+      },
+      {
+        "name": "Черное озеро",
+        "count": 10,
+        "total": 100
+      },
+      {
+        "name": "парк Салават Купере",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "Парк Земледельцев",
+        "count": 6,
+        "total": 60
+      },
+      {
+        "name": "Парк Крылья Советов",
+        "count": 5,
+        "total": 46
+      },
+      {
+        "name": "Парк Химиков",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Комсомолец",
+        "count": 4,
+        "total": 40
+      }
+    ]
+  },
+  "GOJ": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "places": [
+      {
+        "name": "Лимпопо",
+        "count": 79,
+        "total": 772
+      },
+      {
+        "name": "Нижегородский кремль",
+        "count": 47,
+        "total": 454
+      },
+      {
+        "name": "Музей истории ГАЗ",
+        "count": 41,
+        "total": 388
+      },
+      {
+        "name": "Чкаловская лестница",
+        "count": 25,
+        "total": 248
+      },
+      {
+        "name": "Усадьба Рукавишниковых",
+        "count": 20,
+        "total": 194
+      },
+      {
+        "name": "Набережная Федоровского",
+        "count": 13,
+        "total": 126
+      },
+      {
+        "name": "Нижегородский государственный академический театр драмы имени М. Горького",
+        "count": 11,
+        "total": 110
+      },
+      {
+        "name": "Нижегородский государственный академический театр оперы и балета имени А.С. Пушкина",
+        "count": 9,
+        "total": 82
+      },
+      {
+        "name": "Нижегородский государственный художественный музей",
+        "count": 9,
+        "total": 88
+      },
+      {
+        "name": "Стрелка",
+        "count": 8,
+        "total": 78
+      }
+    ],
+    "food": [
+      {
+        "name": "Базар",
+        "count": 40,
+        "total": 392
+      },
+      {
+        "name": "Пяткин",
+        "count": 35,
+        "total": 324
+      },
+      {
+        "name": "Coffee Cake",
+        "count": 34,
+        "total": 332
+      },
+      {
+        "name": "Джани ресторани",
+        "count": 34,
+        "total": 312
+      },
+      {
+        "name": "Джорджиано",
+        "count": 34,
+        "total": 308
+      },
+      {
+        "name": "Хачапурия",
+        "count": 32,
+        "total": 302
+      },
+      {
+        "name": "Мазл Тов",
+        "count": 29,
+        "total": 270
+      },
+      {
+        "name": "Yale",
+        "count": 27,
+        "total": 252
+      },
+      {
+        "name": "Безухов",
+        "count": 27,
+        "total": 248
+      },
+      {
+        "name": "Бакладжан",
+        "count": 26,
+        "total": 252
+      }
+    ],
+    "parks": [
+      {
+        "name": "Парк Швейцария",
+        "count": 35,
+        "total": 340
+      },
+      {
+        "name": "Сормовский парк",
+        "count": 20,
+        "total": 194
+      },
+      {
+        "name": "Парк 800-летия Нижнего Новгорода",
+        "count": 19,
+        "total": 176
+      },
+      {
+        "name": "Парк культуры и отдыха имени 1 Мая",
+        "count": 10,
+        "total": 92
+      },
+      {
+        "name": "Парк Светлоярский",
+        "count": 9,
+        "total": 84
+      },
+      {
+        "name": "Швейцария",
+        "count": 9,
+        "total": 88
+      },
+      {
+        "name": "Автозаводский парк",
+        "count": 7,
+        "total": 64
+      },
+      {
+        "name": "Дубки",
+        "count": 7,
+        "total": 54
+      },
+      {
+        "name": "Щёлоковский хутор",
+        "count": 6,
+        "total": 56
+      }
+    ]
+  },
+  "KGD": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "places": [
+      {
+        "name": "Музей Мирового океана",
+        "count": 48,
+        "total": 460
+      },
+      {
+        "name": "Калининградский зоопарк",
+        "count": 47,
+        "total": 420
+      },
+      {
+        "name": "Остров Канта",
+        "count": 30,
+        "total": 296
+      },
+      {
+        "name": "Форт № 11 Дёнхофф",
+        "count": 24,
+        "total": 236
+      },
+      {
+        "name": "ГБУК Музей Янтаря",
+        "count": 22,
+        "total": 192
+      },
+      {
+        "name": "Музей марципана в Бранденбургских воротах",
+        "count": 11,
+        "total": 106
+      },
+      {
+        "name": "Домик Смотрителя",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "Медовый мост",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "Подводная лодка Б-413",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "Калининградский областной историко-художественный музей",
+        "count": 6,
+        "total": 56
+      }
+    ],
+    "food": [
+      {
+        "name": "Штайндамм 99",
+        "count": 43,
+        "total": 420
+      },
+      {
+        "name": "Мадам Буше",
+        "count": 36,
+        "total": 302
+      },
+      {
+        "name": "Хмель",
+        "count": 36,
+        "total": 332
+      },
+      {
+        "name": "Поварешка",
+        "count": 30,
+        "total": 296
+      },
+      {
+        "name": "Тётка Фишер",
+        "count": 25,
+        "total": 242
+      },
+      {
+        "name": "Гриль-кафе Огонёк",
+        "count": 21,
+        "total": 202
+      },
+      {
+        "name": "Соль",
+        "count": 19,
+        "total": 172
+      },
+      {
+        "name": "Моряна",
+        "count": 17,
+        "total": 164
+      },
+      {
+        "name": "Да",
+        "count": 15,
+        "total": 146
+      },
+      {
+        "name": "Zotler",
+        "count": 14,
+        "total": 140
+      }
+    ],
+    "parks": [
+      {
+        "name": "Ботанический сад БФУ имени Иммануила Канта",
+        "count": 8,
+        "total": 80
+      },
+      {
+        "name": "Южный парк",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Центральный парк культуры и отдыха",
+        "count": 4,
+        "total": 32
+      }
+    ]
+  },
+  "KLF": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "places": [
+      {
+        "name": "Государственный музей истории космонавтики имени К.Э. Циолковского",
+        "count": 70,
+        "total": 680
+      },
+      {
+        "name": "Биосфера",
+        "count": 11,
+        "total": 70
+      },
+      {
+        "name": "Калужский областной драматический театр",
+        "count": 8,
+        "total": 78
+      },
+      {
+        "name": "Мемориальный дом-музей К. Э. Циолковского",
+        "count": 4,
+        "total": 32
+      },
+      {
+        "name": "Музей стекла Алексея Зеля",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Калужский театр кукол",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Каменный мост",
+        "count": 3,
+        "total": 30
+      }
+    ],
+    "food": [
+      {
+        "name": "8 Чашек",
+        "count": 14,
+        "total": 116
+      },
+      {
+        "name": "Солянка",
+        "count": 13,
+        "total": 128
+      },
+      {
+        "name": "Компот",
+        "count": 12,
+        "total": 110
+      },
+      {
+        "name": "ГастрономЪ",
+        "count": 11,
+        "total": 98
+      },
+      {
+        "name": "Чача",
+        "count": 9,
+        "total": 80
+      },
+      {
+        "name": "The Бык",
+        "count": 7,
+        "total": 60
+      },
+      {
+        "name": "Вилладжио",
+        "count": 7,
+        "total": 68
+      },
+      {
+        "name": "Патио",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "Восточный Базар",
+        "count": 6,
+        "total": 50
+      },
+      {
+        "name": "Первая Реберная Кухня",
+        "count": 6,
+        "total": 52
+      }
+    ],
+    "parks": [
+      {
+        "name": "Парк имени Циолковского",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Центральный городской парк культуры и отдыха",
+        "count": 5,
+        "total": 40
+      },
+      {
+        "name": "Парк Юного зрителя",
+        "count": 3,
+        "total": 30
+      }
+    ]
+  },
+  "KUF": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "food": [
+      {
+        "name": "Хачапурия",
+        "count": 26,
+        "total": 242
+      },
+      {
+        "name": "Едатека",
+        "count": 24,
+        "total": 220
+      },
+      {
+        "name": "Патари",
+        "count": 22,
+        "total": 210
+      },
+      {
+        "name": "Хачапури тётушки Марико",
+        "count": 22,
+        "total": 204
+      },
+      {
+        "name": "Ваще Огонь",
+        "count": 19,
+        "total": 164
+      },
+      {
+        "name": "Перчини",
+        "count": 19,
+        "total": 178
+      },
+      {
+        "name": "Джонни Ву",
+        "count": 17,
+        "total": 158
+      },
+      {
+        "name": "Дом Нино",
+        "count": 17,
+        "total": 170
+      },
+      {
+        "name": "Ресторан честных цен",
+        "count": 17,
+        "total": 130
+      },
+      {
+        "name": "Зозо",
+        "count": 14,
+        "total": 134
+      }
+    ],
+    "parks": [
+      {
+        "name": "Парк культуры и отдыха им. Ю.А. Гагарина",
+        "count": 21,
+        "total": 204
+      },
+      {
+        "name": "Первая очередь набережной",
+        "count": 11,
+        "total": 108
+      },
+      {
+        "name": "Вертолётка",
+        "count": 9,
+        "total": 88
+      },
+      {
+        "name": "Самарская набережная",
+        "count": 9,
+        "total": 90
+      },
+      {
+        "name": "Струковский сад",
+        "count": 8,
+        "total": 76
+      },
+      {
+        "name": "Парк 50-летия Октября",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "ЦПКиО им. М. Горького",
+        "count": 7,
+        "total": 68
+      },
+      {
+        "name": "Городской парк культуры и отдыха Молодёжный",
+        "count": 5,
+        "total": 48
+      },
+      {
+        "name": "Воронежские озера",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Парк Дружбы",
+        "count": 4,
+        "total": 40
+      }
+    ],
+    "places": [
+      {
+        "name": "Стела Ладья",
+        "count": 11,
+        "total": 108
+      },
+      {
+        "name": "Самарский зоопарк",
+        "count": 8,
+        "total": 64
+      },
+      {
+        "name": "Музейно-выставочный центр Самара Космическая",
+        "count": 6,
+        "total": 56
+      },
+      {
+        "name": "Площадь Славы",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Место действия",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Музей Городских Легенд",
+        "count": 4,
+        "total": 26
+      },
+      {
+        "name": "Самарский театр кукол",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Бункер Сталина",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Перевёрнутый дом Самара",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Самарская площадь",
+        "count": 3,
+        "total": 30
+      }
+    ]
+  },
+  "PKV": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "food": [
+      {
+        "name": "Helga",
+        "count": 25,
+        "total": 228
+      },
+      {
+        "name": "Моя История",
+        "count": 16,
+        "total": 150
+      },
+      {
+        "name": "СтрогановЪ",
+        "count": 15,
+        "total": 120
+      },
+      {
+        "name": "Eaters",
+        "count": 12,
+        "total": 120
+      },
+      {
+        "name": "Mojo Gastro Bar",
+        "count": 12,
+        "total": 112
+      },
+      {
+        "name": "Мама Рома",
+        "count": 10,
+        "total": 82
+      },
+      {
+        "name": "Grill House",
+        "count": 9,
+        "total": 88
+      },
+      {
+        "name": "ГОГОЛЬ-Моголь",
+        "count": 9,
+        "total": 78
+      },
+      {
+        "name": "Пиросмани",
+        "count": 9,
+        "total": 78
+      },
+      {
+        "name": "Башня",
+        "count": 8,
+        "total": 62
+      }
+    ],
+    "places": [
+      {
+        "name": "Двор Подзноева",
+        "count": 9,
+        "total": 88
+      },
+      {
+        "name": "Псковский кром",
+        "count": 9,
+        "total": 90
+      },
+      {
+        "name": "Довмонтов город",
+        "count": 5,
+        "total": 46
+      },
+      {
+        "name": "Поганкины палаты",
+        "count": 4,
+        "total": 28
+      },
+      {
+        "name": "Театр драмы имени Пушкина",
+        "count": 4,
+        "total": 40
+      }
+    ],
+    "parks": [
+      {
+        "name": "Парк реки Псковы",
+        "count": 5,
+        "total": 50
+      }
+    ]
+  },
+  "SVX": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "food": [
+      {
+        "name": "CHICKO",
+        "count": 36,
+        "total": 340
+      },
+      {
+        "name": "Большой грузинский",
+        "count": 33,
+        "total": 304
+      },
+      {
+        "name": "Platforma",
+        "count": 20,
+        "total": 170
+      },
+      {
+        "name": "Паштет",
+        "count": 18,
+        "total": 158
+      },
+      {
+        "name": "Горожане",
+        "count": 14,
+        "total": 138
+      },
+      {
+        "name": "Два Деда",
+        "count": 12,
+        "total": 114
+      },
+      {
+        "name": "Нигора",
+        "count": 12,
+        "total": 116
+      },
+      {
+        "name": "Лариса Ивановна",
+        "count": 11,
+        "total": 106
+      },
+      {
+        "name": "Momo",
+        "count": 10,
+        "total": 90
+      },
+      {
+        "name": "Донна Оливия",
+        "count": 10,
+        "total": 100
+      }
+    ],
+    "parks": [
+      {
+        "name": "Екатеринбургский центральный парк культуры и отдыха имени В.В. Маяковского",
+        "count": 23,
+        "total": 214
+      },
+      {
+        "name": "Зеленая роща",
+        "count": 6,
+        "total": 60
+      },
+      {
+        "name": "Парк Победы",
+        "count": 5,
+        "total": 48
+      },
+      {
+        "name": "Беседки на химмаше",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Преображенский парк",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Дендрологический парк-выставка",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "МБУ Дендрологический парк-выставка",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Парк имени 50-летия ВЛКСМ",
+        "count": 3,
+        "total": 28
+      },
+      {
+        "name": "Шарташский лесопарк",
+        "count": 3,
+        "total": 22
+      },
+      {
+        "name": "Юго-западный лесопарк",
+        "count": 3,
+        "total": 24
+      }
+    ],
+    "places": [
+      {
+        "name": "Екатеринбургский зоопарк",
+        "count": 16,
+        "total": 154
+      },
+      {
+        "name": "Свердловский государственный академический театр музыкальной комедии",
+        "count": 13,
+        "total": 116
+      },
+      {
+        "name": "Екатеринбургский государственный академический театр оперы и балета",
+        "count": 12,
+        "total": 110
+      },
+      {
+        "name": "Коляда-театр",
+        "count": 7,
+        "total": 62
+      },
+      {
+        "name": "Музей истории камнерезного и ювелирного искусства",
+        "count": 6,
+        "total": 60
+      },
+      {
+        "name": "Галилео",
+        "count": 5,
+        "total": 48
+      },
+      {
+        "name": "Екатеринбургский малый драматический театр Театрон",
+        "count": 5,
+        "total": 40
+      },
+      {
+        "name": "Екатеринбургский театр юного зрителя",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Плотинка",
+        "count": 5,
+        "total": 50
+      },
+      {
+        "name": "Эрмитаж Урал",
+        "count": 5,
+        "total": 48
+      }
+    ]
+  },
+  "ВЛМ": {
+    "year": 2023,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Яндекс, Geo Reviews Dataset 2023",
+    "url": "https://github.com/yandex/geo-reviews-dataset-2023",
+    "license": "https://github.com/yandex/geo-reviews-dataset-2023/blob/master/LICENSE.md",
+    "licenseLabel": "MIT",
+    "food": [
+      {
+        "name": "Франки",
+        "count": 31,
+        "total": 304
+      },
+      {
+        "name": "Пшеничный Кот",
+        "count": 20,
+        "total": 172
+      },
+      {
+        "name": "Сели Да Поели",
+        "count": 19,
+        "total": 162
+      },
+      {
+        "name": "Гастробистро Lucky Duck",
+        "count": 18,
+        "total": 172
+      },
+      {
+        "name": "Blackwood",
+        "count": 14,
+        "total": 136
+      },
+      {
+        "name": "Глобус",
+        "count": 11,
+        "total": 106
+      },
+      {
+        "name": "Питейный дом купца Андреева",
+        "count": 10,
+        "total": 86
+      },
+      {
+        "name": "Моремания",
+        "count": 8,
+        "total": 74
+      },
+      {
+        "name": "Панорама",
+        "count": 8,
+        "total": 66
+      },
+      {
+        "name": "Вместе",
+        "count": 7,
+        "total": 58
+      }
+    ],
+    "places": [
+      {
+        "name": "Дом-музей пряника",
+        "count": 7,
+        "total": 70
+      },
+      {
+        "name": "Музей ложки",
+        "count": 5,
+        "total": 48
+      },
+      {
+        "name": "Дом шоколада Ильи Матвеева",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Музей хрусталя и стекла Xviii-xxi веков",
+        "count": 4,
+        "total": 38
+      },
+      {
+        "name": "Старая аптека",
+        "count": 4,
+        "total": 40
+      },
+      {
+        "name": "Кузница-музей Бородиных",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Музей Старый Владимир",
+        "count": 3,
+        "total": 30
+      },
+      {
+        "name": "Музейный центр Палаты",
+        "count": 3,
+        "total": 30
+      }
+    ],
+    "parks": [
+      {
+        "name": "МБУК Парк культуры и отдыха Загородный, Администрация",
+        "count": 3,
+        "total": 22
+      }
+    ]
+  }
+}
