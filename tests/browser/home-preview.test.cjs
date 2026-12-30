@@ -394,6 +394,7 @@ test('Пункты подвала раскрываются на месте бе�
     assert.equal(page.url(), url);
     assert.ok(await item.locator('.footer-answer').isVisible());
     const expectedLinks = {
+      'Мои поездки': ['/trip.html'],
       'Как мы считаем': ['/how-we-count.html'],
       'Как мы зарабатываем': ['/how-we-earn.html'],
       'О проекте': ['/about.html'],
