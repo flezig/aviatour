@@ -309,7 +309,7 @@ HEAD = '''<!doctype html>
       <a class="brand" href="/" aria-label="Aviator, к поиску"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plane"></use></svg></span>Aviator</a>
       <nav class="nav" aria-label="Разделы сайта">
         <a href="/">Поиск</a>
-        <a href="/city/"{cities_current}><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg>Города</a>
+        <a href="/city/"{cities_current}><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg>Куда поехать</a>
         <a href="/#fav"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg>Избранное</a>
         <a href="/trip.html"><svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg><span><span class="nav-extra">Мои </span>поездки</span></a>
       </nav>
@@ -319,7 +319,7 @@ HEAD = '''<!doctype html>
 FOOT = '''
   <footer class="wrap footer">
     <nav aria-label="Информация">
-      <a href="/city/">Города</a>
+      <a href="/city/">Куда поехать</a>
       <a href="/kuda/">Куда улететь</a>
       <a href="/how-we-count.html">Как мы считаем</a>
       <a href="/how-we-earn.html">Как мы зарабатываем</a>
@@ -387,13 +387,13 @@ def page(catalog, city, origin=None, parts=None, route=False):
     if route:
         title = f'{origin["name"]} — {name}: билеты туда и обратно{price} — Aviator'
         description = f'Самые низкие найденные цены на билеты из {origin["from"]} {city["to"]} по месяцам, идеи прогулок и жильё. Покупка — на Aviasales.'
-        crumbs = [('Aviator', '/'), ('Города', '/city/'), (name, f'/city/{city["slug"]}'), (f'Из {origin["from"]}', url[len(SITE):])]
+        crumbs = [('Aviator', '/'), ('Куда поехать', '/city/'), (name, f'/city/{city["slug"]}'), (f'Из {origin["from"]}', url[len(SITE):])]
         heading = f'{esc(origin["name"])} — {esc(name)}'
     else:
         title = (f'{name}: билеты из {origin["from"]}{price}, когда лететь дешевле — Aviator' if origin
                  else f'{name} — авиабилеты и идеи для поездки — Aviator')
         description = f'Когда лететь {city["to"]} дешевле: цены на билеты туда и обратно по месяцам, что посмотреть и где жить. Покупка — на Aviasales.'
-        crumbs = [('Aviator', '/'), ('Города', '/city/'), (name, url[len(SITE):])]
+        crumbs = [('Aviator', '/'), ('Куда поехать', '/city/'), (name, url[len(SITE):])]
         heading = esc(name)
     ld, visible = breadcrumbs(crumbs)
     photo = city.get('photo')
@@ -494,8 +494,8 @@ def directory_matches(cities, query, region, guide):
     return [city for _, city in sorted(matches, key=lambda result: result[0])]
 
 
-def directory_url(query='', region='all', guide=False, page=1):
-    params = {}
+def directory_url(query='', region='all', guide=False, page=1, country=''):
+    params = {'country': country} if country else {}
     if query:
         params['q'] = query
     if region != 'all':
@@ -517,28 +517,46 @@ def directory_row(city, show_places, photos):
     </a></li>'''
 
 
-def index_page(catalog, q='', region='all', guide=False, page=1, *, photos):
+def index_page(catalog, q='', region='all', guide=False, page=1, *, photos, country=''):
+    from .season_pages import CITIES
     query = directory_term(q)
     cities, seasonal = catalog.directory
-    matches = directory_matches(cities, query, region, guide)
-    season_only = False
-    if query and not matches and not guide:
-        matches = directory_matches(seasonal, query, region, False)
-        season_only = bool(matches)
-
-    pages = max(1, math.ceil(len(matches) / DIRECTORY_PAGE_SIZE))
+    matches = directory_matches(cities + seasonal, query, region, guide)
+    if region not in REGIONS:
+        from .destinations import COUNTRIES
+        matches = [c for c in matches if COUNTRIES.get(CITIES[c.code]['country_code'], {}).get('area') == region]
+    groups = {}
+    for city in matches:
+        groups.setdefault(CITIES[city.code]['country_code'], []).append(city)
+    if country:
+        matches = groups.get(country, [])
+    countries = not (query or guide or country or region == 'ru')
+    if countries:
+        matches = sorted(groups, key=lambda cc: -sum(bool(c.slug) for c in groups[cc]))
+    size = 24 if countries else DIRECTORY_PAGE_SIZE
+    pages = max(1, math.ceil(len(matches) / size))
     page = min(page, pages)
-    start = (page - 1) * DIRECTORY_PAGE_SIZE
-    rows = ''.join(directory_row(c, guide, photos) for c in matches[start:start + DIRECTORY_PAGE_SIZE])
-    title = ('Города с данными по месяцам' if season_only else 'Результаты поиска' if query else
-             'Города с путеводителем' if guide else {'all': 'Все города', 'ru': 'Города России', 'abroad': 'Города за рубежом'}[region])
+    start = (page - 1) * size
+    visible = matches[start:start + size]
+    if countries:
+        title = 'Страны и территории'
+        rows = ''
+        for cc in visible:
+            group = groups[cc]
+            photo = next((c.code for c in group if c.code in photos), None)
+            image = f'<img src="/photos/{photo}.jpg" alt="" loading="lazy">' if photo else ''
+            rows += (f'<li><a class="destination-cover" href="/city/?country={cc}">{image}'
+                     f'<strong>{esc(group[0].country)}</strong><span>Городов в каталоге — {len(group)}</span></a></li>')
+    else:
+        title = matches[0].country if country and matches else 'Результаты поиска' if query else 'Города'
+        rows = ''.join(directory_row(c, guide, photos) for c in visible)
     region_controls = ''.join(
         f'<label><input type="radio" name="region" value="{key}"{" checked" if key == region else ""}><span>{label}</span></label>'
         for key, label in REGIONS.items())
     pager = ''
     if pages > 1:
-        previous = (f'<a data-step="-1" rel="prev" href="{esc(directory_url(q, region, guide, page-1))}">Назад</a>' if page > 1 else '')
-        following = (f'<a data-step="1" rel="next" href="{esc(directory_url(q, region, guide, page+1))}">Дальше</a>' if page < pages else '')
+        previous = (f'<a data-step="-1" rel="prev" href="{esc(directory_url(q, region, guide, page-1, country))}">Назад</a>' if page > 1 else '')
+        following = (f'<a data-step="1" rel="next" href="{esc(directory_url(q, region, guide, page+1, country))}">Дальше</a>' if page < pages else '')
         pager = (f'<nav class="directory-pager" aria-label="Страницы каталога">{previous}'
                  f'<span>Страница {page} из {pages}</span>{following}</nav>')
     empty = ''
@@ -549,12 +567,12 @@ def index_page(catalog, q='', region='all', guide=False, page=1, *, photos):
         empty = (f'<div class="directory-empty"><p>{message}</p>'
                  f'<a data-clear href="{esc(reset)}">{"Снять фильтры" if filtered else "Сбросить поиск"}</a></div>')
 
-    ld, _ = breadcrumbs([('Aviator', '/'), ('Города', '/city/')])
+    ld, _ = breadcrumbs([('Aviator', '/'), ('Куда поехать', '/city/')])
     body = f'''
   <main id="main" class="directory">
     <form class="wrap directory-toolbar" action="/city/" method="get" id="citySearch" role="search">
       <div class="directory-title">
-        <h1>Города</h1>
+        <h1>Куда поехать</h1>
         <a class="directory-compare" href="/season/compare/">Сравнить рейтинги</a>
       </div>
       <div class="directory-controls">
@@ -568,13 +586,13 @@ def index_page(catalog, q='', region='all', guide=False, page=1, *, photos):
     </form>
     <div class="wrap"><section id="cityResults" aria-labelledby="resultsHeading">
       <div class="directory-heading"><h2 id="resultsHeading" tabindex="-1">{title}</h2><span data-count>{len(matches)}</span></div>
-      <ul class="directory-list">{rows}</ul>{empty}{pager}
+      <ul class="directory-list{' destination-grid' if countries else ''}">{rows}</ul>{empty}{pager}
     </section>
     <p class="sr-only" id="cityStatus" role="status"></p>
     <p class="directory-season"><a href="/season/">Рейтинги и погода по месяцам</a></p></div>
   </main>'''
-    canonical = directory_url(page=page if not (q or guide or region != 'all') else 1)
-    head = HEAD.format(title='Города: когда лететь дешевле — Aviator',
+    canonical = directory_url(page=page if not (country or q or guide or region != 'all') else 1)
+    head = HEAD.format(title='Куда поехать — страны и города — Aviator',
                        description='Найдите город по названию, стране или коду аэропорта. Путеводители, цены на билеты и погода по месяцам.',
                        url=esc(SITE + canonical), image=f'{SITE}/og.jpg', robots='', ld=ld, cities_current=' aria-current="page"')
     head = head.replace('</head>', '  <link rel="stylesheet" href="/city-directory.css">\n</head>')
