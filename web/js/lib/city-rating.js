@@ -108,6 +108,8 @@ function evidence(report, pageUrl) {
   const formula = hasScore(report) ? report.components.map(item => scoreFormat.format(item.score) + ' × ' + item.weight + '%').join(' + ')
     + '. После округления до десятых — ' + scoreFormat.format(report.score) + '.' : '';
   return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников">${report.weekend?.explanation ? `<p>${esc(report.weekend.explanation)}</p>` : ''}
+    ${(report.weekend?.recognition?.items || []).map(item =>
+      `<p><a href="${esc(item.url)}">${esc(item.name)} — ${esc(item.label)}</a></p>`).join('')}
     ${report.weekend?.price_url ? `<p><a href="${esc(report.weekend.price_url)}">Расходы по данным Budget Your Trip</a></p>` : ''}
     <h3>Исходные данные по четырём показателям</h3>
     <p>${hasScore(report) ? 'Прежний расчёт без безопасности. ' + formula : esc(verdict(report))}</p>`
