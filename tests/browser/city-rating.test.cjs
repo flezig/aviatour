@@ -125,6 +125,28 @@ for (const mobile of [false, true]) {
   });
 }
 
+test('из открытого билета можно одним касанием перейти к рейтингу выходных', async t => {
+  const browser = await webkit.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 },
+    storageState: { cookies: [], origins: [{ origin: new URL(base).origin, localStorage: [
+      { name: 'aviator.origin', value: JSON.stringify({ ...origin, manual: true }) },
+    ] }] },
+  });
+  await page.clock.setFixedTime(new Date(asOf));
+  await page.route('**/api/v1/home?*', route => route.fulfill({ json: home }));
+  await page.goto(base);
+  await page.locator('[data-open="kzn-test"]').first().tap();
+  await page.locator('#detail:modal .city-rating').tap();
+  const link = page.locator('#city-rating-popover:popover-open a[href^="/weekend/"]');
+  await link.tap();
+  await page.waitForURL(url => url.pathname === '/weekend/KZN');
+  assert.equal(new URL(page.url()).searchParams.get('month'), '12');
+  assert.equal(new URL(page.url()).searchParams.get('year'), '2026');
+  assert.equal(await page.locator('.wk-total').innerText(), '5,9');
+});
+
 for (const mobile of [false, true]) {
   test('каталог рейтингов · ' + (mobile ? 'нижняя панель' : 'боковая панель'), async t => {
     const browser = await (mobile ? webkit : chromium).launch();
