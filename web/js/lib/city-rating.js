@@ -110,6 +110,10 @@ function evidence(report, pageUrl) {
   return `<div class="rating-document" tabindex="0" aria-label="Расчёт и список источников">${report.weekend?.explanation ? `<p>${esc(report.weekend.explanation)}</p>` : ''}
     ${(report.weekend?.recognition?.items || []).map(item =>
       `<p><a href="${esc(item.url)}">${esc(item.name)} — ${esc(item.label)}</a></p>`).join('')}
+    ${report.weekend?.visitors ? `<p>Расчёт по опросу посетителей за ${esc(report.weekend.visitors.year)} год.
+      <a href="${esc(report.weekend.visitors.url)}">${esc(report.weekend.visitors.source)}</a>,
+      <a href="${esc(report.weekend.visitors.license)}">CC BY 4.0</a>.
+      <a href="${esc(report.weekend.url)}">Оценки по местам</a></p>` : ''}
     ${report.weekend?.price_url ? `<p><a href="${esc(report.weekend.price_url)}">Расходы по данным Budget Your Trip</a></p>` : ''}
     <h3>Исходные данные по четырём показателям</h3>
     <p>${hasScore(report) ? 'Прежний расчёт без безопасности. ' + formula : esc(verdict(report))}</p>`

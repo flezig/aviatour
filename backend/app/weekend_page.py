@@ -146,6 +146,17 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         leisure += '<p>' + esc(recognition['detail']) + '</p><ul>' + ''.join(
             f'<li>{esc(item["name"])} — <a href="{esc(item["url"])}">{esc(item["label"])}</a></li>'
             for item in recognition['items']) + '</ul>'
+    if visitors := data['visitors']:
+        leisure += (f'<p>{esc(visitors["detail"])}</p><details><summary>Оценки по местам</summary>'
+                    '<p>Оценки визита по шкале от 0 до 10. К ответам по каждому месту добавляем '
+                    '100 условных оценок на уровне среднего по опросу. Так малые выборки влияют меньше.</p><ol>')
+        for place in visitors['places']:
+            leisure += (f'<li>{esc(place["name"])} — {number(round(place["rating"], 2))} '
+                        f'(оценок — {place["count"]}). После сглаживания — '
+                        f'{number(round(place["adjusted"], 2))}.</li>')
+        leisure += (f'</ol><p>Расчёт Aviatour по данным <a href="{esc(visitors["url"])}">'
+                    f'{esc(visitors["source"])}</a>, <a href="{esc(visitors["license"])}">'
+                    'CC BY 4.0</a>.</p></details>')
     guide = data['interest']
     if inv and guide:
         leisure += (f'<p>Просмотры путеводителей за декабрь 2025 — ноябрь 2026 г. — {guide["views"]:,}. '
