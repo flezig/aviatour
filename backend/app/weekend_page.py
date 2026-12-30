@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from . import city_rating as base, season_pages as season
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
-from .weekend import PROFILES, assess
+from .weekend import LEISURE_METHOD, PROFILES, assess
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
@@ -138,7 +138,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     if inv:
         leisure = (f'В радиусе 6 км от середины между двумя отелями на карте отмечено музеев — {inv["museums"]}, '
                    f'галерей — {inv["galleries"]}, театров — {inv["theatres"]}, достопримечательностей — {inv["sights"]}, парков — {inv["parks"]}. '
-                   f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. ' + leisure)
+                   f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. {LEISURE_METHOD} ' + leisure)
         if data['minutes'] is not None:
             mobility += (f' На карте отмечено остановок автобуса — {inv["bus"]}, трамвая — {inv["tram"]}, '
                          f'объектов метро — {inv["metro"]}. Частота движения не учитывается.')
