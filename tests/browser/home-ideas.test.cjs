@@ -55,6 +55,16 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     await page.locator('[data-range="1"]').click();
     assert.equal(await page.locator('.month-word span').textContent(), 'марте');
     assert.equal(await page.locator('[data-season-place]').count(), 4);
+    const cover = page.locator('#part-guide .story img');
+    const plan = page.locator('#part-guide .trip-plan');
+    assert.notEqual(await cover.getAttribute('src'), await page.locator('[data-explore="IST"] img').getAttribute('src'));
+    const photoBounds = await cover.boundingBox();
+    const planBounds = await plan.boundingBox();
+    if (width > 760) assert.ok(photoBounds.x + photoBounds.width >= planBounds.x + planBounds.width);
+    else assert.ok(planBounds.y >= photoBounds.y + photoBounds.height - 18);
+    await page.locator('#part-guide .story span').click();
+    assert.equal(await page.locator('#ideaTitle').textContent(), 'Стамбул');
+    await close();
     await page.locator('[data-day="1"]').click();
     assert.match(await page.locator('.stops').textContent(), /Кадыкёй/);
     await page.locator('[data-next]').click();

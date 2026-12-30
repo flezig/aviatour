@@ -55,7 +55,7 @@ dialog.addEventListener('click', (event) => {
 });
 const months = 'январе феврале марте апреле мае июне июле августе сентябре октябре ноябре декабре'.split(' ');
 const monthNames = 'Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' ');
-const pictures = (c) => '<img loading="lazy" src="' + cities[c].img + '" alt="">',
+const pictures = (c, src = cities[c].img) => '<img loading="lazy" src="' + src + '" alt="">',
   name = (c) => cities[c].name;
 const links = (items, att, current) =>
   items
@@ -205,7 +205,7 @@ function guide() {
     '<div class="tripbox"><button class="story" data-town="' +
     id +
     '">' +
-    pictures(id) +
+    pictures(id, id === 'IST' ? discover.img[id] : cities[id].img) +
     '<strong>' +
     name(id) +
     '</strong><span>Собрать поездку ' +
@@ -293,7 +293,7 @@ function popular() {
           '<button data-explore="' +
           id +
           '"><img loading="lazy" alt="" draggable="false" src="' +
-          discover.img[id] +
+          (id === 'IST' ? cities[id].img : discover.img[id]) +
           '"><span>' +
           title +
           '</span></button>'
