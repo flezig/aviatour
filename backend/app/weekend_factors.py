@@ -69,7 +69,7 @@ def scale(value, saturation):
     return min(1, log1p(value) / log1p(saturation))
 
 
-def leisure(data, culture):
+def leisure(data, culture, *, awarded=False):
     keys = ('museums', 'galleries', 'theatres', 'sights', 'parks')
     caps = (250, 120, 200, 300, 300)
     weights = (35, 20, 25, 15, 5) if culture else (25, 10, 20, 25, 20)
@@ -77,7 +77,11 @@ def leisure(data, culture):
     def category(count, cap):
         return .7 * scale(count, cap) + .3 * min(count / 10, 1)
 
-    return sum(w * category(data[k], cap) for k, cap, w in zip(keys, caps, weights)) / 10
+    scores = [category(data[k], cap) for k, cap in zip(keys, caps)]
+    # An awarded museum can anchor a weekend even if few other museums are mapped.
+    if awarded:
+        scores[0] = max(.9, scores[0])
+    return sum(w * score for w, score in zip(weights, scores)) / 10
 
 
 def visitor_ratings(code, today, score):

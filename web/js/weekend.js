@@ -59,3 +59,22 @@ if (dates) {
   }
   dates.querySelector('input').addEventListener('change', update);
 }
+
+import { initInterests } from './lib/preferences.js';
+import { basket } from './lib/trip-score.js';
+initInterests(document);
+for (const calc of document.querySelectorAll('.trip-calc')) {
+  function calculate() {
+    const values = Object.fromEntries(Array.from(calc.querySelectorAll('[name]'), field =>
+      [field.name, field.value === '' ? null : Number(field.value)]));
+    const amount = basket(values);
+    const currency = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
+    calc.querySelector('output').textContent = amount ? [
+      'Жильё ' + currency(amount.hotel), 'питание ' + currency(amount.meals),
+      'транспорт ' + currency(amount.transport) + '. По два приёма пищи и две поездки в день.',
+      amount.total == null ? 'Без развлечений ' + currency(amount.subtotal) : 'Всего ' + currency(amount.total),
+    ].join(', ').replace('., ', '. ') : 'Проверьте суммы.';
+  }
+  calc.addEventListener('input', calculate);
+  calculate();
+}

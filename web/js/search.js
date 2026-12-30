@@ -1,3 +1,4 @@
+import { showTripRating, addCollections } from './lib/rated-offers.js';
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
 import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
 import { carrierChoices, DEPARTURES, STAYS, fitsFlightOptions, readFlightOptions, setFlightOptions } from './lib/flight-filters.js';
@@ -666,6 +667,7 @@ function renderResults() {
   const links = `${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button>`;
   const focused = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${links}</div>${body}`;
+  if (status === 'done') addCollections(section, [...state.shown.values()], q.budget, o => openDetail(o, collection?.key));
   // На телефоне условия открываются под кнопкой. Переносим те же элементы вместе с обработчиками.
   if (!collection && mobileResults.matches) {
     if ($('resultFilters')) $('resultFilters').prepend(searchShortcuts);
@@ -784,6 +786,12 @@ function openDetail(offer, tripRow = null) {
       ${link ? `${adMark('aviasales')}<a class="btn-primary" href="${esc(link)}" target="_blank" rel="noopener" data-partner="aviasales" data-block="tickets">${ticketAction(currentPassengers())} ${icon('arrow-right')}</a>` : `<span class="btn-primary" aria-disabled="true">${ticketAction(currentPassengers())}</span>`}
     </div>
   </div>`;
+  if (!past) {
+    const score = document.createElement('div');
+    score.className = 'trip-rating';
+    $('detailBody').querySelector('.detail-hero').after(score);
+    showTripRating(score, offer, contextOffers(tripRow).filter(accepts), state.view === 'results' ? state.performed?.budget : null);
+  }
   $('detailBody').scrollTop = 0;
   if (!$('detail').open) $('detail').showModal();
   // У поездки свой адрес: «Назад» закрывает карточку, а ссылкой можно поделиться.
@@ -985,6 +993,7 @@ function renderShowcase() {
   const empty = !mixed && !departures && !rows ? statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.') : '';
   const more = hidden > 0 ? `<button type="button" class="btn-inline more-rows" data-more-rows>Ещё подборки (${hidden})</button>` : '';
   section.innerHTML = recent + rows + more + empty + (mixed || state.homeStatus === 'partial' ? '' : directionList());
+  if (state.homeStatus === 'done' && !mixed) addCollections(section, [...state.home.offers.values()], null, o => openDetail(o));
   $('resultsStatus').textContent = mixed && !departures ? 'Выберите город вылета' : 'Подборки загружены';
 }
 // До выбора города не делаем предположений о маршруте, ценах и местоположении.
