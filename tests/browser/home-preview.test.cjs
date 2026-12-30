@@ -261,7 +261,8 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 320]]) {
     assert.ok(await link.evaluate(el => document.activeElement === el));
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
-    assert.ok(await trigger.evaluate(el => el === document.activeElement));
+    // В WebKit каталог может скрыться до события close, которое возвращает фокус.
+    await trigger.and(page.locator(':focus')).waitFor({ timeout: 2000 });
     await trigger.click();
     assert.equal(await dialog.getByRole('searchbox').inputValue(), '');
     await link.click();
