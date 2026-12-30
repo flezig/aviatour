@@ -21,7 +21,7 @@ async function row(offer, budget) {
   const price = offer.price_minor;
   const parts = tripScore({ city, price, budget, hours: x.stay, minutes: x.flight, stops });
   return { offer, city, price, parts, trip: parts?.score, code: offer.city_code, period: when.key.slice(0, 7),
-    hours: x.stay, tags: w.themes || [], url: w.url, coverage: w.coverage, cheaperParis: w.cheaperParis,
+    hours: x.stay, tags: w.themes || [], url: w.url, cheaperParis: w.cheaperParis,
     ...Object.fromEntries(w.components.map(c => [c.key, c.score])) };
 }
 
@@ -89,7 +89,7 @@ export function addCollections(section, offers, budget, open) {
       const button = document.createElement('button');
       const x = facts(item.offer);
       button.type = 'button';
-      button.textContent = `${item.offer.origin_city} → ${item.offer.city}, ${shortRange(x.out.key, x.back.key)}, ${fmtMoney(item.price)}. Город ${decimal(item.city)}/10, данные ${item.coverage}%`;
+      button.textContent = `${item.offer.origin_city} → ${item.offer.city}, ${shortRange(x.out.key, x.back.key)}, ${fmtMoney(item.price)}. Город ${decimal(item.city)}/10`;
       button.onclick = () => open(item.offer);
       output.append(button);
     }
