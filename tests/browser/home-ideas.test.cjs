@@ -68,9 +68,8 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     assert.equal(await page.locator('#ideaTitle').textContent(), 'Стамбул');
     await close();
     const days = page.locator('#part-guide [data-day]');
-    const indicators = () => days.evaluateAll(tabs => tabs.map(tab => getComputedStyle(tab, '::after').width));
+    const indicators = () => days.evaluateAll(tabs => tabs.map(tab => getComputedStyle(tab).boxShadow));
     const [active, inactive] = await indicators();
-    assert.equal(active, '40px');
     assert.notEqual(active, inactive);
     await days.nth(1).click();
     assert.deepEqual(await indicators(), [inactive, active]);

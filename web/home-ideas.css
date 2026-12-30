@@ -445,17 +445,7 @@ body.other-service #homeIdeas {
 #homeIdeas .day-switch button[aria-pressed='true'] {
   color: var(--ink);
   font-weight: 600;
-  position: relative;
-}
-#homeIdeas .day-switch button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  margin-inline: auto;
-  width: 40px;
-  height: 3px;
-  border-radius: 2px;
-  background: currentColor;
+  box-shadow: inset 0 -3px currentColor;
 }
 #homeIdeas .trip-plan .stops li:first-child {
   border-top: 0;
