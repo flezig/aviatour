@@ -12,7 +12,7 @@ TODAY = date(2026, 12, 29)
 def test_expired_events_leave_inventory_and_score():
     data = w.assess('KZN', 12, 2026, TODAY, 'balanced', 'mild', {}, {})
     assert not data['events'] and len(data['places']) == 8
-    assert data['coverage'] == 80 and data['score'] == 5.9
+    assert data['coverage'] == 80 and data['score'] == 6.4
     assert 0 < data['scores'][3] < 10
     jan = w.assess('KZN', 1, 2027, TODAY, 'budget', 'cool', {}, {})
     assert jan['scores'][1] is None and jan['coverage'] == 45
@@ -48,6 +48,7 @@ def test_catalogue_expiry_and_profile_page():
     with TestClient(create_app(now=lambda: datetime(2026, 12, 29, tzinfo=UTC))) as client:
         response = client.get('/weekend/KZN?month=1&profile=budget&temperature=cool')
         assert response.status_code == 200 and 'январь 2027' in response.text
+        assert "Просмотры путеводителей на балл не влияют" in response.text
         assert 'Вес — 35%' in response.text and 'Справочные цены' in response.text
         assert 'Архивная статистика' in response.text and 'МЧС России' in response.text
         for url, heading in [('/weekend/KZN?month=12', 'Как рассчитан рейтинг?'),
@@ -87,3 +88,33 @@ def test_safety_weights_require_a_full_reviewed_set(monkeypatch):
     assert w.factors.safety_index('MOW', 'RU', date(2027, 1, 1))[0] is None
     del sample['MOW']['theft']
     assert w.factors.safety_index('MOW', 'RU', TODAY)[0] is None
+
+
+@pytest.mark.parametrize('profile', w.PROFILES)
+def test_guide_views_do_not_change_scores(monkeypatch, profile):
+    def assess():
+        return w.assess('KZN', 12, 2026, TODAY, profile, 'mild', {}, {})
+
+    monkeypatch.setattr(w.factors, 'INTEREST', {})
+    baseline = assess()
+    for views in (0, 10**9):
+        monkeypatch.setitem(w.factors.INTEREST, 'KZN', {'views': views})
+        result = assess()
+        assert result['interest']['views'] == views
+        assert result['scores'] == baseline['scores']
+        assert result['score'] == baseline['score']
+    monkeypatch.setattr(w.factors, 'INVENTORY', {})
+    assert assess()['scores'][0] is None
+
+
+@pytest.mark.parametrize('culture', [True, False])
+def test_leisure_rewards_variety_and_caps_each_category(culture):
+    def score(*counts):
+        keys = ('museums', 'galleries', 'theatres', 'sights', 'parks')
+        return w.factors.leisure(dict(zip(keys, counts, strict=True)), culture)
+
+    assert score(0, 0, 0, 0, 0) == 0
+    assert score(10, 10, 10, 10, 10) > score(50, 0, 0, 0, 0)
+    assert score(250, 120, 200, 300, 300) == score(*([1000] * 5)) == 10
+    assert score(10, 0, 0, 0, 0) - score(9, 0, 0, 0, 0) > (
+        score(11, 0, 0, 0, 0) - score(10, 0, 0, 0, 0))

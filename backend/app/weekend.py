@@ -38,6 +38,10 @@ def safety_context(code, advice, today=None):
                 country=SAFETY['countries'].get(ISO3.get(cc)), updated=advice.get('updated_at'))
 
 
+LEISURE_METHOD = ('70% оценки даёт количество мест, 30% — разнообразие. '
+                  'Для разнообразия учитываем до 10 мест каждого вида. Просмотры путеводителей на балл не влияют.')
+
+
 def venues(code, month, year, today, culture):
     records = base.EVIDENCE.get(code, {}).get('activities', [])
     places, events = {}, set()
@@ -58,7 +62,7 @@ def venues(code, month, year, today, culture):
         score = 1.25 * len(categories) + min(5, 5 * math.log1p(count) / math.log(17))
     data = factors.inventory(code, today)
     if data:
-        score = factors.travel_appeal(code, today, factors.leisure(data, culture), culture)
+        score = factors.leisure(data, culture)
     return score, list(places.values()), sorted(events)
 
 
@@ -160,7 +164,9 @@ def overview(report, today, advice=None):
              else 'Нет полной выборки маршрутов.']
     inventory = data['inventory']
     if inventory:
-        facts[0] = f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, парков {inventory['parks']}."
+        facts[0] = (f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, "
+                    f"парков {inventory['parks']}, галерей {inventory['galleries']}, "
+                    f"достопримечательностей {inventory['sights']}. {LEISURE_METHOD}")
         if data['interest']:
             facts[0] += f" Просмотров Викигида за год — {data['interest']['views']}."
         if data['minutes'] is not None:
