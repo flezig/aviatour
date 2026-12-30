@@ -118,3 +118,37 @@ def test_leisure_rewards_variety_and_caps_each_category(culture):
     assert score(250, 120, 200, 300, 300) == score(*([1000] * 5)) == 10
     assert score(10, 0, 0, 0, 0) - score(9, 0, 0, 0, 0) > (
         score(11, 0, 0, 0, 0) - score(10, 0, 0, 0, 0))
+
+
+def test_recognition_limits_dates_and_independent_examples(monkeypatch):
+    day = date(2026, 12, 30)
+    bonus = w.factors.recognition
+    assert bonus('KZN', TODAY, 7) is None
+    assert bonus('KZN', date(2027, 7, 1), 7) is None
+    assert bonus('KZN', day, None) is None
+    assert bonus('KLF', day, 7) is None
+    assert bonus('KZN', day, 7)['bonus'] == pytest.approx(.6)
+    assert bonus('BKK', day, 7)['bonus'] == pytest.approx(.6)
+    assert bonus('SVX', day, 7)['bonus'] == pytest.approx(.6)
+    assert bonus('IST', day, 8)['bonus'] == pytest.approx(.6)
+    assert bonus('IST', day, 4)['bonus'] == .8
+    assert bonus('IST', day, 10)['bonus'] == 0
+    rows = w.factors.LANDMARKS
+    monkeypatch.setitem(rows['museums'], 'KZN', ['Казанский кремль', 'Дубль'])
+    assert len(bonus('KZN', day, 7)['items']) == 1
+
+
+def test_landmark_explanation_and_coverage(monkeypatch):
+    day = date(2026, 12, 30)
+    report = w.base.report('KZN', 12, 2026, day)
+    result = w.overview(report, day)
+    assert result['score'] == 6.6 and result['coverage'] == 80
+    assert 'Казанский кремль' in result['components'][0]['fact']
+    assert result['components'][0]['score'] == 8.1
+    with TestClient(create_app(now=lambda: datetime(2026, 12, 30, tzinfo=UTC))) as client:
+        page = client.get('/weekend/KZN?month=12&year=2026')
+        assert 'https://whc.unesco.org/en/list/980/' in page.text
+        assert result['recognition']['detail'] in page.text
+    monkeypatch.setattr(w.factors, 'INVENTORY', {})
+    missing = w.overview(report, day)
+    assert missing['recognition'] is None and missing['components'][0]['score'] is None

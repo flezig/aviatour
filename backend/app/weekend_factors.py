@@ -6,6 +6,7 @@ from statistics import mean
 from . import city_rating as base
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
+LANDMARKS = base.load_snapshot('weekend_landmarks.json')
 INVENTORY = base.load_snapshot('weekend_inventory.json')
 # Average traveller spending per person/day in USD, including accommodation.
 DAILY = {
@@ -75,6 +76,33 @@ def leisure(data, culture):
         return .7 * scale(count, cap) + .3 * min(count / 10, 1)
 
     return sum(w * category(data[k], cap) for k, cap, w in zip(keys, caps, weights)) / 10
+
+
+def recognition(code, today, score):
+    """One example per institution, independent of the number of listings."""
+    if score is None or not LANDMARKS['checked'] <= today.isoformat() <= LANDMARKS['until']:
+        return None
+    items = []
+    if code in LANDMARKS['heritage']:
+        name, ref = LANDMARKS['heritage'][code]
+        items.append(dict(name=name, label='Всемирное наследие ЮНЕСКО',
+                          url=f'https://whc.unesco.org/en/list/{ref}/'))
+    elif code in LANDMARKS['memory']:
+        name, slug = LANDMARKS['memory'][code]
+        items.append(dict(name=name, label='Программа ЮНЕСКО «Память мира»',
+                          url=f'https://www.unesco.org/en/memory-world/{slug}'))
+    if code in LANDMARKS['museums']:
+        name, award = LANDMARKS['museums'][code]
+        if not items or items[0]['name'] != name:
+            items.append(dict(name=name, label=award, url='https://europeanforum.museum/editions/winners'))
+    if not items:
+        return None
+    share = .2 if len(items) == 1 else .3
+    bonus = min(.8, (10 - score) * share)
+    return dict(items=items, bonus=bonus, checked=LANDMARKS['checked'],
+                detail=(f'За культурную ценность или музейную награду добавляем '
+                        f'{base.number(round(bonus, 2))} к баллу досуга '
+                        f'({int(share * 100)}% разницы до 10, максимум 0,8).'))
 
 
 def interest(code, today):

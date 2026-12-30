@@ -142,6 +142,10 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         if data['minutes'] is not None:
             mobility += (f' На карте отмечено остановок автобуса — {inv["bus"]}, трамвая — {inv["tram"]}, '
                          f'объектов метро — {inv["metro"]}. Частота движения не учитывается.')
+    if recognition := data['recognition']:
+        leisure += '<p>' + esc(recognition['detail']) + '</p><ul>' + ''.join(
+            f'<li>{esc(item["name"])} — <a href="{esc(item["url"])}">{esc(item["label"])}</a></li>'
+            for item in recognition['items']) + '</ul>'
     guide = data['interest']
     if inv and guide:
         leisure += (f'<p>Просмотры путеводителей за декабрь 2025 — ноябрь 2026 г. — {guide["views"]:,}. '
