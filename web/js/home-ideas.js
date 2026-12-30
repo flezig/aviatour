@@ -55,7 +55,7 @@ dialog.addEventListener('click', (event) => {
 });
 const months = 'январе феврале марте апреле мае июне июле августе сентябре октябре ноябре декабре'.split(' ');
 const monthNames = 'Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' ');
-const pictures = (c) => '<img loading="lazy" src="' + cities[c].img + '" alt="">',
+const pictures = (c, src = cities[c].img) => '<img loading="lazy" src="' + src + '" alt="">',
   name = (c) => cities[c].name;
 const links = (items, att, current) =>
   items
@@ -113,8 +113,6 @@ const trips = [
     ],
   ],
 ];
-const arrow =
-  '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17M13 5l7 7-7 7"/></svg>';
 const mapSearch = (id, q) => 'https://yandex.ru/maps/?text=' + encodeURIComponent(name(id) + ' ' + q);
 const external = ' target="_blank" rel="noopener noreferrer"';
 function climate() {
@@ -201,16 +199,14 @@ function guide() {
     dayPlan() +
     '</ol>';
   return (
-    head('Город за 48 часов', '<button class="quiet" data-next>Другой город ' + arrow + '</button>') +
+    head('Город за 48 часов', '<button class="quiet" data-next>Другой город</button>') +
     '<div class="tripbox"><button class="story" data-town="' +
     id +
     '">' +
-    pictures(id) +
+    pictures(id, id === 'IST' ? discover.img[id] : cities[id].img) +
     '<strong>' +
     name(id) +
-    '</strong><span>Собрать поездку ' +
-    arrow +
-    '</span></button>' +
+    '</strong><span>Собрать поездку</span></button>' +
     '<div class="trip-plan">' +
     days +
     '</div></div>'
@@ -293,7 +289,7 @@ function popular() {
           '<button data-explore="' +
           id +
           '"><img loading="lazy" alt="" draggable="false" src="' +
-          discover.img[id] +
+          (id === 'IST' ? cities[id].img : discover.img[id]) +
           '"><span>' +
           title +
           '</span></button>'

@@ -321,7 +321,7 @@ function otherDates(offer) {
     exact: false, friday: null, month,
   }));
   params.delete('filter', 'noLeave');
-  return `<a class="btn-inline other-dates" href="/?${esc(params.toString())}">Другие даты в ${name} ${icon('arrow-right')}</a>`;
+  return `<a class="btn-inline other-dates" href="/?${esc(params.toString())}">Другие даты в ${name}</a>`;
 }
 
 function offerCard(offer, holiday, photos) {
@@ -717,7 +717,7 @@ function hotelBlock(offer, hotel) {
   return `<section class="card lodging">
     <h3>${icon('bed')}Где жить</h3>
     <p>${esc(offer.city)}, ${esc(hotel.dates)}, ${esc(nightsLabel(hotel.nights))}. ${esc(passengerLabel(guests))}.</p>
-    <a class="btn-inline" href="/?${esc(params.toString())}">Найти жильё на эти даты ${icon('arrow-right')}</a>
+    <a class="btn-inline" href="/?${esc(params.toString())}">Найти жильё на эти даты</a>
   </section>`;
 }
 function openDetail(offer, tripRow = null) {
@@ -783,7 +783,7 @@ function openDetail(offer, tripRow = null) {
     <p class="caption">Покупка и оплата на Aviasales. Ссылка откроется в новой вкладке.</p>
     <div class="detail-cta">
       ${!link && !past ? '<p class="caption">Не удалось сформировать безопасную ссылку.</p>' : ''}
-      ${link ? `${adMark('aviasales')}<a class="btn-primary" href="${esc(link)}" target="_blank" rel="noopener" data-partner="aviasales" data-block="tickets">${ticketAction(currentPassengers())} ${icon('arrow-right')}</a>` : `<span class="btn-primary" aria-disabled="true">${ticketAction(currentPassengers())}</span>`}
+      ${link ? `${adMark('aviasales')}<a class="btn-primary" href="${esc(link)}" target="_blank" rel="noopener" data-partner="aviasales" data-block="tickets">${ticketAction(currentPassengers())}</a>` : `<span class="btn-primary" aria-disabled="true">${ticketAction(currentPassengers())}</span>`}
     </div>
   </div>`;
   if (!past) {
@@ -877,7 +877,7 @@ function rowSection(key, title, hint, tiles, action, pass = false, mark = 'weeke
     ${controls}<div class="strip ${pass ? 'strip--pass' : 'strip--stamps'}">${tiles}</div>
     <div class="compare-prompt"${label ? '' : ' hidden'}>
       <span class="compare-count">${icon('heart')}Выбрано 2 поездки</span>
-      <button type="button" class="btn-primary" data-compare-row="${esc(key)}" aria-haspopup="dialog" aria-controls="pairComparison"><span>${esc(label)}</span>${icon('arrow-right')}</button>
+      <button type="button" class="btn-primary" data-compare-row="${esc(key)}" aria-haspopup="dialog" aria-controls="pairComparison"><span>${esc(label)}</span></button>
     </div>
   </section>`;
 }
@@ -914,7 +914,7 @@ function showcaseRow(row, weekends, shown, photos) {
     return `<button type="button" data-weekend="${esc(period.key)}" aria-pressed="${period.key === row.key}">${esc(date)}</button>`;
   }).join('');
   const controls = periods ? `<div class="weekend-periods" role="group" aria-label="Даты выходных">${periods}</div>` : '';
-  const action = `<button type="button" class="row-all" data-row-all="${esc(row.key)}" aria-label="Все варианты: ${esc(row.title)}">Все${icon('arrow-right')}</button>`;
+  const action = `<button type="button" class="row-all" data-row-all="${esc(row.key)}" aria-label="Все варианты: ${esc(row.title)}">Все</button>`;
   return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, action, row.kind === 'pass', rowSticker(row), controls);
 }
 
@@ -1694,7 +1694,7 @@ function showWaiting(offer) {
     <p>${esc(plan.from)} → ${esc(plan.city)}, ${esc(tripDates(plan).label)}</p></div>
     ${portrait(plan.cityCode, plan.city)}</header>
     <div id="returnPrompt"></div><div id="waitingOptions" class="plan-options"></div>
-    <a class="btn-inline" href="${esc(tripPath(plan))}">Открыть план поездки ${icon('arrow-right')}</a>
+    <a class="btn-inline" href="${esc(tripPath(plan))}">Открыть план поездки</a>
     <button type="button" class="btn-inline" data-ticket-details>Вернуться к билету</button></div>`;
   $('detailBody').scrollTop = 0;
   const options = $('waitingOptions');

@@ -1,4 +1,4 @@
-import { esc, adMark, icon } from './ui.js';
+import { esc, adMark } from './ui.js';
 import { partnerLink } from './links.js';
 import { tripDates } from './trip.js';
 import { zoned } from './format.js';
@@ -26,7 +26,7 @@ export function localActivities(p, data, page, variant = '') {
   function add(address, kind, brand, block, title, description) {
     const link = partnerLink(address, { kind, city: p.cityCode, page, block, variant });
     if (link) options.push(`<article class="plan-option"><div><h3>${esc(title)}</h3><p class="caption">${esc(description)}</p></div>
-      <a class="btn-inline" href="${esc(link)}" target="_blank" rel="noopener" data-partner="${brand}" data-block="${block}">Посмотреть на ${{aviasales:'Aviasales', ostrovok:'Островке', tripster:'Трипстере'}[brand]} ${icon('arrow-right')}</a>${adMark(brand)}</article>`);
+      <a class="btn-inline" href="${esc(link)}" target="_blank" rel="noopener" data-partner="${brand}" data-block="${block}">Посмотреть на ${{aviasales:'Aviasales', ostrovok:'Островке', tripster:'Трипстере'}[brand]}</a>${adMark(brand)}</article>`);
   }
   const city = data.cities.get(p.cityCode), location = data.hotels[p.cityCode];
   if (nights > 0 && from < end && location) {

@@ -1,6 +1,6 @@
 import { passengerLabel, ticketAction } from './lib/passengers.js';
 import { ticketLink } from './lib/links.js';
-import { $, esc, icon, adMark } from './lib/ui.js';
+import { $, esc, adMark } from './lib/ui.js';
 import { portrait, loadPortraits } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
 import { daysLabel, fmtDate, fmtDay, moneyHtml, nightsLabel, zoned, addDays, localZone } from './lib/format.js';
@@ -24,7 +24,7 @@ function listPlans(invalid) {
   const trips = savedTrips();
   main.innerHTML = `<h1>Мои поездки</h1>${invalid ? '<p role="status">Ссылка на поездку повреждена. Попросите отправить её ещё раз.</p>' : ''}
     ${trips.length ? trips.map(p => `<article class="card"><a class="plan-list-item" href="${esc(tripPath(p))}">${portrait(p.cityCode, p.city)}<span><b>${esc(p.city)}</b>
-    <small>${esc(p.from)}, ${esc(tripDates(p).label)}</small></span>${icon('arrow-right')}</a>${planRating(p)}</article>`).join('') : '<p>Сохраните поездку после перехода за билетом. Здесь будут её даты и план.</p><a class="btn-inline" href="/">Найти поездку</a>'}`;
+    <small>${esc(p.from)}, ${esc(tripDates(p).label)}</small></span></a>${planRating(p)}</article>`).join('') : '<p>Сохраните поездку после перехода за билетом. Здесь будут её даты и план.</p><a class="btn-inline" href="/">Найти поездку</a>'}`;
 }
 
 function updateLinks() {

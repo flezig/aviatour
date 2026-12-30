@@ -138,38 +138,6 @@ body.other-service #homeIdeas {
   font-size: 14px;
   line-height: 1.4;
 }
-#homeIdeas .story {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  isolation: isolate;
-  border-radius: 20px;
-  overflow: hidden;
-  padding: 28px;
-  color: white;
-  background: #56626e;
-  min-height: 314px;
-}
-#homeIdeas .story img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  z-index: -2;
-}
-#homeIdeas .story:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 28%, rgba(15, 24, 29, 0.07) 47%, rgba(11, 19, 25, 0.8));
-  z-index: -1;
-}
-#homeIdeas .story strong {
-  display: block;
-  font: 800 clamp(26px, 3.3vw, 42px) / 1.07 var(--f-head);
-  letter-spacing: -0.035em;
-  margin-bottom: 6px;
-}
 :where(#homeIdeas, #ideaPlan) .tiles b {
   font: 600 19px/1.2 var(--f-text);
   letter-spacing: -0.025em;
@@ -372,37 +340,97 @@ body.other-service #homeIdeas {
     font-size: 12px;
   }
 }
+/* Город за 48 часов */
+#homeIdeas #part-guide {
+  position: relative;
+  margin-inline: max(-32px, 8px - var(--gutter));
+  isolation: isolate;
+}
 #homeIdeas #part-guide .ih {
+  position: absolute;
+  inset: 19px 34px auto;
+  z-index: 1;
   gap: 4px;
+  margin: 0;
+  color: white;
+}
+#homeIdeas #part-guide h2 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+#homeIdeas #part-guide .quiet {
+  color: white;
+  font-size: 14px;
+  min-height: 44px;
+}
+#homeIdeas #part-guide .quiet:focus-visible {
+  outline-color: white;
 }
 #homeIdeas .tripbox {
   display: grid;
-  grid-template-columns: 1fr 1.06fr;
-  background: white;
+  grid-template-columns: 1fr 432px;
+  position: relative;
+  padding: 82px 32px 32px 36px;
+  background: #37373c;
+  border-radius: 26px;
+  isolation: isolate;
   overflow: hidden;
-  border-radius: 20px;
 }
 #homeIdeas .story {
-  border-radius: 0;
-  min-height: 346px;
+  display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  gap: 4px;
+  min-height: 320px;
+  padding-bottom: 6px;
+  color: white;
+}
+/* На широком экране обложка занимает весь маршрут, на телефоне только верхнюю часть. */
+#homeIdeas .story img,
+#homeIdeas .story::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -2;
+  object-position: center 47%;
+}
+#homeIdeas .story::before {
+  content: '';
+  background: linear-gradient(180deg, #170f19a8, transparent 29%, transparent 46%, #110f1980 70%, #110f19a6),
+    linear-gradient(90deg, #18141b44, transparent 45%);
+  z-index: -1;
+}
+#homeIdeas .story strong {
+  font: 800 clamp(44px, 5.5vw, 77px)/1.04 var(--f-head);
+  text-shadow: 0 1px 5px #11182752;
+  letter-spacing: -0.044em;
+  margin-bottom: 16px;
 }
 #homeIdeas .story span {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  background: white;
+  color: var(--ink);
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
-  font-size: 16px;
+  min-height: 34px;
+  padding: 0 12px;
 }
 #homeIdeas .story:focus-visible {
-  outline-offset: -5px;
+  outline: none;
 }
-:where(#homeIdeas, #ideaPlan) .trip-plan {
-  padding: 10px clamp(22px, 3vw, 40px) 17px;
+#homeIdeas .story:focus-visible span {
+  outline: 3px solid #9ed5ff;
+  outline-offset: 3px;
+}
+#homeIdeas .trip-plan {
+  align-self: end;
+  background: white;
+  border-radius: 17px;
+  padding: 4px 22px 10px;
 }
 :where(#homeIdeas, #ideaPlan) .day-switch {
   display: flex;
@@ -431,8 +459,8 @@ body.other-service #homeIdeas {
   display: flex;
   align-items: center;
   gap: clamp(16px, 2vw, 28px);
-  min-height: 88px;
-  padding: 8px 0;
+  min-height: 80px;
+  padding: 10px 0;
   color: inherit;
   text-decoration: none;
 }
@@ -453,29 +481,51 @@ body.other-service #homeIdeas {
   line-height: 1.25;
 }
 @media (max-width: 980px) {
-  #homeIdeas .story {
-    padding: 22px;
+  #homeIdeas #part-guide {
+    margin-inline: 0;
+  }
+  #homeIdeas .tripbox {
+    grid-template-columns: 1fr 350px;
+    padding: 70px 20px 20px;
   }
 }
-@media (max-width: 730px) {
+@media (max-width: 760px) {
+  #homeIdeas #part-guide {
+    margin-inline: -6px;
+  }
+  #homeIdeas #part-guide .ih {
+    inset: 6px 16px auto;
+  }
+  #homeIdeas #part-guide h2 {
+    font-size: 16px;
+  }
+  #homeIdeas #part-guide .quiet {
+    font-size: 13px;
+  }
   #homeIdeas .tripbox {
-    display: block;
-    border-radius: 16px;
+    grid-template-columns: 100%;
+    padding: 0;
+    border-radius: 19px;
+    background: white;
   }
   #homeIdeas .story {
-    width: 100%;
-    min-height: 190px;
-    padding: 16px;
-    gap: 0;
+    position: relative;
+    isolation: isolate;
+    min-height: 278px;
+    padding: 0 18px 34px;
+    background: #37373c;
+  }
+  #homeIdeas .story img {
+    object-position: center 30%;
   }
   #homeIdeas .story strong {
-    font-size: 28px;
+    font-size: 44px;
+    margin-bottom: 4px;
   }
-  #homeIdeas .story span {
-    font-size: 14px;
-  }
-  :where(#homeIdeas, #ideaPlan) .trip-plan {
-    padding: 2px 16px 7px;
+  #homeIdeas .trip-plan {
+    position: relative;
+    margin-top: -16px;
+    padding: 0 16px 3px;
   }
   #homeIdeas .day-switch {
     gap: 26px;
@@ -512,8 +562,8 @@ body.other-service #homeIdeas {
   gap: 19px;
 }
 #homeIdeas .stops img {
-  width: 86px;
-  height: 62px;
+  width: 72px;
+  height: 53px;
   border-radius: 9px;
   flex-shrink: 0;
 }
@@ -523,7 +573,7 @@ body.other-service #homeIdeas {
   margin-bottom: 4px;
 }
 #homeIdeas .stops b {
-  font-size: 18px;
+  font-size: 16px;
 }
 #homeIdeas #part-weekends .ih {
   margin-bottom: 13px;
@@ -579,13 +629,6 @@ body.other-service #homeIdeas {
   letter-spacing: -0.02em;
 }
 @media (max-width: 980px) {
-  #homeIdeas .stops img {
-    width: 70px;
-    height: 55px;
-  }
-  #homeIdeas .stops b {
-    font-size: 16px;
-  }
   #homeIdeas .breaks {
     gap: 22px;
   }
@@ -605,10 +648,6 @@ body.other-service #homeIdeas {
   }
 }
 @media (max-width: 730px) {
-  #homeIdeas .stops img {
-    width: 68px;
-    height: 50px;
-  }
   #homeIdeas .stops a {
     gap: 14px;
   }

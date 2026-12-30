@@ -46,7 +46,7 @@ function removalNotice(removed) {
 }
 export function favoriteList(offers, chosen, removed, facts) {
   const undo = removalNotice(removed);
-  const header = `<header class="favorite-heading"><div><h1 id="favoriteTitle" tabindex="-1">Избранное</h1>${offers.length ? '<p>' + ticketCount(offers.length) + '</p>' : ''}</div>${offers.length ? '<a class="favorite-link" href="/">Найти ещё билеты →</a>' : ''}</header>`;
+  const header = `<header class="favorite-heading"><div><h1 id="favoriteTitle" tabindex="-1">Избранное</h1>${offers.length ? '<p>' + ticketCount(offers.length) + '</p>' : ''}</div>${offers.length ? '<a class="favorite-link" href="/">Найти ещё билеты</a>' : ''}</header>`;
   if (!offers.length) return header + undo + `<section class="favorite-panel favorite-empty"><h2>Пока нет сохранённых билетов</h2><p>Нажмите сердечко рядом с билетом. Здесь можно вернуться к нему и сравнить с другим рейсом.</p><a href="/" class="btn-primary">Найти билеты</a></section>`;
   const photos = portraitGroup();
   const list = offers.map(offer => {
@@ -63,7 +63,7 @@ export function favoriteComparison(chosen, canChoose, table, removed) {
   return `<a class="favorite-link favorite-back" href="#fav">← В избранное</a>
     <header class="favorite-heading"><div><h1 id="favoriteTitle" tabindex="-1">Сравнение билетов</h1><p>Туда и обратно на одного</p></div>${canChoose ? chooseButton('Изменить выбор') : ''}</header>
     ${removalNotice(removed)}<div class="favorite-panel favorite-comparison">${chosen.length > 2 ? '<p class="favorite-scroll-hint">Прокрутите таблицу вправо, чтобы увидеть остальные билеты.</p>' : ''}${table}
-    <div class="favorite-actions favorite-details">${chosen.map(offer => detailsButton(offer, name(offer, chosen) + ' →')).join('')}</div></div>`;
+    <div class="favorite-actions favorite-details">${chosen.map(offer => detailsButton(offer, name(offer, chosen))).join('')}</div></div>`;
 }
 
 export function favoriteOptions(offers, ids) {
