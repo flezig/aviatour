@@ -1,0 +1,578 @@
+{
+  "cities": {
+    "AMS": {
+      "rate": 1.09,
+      "year": 2023
+    },
+    "ATH": {
+      "rate": 0.87,
+      "year": 2023
+    },
+    "BCN": {
+      "rate": 0.72,
+      "year": 2023
+    },
+    "BEG": {
+      "rate": 1.19,
+      "year": 2023
+    },
+    "BER": {
+      "rate": 1.28,
+      "year": 2023
+    },
+    "BUD": {
+      "rate": 0.95,
+      "year": 2023
+    },
+    "CPH": {
+      "rate": 0.92,
+      "year": 2023
+    },
+    "GVA": {
+      "rate": 0.48,
+      "year": 2023
+    },
+    "LED": {
+      "rate": 3.39,
+      "year": 2020
+    },
+    "LYS": {
+      "rate": 0.77,
+      "year": 2023
+    },
+    "MAD": {
+      "rate": 0.6,
+      "year": 2023
+    },
+    "MIL": {
+      "rate": 0.64,
+      "year": 2023
+    },
+    "MOW": {
+      "rate": 2.02,
+      "year": 2020
+    },
+    "OSL": {
+      "rate": 0.85,
+      "year": 2023
+    },
+    "PAR": {
+      "rate": 1.08,
+      "year": 2023
+    },
+    "PRG": {
+      "rate": 1.52,
+      "year": 2023
+    },
+    "RIX": {
+      "rate": 2.31,
+      "year": 2023
+    },
+    "ROM": {
+      "rate": 0.7,
+      "year": 2023
+    },
+    "SOF": {
+      "rate": 1.25,
+      "year": 2023
+    },
+    "VIE": {
+      "rate": 1.05,
+      "year": 2023
+    },
+    "VNO": {
+      "rate": 1.55,
+      "year": 2023
+    },
+    "WAW": {
+      "rate": 0.91,
+      "year": 2023
+    },
+    "ZAG": {
+      "rate": 0.65,
+      "year": 2023
+    },
+    "ZRH": {
+      "rate": 0.92,
+      "year": 2023
+    }
+  },
+  "countries": {
+    "AFG": {
+      "rate": 4.03,
+      "year": 2021
+    },
+    "ALB": {
+      "rate": 1.39,
+      "year": 2023
+    },
+    "ARE": {
+      "rate": 0.69,
+      "year": 2022
+    },
+    "ARG": {
+      "rate": 4.49,
+      "year": 2023
+    },
+    "ARM": {
+      "rate": 2.21,
+      "year": 2023
+    },
+    "ATG": {
+      "rate": 10.72,
+      "year": 2023
+    },
+    "AUS": {
+      "rate": 0.85,
+      "year": 2023
+    },
+    "AUT": {
+      "rate": 0.88,
+      "year": 2023
+    },
+    "AZE": {
+      "rate": 2.16,
+      "year": 2023
+    },
+    "BEL": {
+      "rate": 1.08,
+      "year": 2021
+    },
+    "BGR": {
+      "rate": 1.09,
+      "year": 2023
+    },
+    "BHR": {
+      "rate": 0.2,
+      "year": 2022
+    },
+    "BHS": {
+      "rate": 32.2,
+      "year": 2022
+    },
+    "BIH": {
+      "rate": 1.22,
+      "year": 2023
+    },
+    "BLZ": {
+      "rate": 28.06,
+      "year": 2022
+    },
+    "BMU": {
+      "rate": 6.18,
+      "year": 2023
+    },
+    "BOL": {
+      "rate": 4.42,
+      "year": 2023
+    },
+    "BRA": {
+      "rate": 19.28,
+      "year": 2023
+    },
+    "BRB": {
+      "rate": 7.44,
+      "year": 2023
+    },
+    "BWA": {
+      "rate": 11.37,
+      "year": 2021
+    },
+    "CAN": {
+      "rate": 1.98,
+      "year": 2023
+    },
+    "CHE": {
+      "rate": 0.6,
+      "year": 2023
+    },
+    "CHL": {
+      "rate": 6.35,
+      "year": 2023
+    },
+    "CMR": {
+      "rate": 6.76,
+      "year": 2022
+    },
+    "COL": {
+      "rate": 24.91,
+      "year": 2023
+    },
+    "CRI": {
+      "rate": 17.75,
+      "year": 2023
+    },
+    "CYP": {
+      "rate": 0.82,
+      "year": 2023
+    },
+    "CZE": {
+      "rate": 0.77,
+      "year": 2023
+    },
+    "DEU": {
+      "rate": 0.91,
+      "year": 2023
+    },
+    "DMA": {
+      "rate": 27.06,
+      "year": 2023
+    },
+    "DNK": {
+      "rate": 0.84,
+      "year": 2023
+    },
+    "DOM": {
+      "rate": 10.92,
+      "year": 2023
+    },
+    "DZA": {
+      "rate": 1.16,
+      "year": 2023
+    },
+    "ECU": {
+      "rate": 45.72,
+      "year": 2023
+    },
+    "ESP": {
+      "rate": 0.69,
+      "year": 2023
+    },
+    "EST": {
+      "rate": 1.54,
+      "year": 2023
+    },
+    "FIN": {
+      "rate": 0.98,
+      "year": 2023
+    },
+    "FJI": {
+      "rate": 2.06,
+      "year": 2023
+    },
+    "FRA": {
+      "rate": 1.34,
+      "year": 2023
+    },
+    "GBR": {
+      "rate": 1.12,
+      "year": 2021
+    },
+    "GHA": {
+      "rate": 1.83,
+      "year": 2022
+    },
+    "GRC": {
+      "rate": 0.84,
+      "year": 2023
+    },
+    "GRD": {
+      "rate": 13.67,
+      "year": 2023
+    },
+    "GTM": {
+      "rate": 23.37,
+      "year": 2023
+    },
+    "GUY": {
+      "rate": 19.12,
+      "year": 2023
+    },
+    "HKG": {
+      "rate": 0.38,
+      "year": 2023
+    },
+    "HND": {
+      "rate": 31.44,
+      "year": 2023
+    },
+    "HRV": {
+      "rate": 0.67,
+      "year": 2023
+    },
+    "HTI": {
+      "rate": 41.15,
+      "year": 2023
+    },
+    "HUN": {
+      "rate": 0.72,
+      "year": 2023
+    },
+    "IDN": {
+      "rate": 0.3,
+      "year": 2022
+    },
+    "IND": {
+      "rate": 2.82,
+      "year": 2022
+    },
+    "IRL": {
+      "rate": 0.65,
+      "year": 2023
+    },
+    "ISL": {
+      "rate": 1.29,
+      "year": 2023
+    },
+    "ISR": {
+      "rate": 1.63,
+      "year": 2022
+    },
+    "ITA": {
+      "rate": 0.57,
+      "year": 2023
+    },
+    "JAM": {
+      "rate": 49.44,
+      "year": 2023
+    },
+    "JOR": {
+      "rate": 0.99,
+      "year": 2023
+    },
+    "JPN": {
+      "rate": 0.23,
+      "year": 2023
+    },
+    "KAZ": {
+      "rate": 2.55,
+      "year": 2022
+    },
+    "KEN": {
+      "rate": 4.87,
+      "year": 2022
+    },
+    "KNA": {
+      "rate": 64.16,
+      "year": 2023
+    },
+    "KOR": {
+      "rate": 0.48,
+      "year": 2023
+    },
+    "LCA": {
+      "rate": 39.04,
+      "year": 2023
+    },
+    "LIE": {
+      "rate": 5.12,
+      "year": 2021
+    },
+    "LTU": {
+      "rate": 2.63,
+      "year": 2023
+    },
+    "LUX": {
+      "rate": 1.53,
+      "year": 2022
+    },
+    "LVA": {
+      "rate": 2.5,
+      "year": 2023
+    },
+    "MAC": {
+      "rate": 0.56,
+      "year": 2023
+    },
+    "MAR": {
+      "rate": 1.71,
+      "year": 2023
+    },
+    "MDA": {
+      "rate": 2.54,
+      "year": 2023
+    },
+    "MEX": {
+      "rate": 24.86,
+      "year": 2023
+    },
+    "MKD": {
+      "rate": 1.53,
+      "year": 2023
+    },
+    "MLT": {
+      "rate": 0.56,
+      "year": 2023
+    },
+    "MMR": {
+      "rate": 2.58,
+      "year": 2023
+    },
+    "MNE": {
+      "rate": 0.79,
+      "year": 2023
+    },
+    "MNG": {
+      "rate": 5.92,
+      "year": 2023
+    },
+    "MUS": {
+      "rate": 2.27,
+      "year": 2022
+    },
+    "MYS": {
+      "rate": 0.73,
+      "year": 2023
+    },
+    "NAM": {
+      "rate": 11.21,
+      "year": 2021
+    },
+    "NGA": {
+      "rate": 15.75,
+      "year": 2023
+    },
+    "NIC": {
+      "rate": 11.35,
+      "year": 2021
+    },
+    "NLD": {
+      "rate": 0.69,
+      "year": 2023
+    },
+    "NOR": {
+      "rate": 0.72,
+      "year": 2023
+    },
+    "NZL": {
+      "rate": 1.46,
+      "year": 2022
+    },
+    "OMN": {
+      "rate": 0.14,
+      "year": 2023
+    },
+    "PAK": {
+      "rate": 4.33,
+      "year": 2023
+    },
+    "PAN": {
+      "rate": 11.71,
+      "year": 2023
+    },
+    "PER": {
+      "rate": 8.6,
+      "year": 2021
+    },
+    "PHL": {
+      "rate": 4.35,
+      "year": 2023
+    },
+    "POL": {
+      "rate": 0.8,
+      "year": 2023
+    },
+    "PRI": {
+      "rate": 14.59,
+      "year": 2023
+    },
+    "PRT": {
+      "rate": 0.72,
+      "year": 2022
+    },
+    "PRY": {
+      "rate": 6.78,
+      "year": 2023
+    },
+    "PSE": {
+      "rate": 0.62,
+      "year": 2022
+    },
+    "QAT": {
+      "rate": 0.07,
+      "year": 2022
+    },
+    "ROU": {
+      "rate": 1.11,
+      "year": 2023
+    },
+    "RUS": {
+      "rate": 6.77,
+      "year": 2021
+    },
+    "SGP": {
+      "rate": 0.07,
+      "year": 2023
+    },
+    "SLV": {
+      "rate": 7.9,
+      "year": 2022
+    },
+    "SRB": {
+      "rate": 1.31,
+      "year": 2023
+    },
+    "SUR": {
+      "rate": 6.52,
+      "year": 2023
+    },
+    "SVK": {
+      "rate": 1.12,
+      "year": 2023
+    },
+    "SVN": {
+      "rate": 0.57,
+      "year": 2023
+    },
+    "SWE": {
+      "rate": 1.15,
+      "year": 2023
+    },
+    "SWZ": {
+      "rate": 12.51,
+      "year": 2021
+    },
+    "SYC": {
+      "rate": 7.97,
+      "year": 2022
+    },
+    "TCA": {
+      "rate": 76.34,
+      "year": 2022
+    },
+    "TTO": {
+      "rate": 40.44,
+      "year": 2022
+    },
+    "TUR": {
+      "rate": 3.23,
+      "year": 2023
+    },
+    "UGA": {
+      "rate": 8.97,
+      "year": 2023
+    },
+    "UKR": {
+      "rate": 3.78,
+      "year": 2021
+    },
+    "URY": {
+      "rate": 11.25,
+      "year": 2023
+    },
+    "USA": {
+      "rate": 5.76,
+      "year": 2023
+    },
+    "UZB": {
+      "rate": 1.4,
+      "year": 2021
+    },
+    "VCT": {
+      "rate": 51.32,
+      "year": 2023
+    },
+    "VEN": {
+      "rate": 12.65,
+      "year": 2022
+    },
+    "ZAF": {
+      "rate": 43.72,
+      "year": 2022
+    },
+    "ZWE": {
+      "rate": 6.76,
+      "year": 2022
+    }
+  }
+}

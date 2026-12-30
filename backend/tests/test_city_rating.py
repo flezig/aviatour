@@ -96,7 +96,7 @@ def test_api_directory_and_fallback_match():
         assert 'data-rating-city="KZN"' in client.get("/season/?q=Казань&month=11").text
         assert page.count('src="/photos/KZN.jpg"') == 1
         assert page.count('class="rating-scale"') == 4
-        for component in response.json()["components"]:
+        for component in response.json()["weekend"]["components"]:
             assert f'<rect width="{round(component["score"] * 10)}%"' in page
         january = client.get("/season/KZN?month=1&year=2027").text
         assert january.count('class="rating-scale is-missing"') == 1
@@ -251,7 +251,9 @@ def test_verified_december_expansion_matches_public_rating(code, available, scor
         assert cost["score"] is None and cost["missing"]
         assert rating.badge(code, 12, year=2026, today=checked) == ""
     else:
-        formatted = str(score).replace(".", ",")
+        total = data["weekend"]["score"]
+        assert 0 <= total <= 10
+        formatted = f"{total:.1f}".replace(".", ",")
         assert f"{formatted}<small>/10</small>" in page
         assert f"{formatted}<small>/10</small>" in rating.badge(code, 12, year=2026, today=checked)
     assert rating.report(code, 12, 2027, date(2027, 11, 26))["available"] == 1

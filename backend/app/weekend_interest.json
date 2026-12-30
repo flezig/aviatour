@@ -1,0 +1,196 @@
+{
+  "start": "20251201",
+  "end": "20261130",
+  "cities": {
+    "MOW": {
+      "en": "Moscow",
+      "ru": "Москва",
+      "views": 36990
+    },
+    "KLF": {
+      "en": "Kaluga",
+      "ru": "Калуга",
+      "views": 6417
+    },
+    "DXB": {
+      "en": "Dubai",
+      "ru": "Дубай",
+      "views": 27412
+    },
+    "TLL": {
+      "en": "Tallinn",
+      "ru": "Таллин",
+      "views": 23213
+    },
+    "KZN": {
+      "en": "Kazan",
+      "ru": "Казань",
+      "views": 12086
+    },
+    "LED": {
+      "en": "Saint_Petersburg",
+      "ru": "Санкт-Петербург",
+      "views": 23889
+    },
+    "EVN": {
+      "en": "Yerevan",
+      "ru": "Ереван",
+      "views": 20033
+    },
+    "TBS": {
+      "en": "Tbilisi",
+      "ru": "Тбилиси",
+      "views": 18150
+    },
+    "IST": {
+      "en": "Istanbul",
+      "ru": "Стамбул",
+      "views": 35976
+    },
+    "PAR": {
+      "en": "Paris",
+      "ru": "Париж",
+      "views": 70189
+    },
+    "MAD": {
+      "en": "Madrid",
+      "ru": "Мадрид",
+      "views": 28001
+    },
+    "BEG": {
+      "en": "Belgrade",
+      "ru": "Белград",
+      "views": 22579
+    },
+    "GOJ": {
+      "en": "Nizhny_Novgorod",
+      "ru": "Нижний_Новгород",
+      "views": 9486
+    },
+    "SVX": {
+      "en": "Yekaterinburg",
+      "ru": "Екатеринбург",
+      "views": 10622
+    },
+    "KUF": {
+      "en": "Samara",
+      "ru": "Самара",
+      "views": 7342
+    },
+    "AER": {
+      "en": "Sochi",
+      "ru": "Сочи",
+      "views": 13236
+    },
+    "KGD": {
+      "en": "Kaliningrad",
+      "ru": "Калининград",
+      "views": 10189
+    },
+    "PKV": {
+      "en": "Pskov",
+      "ru": "Псков",
+      "views": 5132
+    },
+    "ARH": {
+      "en": "Arkhangelsk",
+      "ru": "Архангельск",
+      "views": 4567
+    },
+    "IKT": {
+      "en": "Irkutsk",
+      "ru": "Иркутск",
+      "views": 9610
+    },
+    "BKK": {
+      "en": "Bangkok",
+      "ru": "Бангкок",
+      "views": 37365
+    },
+    "HKT": {
+      "en": "Phuket",
+      "ru": "Пхукет",
+      "views": 12800
+    },
+    "ВЛМ": {
+      "en": "Vladimir",
+      "ru": "Владимир",
+      "views": 6116
+    },
+    "VGD": {
+      "en": "Vologda",
+      "ru": "Вологда",
+      "views": 1922
+    },
+    "AYT": {
+      "en": "Antalya",
+      "ru": "Анталья",
+      "views": 10045
+    },
+    "KMW": {
+      "en": "Kostroma",
+      "ru": "Кострома",
+      "views": 5534
+    },
+    "MMK": {
+      "en": "Murmansk",
+      "ru": "Мурманск",
+      "views": 6501
+    },
+    "BZK": {
+      "en": "Bryansk",
+      "ru": "Брянск",
+      "views": 1502
+    },
+    "REN": {
+      "en": "Orenburg",
+      "ru": "Оренбург",
+      "views": 3140
+    },
+    "BCN": {
+      "en": "Barcelona",
+      "ru": "Барселона",
+      "views": 36951
+    },
+    "VLC": {
+      "en": "Valencia",
+      "ru": "Валенсия",
+      "views": 16741
+    },
+    "VOG": {
+      "en": "Volgograd",
+      "ru": "Волгоград",
+      "views": 7836
+    },
+    "VOZ": {
+      "en": "Voronezh",
+      "ru": "Воронеж",
+      "views": 11575
+    },
+    "PKC": {
+      "en": "Petropavlovsk-Kamchatsky",
+      "ru": "Петропавловск-Камчатский",
+      "views": 4020
+    },
+    "URS": {
+      "en": "Kursk",
+      "ru": "Курск",
+      "views": 6257
+    },
+    "BQS": {
+      "en": "Blagoveshchensk",
+      "ru": "Благовещенск",
+      "views": 3477
+    },
+    "MQF": {
+      "en": "Magnitogorsk",
+      "ru": "Магнитогорск",
+      "views": 3437
+    },
+    "SCW": {
+      "en": "Syktyvkar",
+      "ru": "Сыктывкар",
+      "views": 1801
+    }
+  }
+}
