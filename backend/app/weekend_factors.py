@@ -6,6 +6,7 @@ from statistics import mean
 from . import city_rating as base
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
+VISITORS = base.load_snapshot('weekend_visitors.json')
 LANDMARKS = base.load_snapshot('weekend_landmarks.json')
 INVENTORY = base.load_snapshot('weekend_inventory.json')
 # Average traveller spending per person/day in USD, including accommodation.
@@ -76,6 +77,34 @@ def leisure(data, culture):
         return .7 * scale(count, cap) + .3 * min(count / 10, 1)
 
     return sum(w * category(data[k], cap) for k, cap, w in zip(keys, caps, weights)) / 10
+
+
+def visitor_ratings(code, today, score):
+    survey = VISITORS.get(code)
+    if (not survey or score is None
+            or not survey['checked'] <= today.isoformat() <= survey['until']):
+        return None
+    if not survey['places']:
+        return None
+    for item in survey['places']:
+        n, total = item['count'], item['total']
+        if type(n) is not int or n <= 0 or type(total) is not int or not 0 <= total <= 10 * n:
+            return None
+    count = sum(p['count'] for p in survey['places'])
+    average = sum(p['total'] for p in survey['places']) / count
+    places = []
+    for item in survey['places']:
+        n = item['count']
+        # Rank small samples conservatively against the survey mean, independent of profile.
+        adjusted = (item['total'] + 100 * average) / (n + 100)
+        places.append(dict(name=item['name'], count=n, rating=item['total'] / n, adjusted=adjusted))
+    weight = .25 * min(1, count / 500) * min(1, len(places) / 3)
+    delta = max(-.5, min(.5, weight * (mean(p['adjusted'] for p in places) - score)))
+    detail = (f"Опрос посетителей за {survey['year']} год. Оценок — {count}, мест — {len(places)}. "
+              f"Балл досуга с учётом отзывов — {base.number(round(score + delta, 2))} "
+              f"вместо {base.number(round(score, 2))}.")
+    return dict(survey, places=sorted(places, key=lambda p: -p['adjusted']), count=count,
+                delta=delta, detail=detail)
 
 
 def recognition(code, today, score):
