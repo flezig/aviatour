@@ -1,0 +1,37 @@
+{
+  "PAR": {
+    "year": 2024,
+    "checked": "2026-12-30",
+    "until": "2027-06-30",
+    "source": "Author1, Global Museum Visitor Reviews Dataset, Zenodo",
+    "url": "https://doi.org/10.5281/zenodo.15302409",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "places": [
+      {
+        "name": "Лувр",
+        "count": 87,
+        "total": 750
+      },
+      {
+        "name": "Малый дворец",
+        "count": 108,
+        "total": 1024
+      },
+      {
+        "name": "Музей на набережной Бранли",
+        "count": 99,
+        "total": 928
+      },
+      {
+        "name": "Музей Орсе",
+        "count": 96,
+        "total": 926
+      },
+      {
+        "name": "Фонд Louis Vuitton",
+        "count": 96,
+        "total": 772
+      }
+    ]
+  }
+}

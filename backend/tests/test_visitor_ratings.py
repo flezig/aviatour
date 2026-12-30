@@ -75,3 +75,10 @@ def test_geo_sample_is_dated_separate_and_scaled():
         assert len(data['places']) == len({p['name'] for p in data['places']})
         assert all(0 <= p['rating'] <= 10 and p['count'] >= 3 for p in data['places'])
         assert visitor_ratings(code, date(2027, 7, 1), 8) is None
+
+
+def test_paris_uses_independent_archived_sample():
+    result = visitor_ratings('PAR', DAY, 9.8)
+    assert result['count'] == 486 and len(result['places']) == 5
+    assert result['delta'] < 0 and '2024' in result['detail']
+    assert next(p for p in result['places'] if p['name'] == 'Лувр')['rating'] == pytest.approx(750 / 87)

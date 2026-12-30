@@ -7,7 +7,8 @@ from . import city_rating as base
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
 GEO = base.load_snapshot('weekend_geo_reviews.json')
-VISITORS = base.load_snapshot('weekend_visitors.json') | GEO
+PARIS = base.load_snapshot('weekend_paris_reviews.json')
+VISITORS = base.load_snapshot('weekend_visitors.json') | GEO | PARIS
 LANDMARKS = base.load_snapshot('weekend_landmarks.json')
 INVENTORY = base.load_snapshot('weekend_inventory.json')
 # Average traveller spending per person/day in USD, including accommodation.
@@ -104,10 +105,12 @@ def visitor_ratings(code, today, score):
         adjusted = (item['total'] + 100 * average) / (n + 100)
         places.append(dict(name=item['name'], count=n, rating=item['total'] / n, adjusted=adjusted))
     weight = .25 * min(1, count / 500) * min(1, len(places) / 3)
-    if code in GEO:
+    if code in GEO or code in PARIS:
         weight *= .5
     delta = max(-.5, min(.5, weight * (mean(p['adjusted'] for p in places) - score)))
     label = "Архив отзывов Яндекс Карт за январь — июль 2023 года" if code in GEO else f"Опрос посетителей за {survey['year']} год"
+    if code in PARIS:
+        label = 'Архив оценок посетителей музеев за 2024 год'
     detail = (f"{label}. Оценок — {count}, мест — {len(places)}. "
               f"Балл досуга с учётом отзывов — {base.number(round(score + delta, 2))} "
               f"вместо {base.number(round(score, 2))}.")
