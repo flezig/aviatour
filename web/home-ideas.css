@@ -348,23 +348,61 @@ body.other-service #homeIdeas {
 }
 #homeIdeas #part-guide .ih {
   position: absolute;
-  inset: 19px 34px auto;
+  inset: 16px 34px auto;
+  align-items: flex-start;
   z-index: 1;
   gap: 4px;
   margin: 0;
   color: white;
 }
 #homeIdeas #part-guide h2 {
+  padding-top: 12px;
   font-size: 19px;
   letter-spacing: -0.02em;
 }
-#homeIdeas #part-guide .quiet {
-  color: white;
-  font-size: 14px;
-  min-height: 44px;
+#homeIdeas .postcards {
+  display: flex;
+  gap: 12px;
 }
-#homeIdeas #part-guide .quiet:focus-visible {
+#homeIdeas .postcards button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 5px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  text-shadow: 0 1px 5px #000b;
+}
+#homeIdeas .postcards button:focus-visible {
   outline-color: white;
+}
+#homeIdeas .postcards img {
+  width: 56px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1.5px #ffffffed, 0 3px 8px #0004;
+  transform: rotate(-5deg);
+}
+#homeIdeas .postcards button:last-child img {
+  transform: rotate(5deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #homeIdeas .postcards img {
+    transition: transform .18s;
+  }
+  #homeIdeas .postcards button:is(:hover, :focus-visible) img {
+    transform: translateY(-2px) scale(1.09);
+  }
+  #homeIdeas .story img {
+    animation: guide-photo .27s ease-out;
+  }
+}
+@keyframes guide-photo {
+  from { opacity: .55; }
+  to { opacity: 1; }
 }
 #homeIdeas .tripbox {
   display: grid;
@@ -377,6 +415,7 @@ body.other-service #homeIdeas {
   overflow: hidden;
 }
 #homeIdeas .story {
+  touch-action: pan-y pinch-zoom;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -506,13 +545,26 @@ body.other-service #homeIdeas {
     margin-inline: -6px;
   }
   #homeIdeas #part-guide .ih {
-    inset: 6px 16px auto;
+    inset: 14px 14px auto;
   }
   #homeIdeas #part-guide h2 {
+    padding-top: 3px;
     font-size: 16px;
+    text-wrap: balance;
   }
-  #homeIdeas #part-guide .quiet {
-    font-size: 13px;
+  #homeIdeas .postcards {
+    gap: 7px;
+  }
+  #homeIdeas .postcards button {
+    flex-direction: column;
+    padding: 0;
+    gap: 6px;
+    font-size: 12px;
+    min-width: 56px;
+  }
+  #homeIdeas .postcards img {
+    width: 50px;
+    height: 36px;
   }
   #homeIdeas .tripbox {
     grid-template-columns: 100%;
