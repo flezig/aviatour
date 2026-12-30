@@ -870,10 +870,10 @@ function stampTile(offer, row, note, photos) {
       ${note ? `<p class="tile-note">${note}</p>` : ''}
     </div>${openButton(offer, row)}</article>`;
 }
-function rowSection(key, title, hint, tiles, action, pass = false, mark = 'weekend', controls = '') {
+function rowSection(key, title, hint, tiles, action, pass = false, mark = null, controls = '') {
   const label = pairLabel(key);
   return `<section class="row" data-feed="${esc(key)}" aria-labelledby="row-${key}">
-    <div class="row-head">${pass ? '' : `<span class="row-mark">${sticker(mark)}</span>`}<h2 id="row-${key}">${esc(title)}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}${action}</div>
+    <div class="row-head">${pass || !mark ? '' : `<span class="row-mark">${sticker(mark)}</span>`}<h2 id="row-${key}">${esc(title)}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}${action}</div>
     ${controls}<div class="strip ${pass ? 'strip--pass' : 'strip--stamps'}">${tiles}</div>
     <div class="compare-prompt"${label ? '' : ' hidden'}>
       <span class="compare-count">${icon('heart')}Выбрано 2 поездки</span>
@@ -898,7 +898,7 @@ function recentRow(photos = portraitGroup()) {
     state.recentOffers.set(offer.id, offer);
     return stampTile(offer, 'recent', recentPriceNote(item, now), photos);
   }).join('');
-  return rowSection('recent', 'Продолжить планирование', '', tiles, '', false, 'recent');
+  return rowSection('recent', 'Продолжить планирование', '', tiles, '');
 }
 function showcaseRow(row, weekends, shown, photos) {
   const offers = rowOffers(row);
@@ -915,7 +915,7 @@ function showcaseRow(row, weekends, shown, photos) {
   }).join('');
   const controls = periods ? `<div class="weekend-periods" role="group" aria-label="Даты выходных">${periods}</div>` : '';
   const action = `<button type="button" class="row-all" data-row-all="${esc(row.key)}" aria-label="Все варианты: ${esc(row.title)}">Все</button>`;
-  return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, action, row.kind === 'pass', rowSticker(row), controls);
+  return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, action, row.kind === 'pass', periods || row.key.startsWith('weekend') ? null : rowSticker(row), controls);
 }
 
 function directionList(catalog = false) {

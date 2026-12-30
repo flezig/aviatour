@@ -68,6 +68,40 @@ test('Ссылка на поездки появляется после сохр�
   }
 });
 
+test('В поездках первой идёт ближайшая, а прошедшие остаются доступны', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await openPage(browser, { width: 1360, height: 850 }, false);
+  await page.clock.setFixedTime(new Date('2027-01-03T02:00:00Z'));
+  await visit(page, '/trip.html');
+  await page.evaluate(async () => {
+    const { saveTrip } = await import('/js/lib/trip.js');
+    for (const [id, cityCode, city, month] of [['1', 'IST', 'Стамбул', '01'], ['2', 'KZN', 'Казань', '03']]) {
+      saveTrip({
+        v: 1, id: id.repeat(32), fromCode: 'SVO', toCode: cityCode, cityCode, city,
+        from: 'Москва', fromZone: 'Europe/Moscow', zone: 'Europe/Istanbul',
+        out: `2027-${month}-16T05:00Z`, arrive: `2027-${month}-16T10:00Z`, back: `2027-${month}-18T16:00Z`,
+        quoted: '2026-12-30T12:00Z', fare: 1000000, people: 1, stay: null, food: null,
+      });
+    }
+  });
+  const title = page.locator('.trip-cover h2');
+  assert.equal(await title.innerText(), 'Стамбул');
+  await page.getByText('Вылет из Москвы в 08:00').waitFor();
+  assert.equal(await page.locator('.trip-grid b').innerText(), 'Казань');
+  await page.getByText('Открыть план').click();
+  assert.equal(await page.locator('.plan-hero h1').innerText(), 'Стамбул');
+  await page.clock.setFixedTime(new Date('2027-03-17T02:00:00Z'));
+  await page.locator('.plan-back').click();
+  assert.equal(await title.innerText(), 'Казань');
+  await page.getByText('Поездка уже началась').waitFor();
+  assert.equal(await page.locator('.trip-grid b').innerText(), 'Стамбул');
+  await page.clock.setFixedTime(new Date('2027-04-01T02:00:00Z'));
+  await visit(page, '/trip.html');
+  assert.equal(await title.count(), 0);
+  assert.deepEqual(await page.locator('.trip-grid b').allTextContents(), ['Казань', 'Стамбул']);
+});
+
 test('Шапка одинакова на страницах сайта, вкладки сервисов находятся над поиском', async t => {
   for (const [engine, width] of [[chromium, 1440], [webkit, 390], [webkit, 320]]) {
     const browser = await engine.launch();

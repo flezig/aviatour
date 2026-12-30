@@ -312,6 +312,7 @@ test('Карточки показывают логотипы, а подборк�
 
   const weekends = page.getByRole('region', { name: 'На выходные' });
   await weekends.waitFor();
+  assert.equal(await weekends.locator('.row-mark').count(), 0);
   assert.equal(await weekends.locator('.tile .trip-timing').count(), 0);
   assert.equal(await weekends.getByText('Без отпуска', { exact: true }).count(), 0);
   const second = weekends.getByRole('button', { name: '17–19 марта' });
