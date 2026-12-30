@@ -112,8 +112,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {choices("Что важнее", {k: v[0] for k, v in PROFILES.items()}, "profile", profile)}
 {choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
-<strong class="wk-total">{result}</strong>{'<span> / 10</span>' if total is not None else ''}
-<span>Данные на {data['coverage']}%</span>
+<strong class="wk-total"{base.score_tone(total)}>{result}</strong>{'<span> / 10</span>' if total is not None else ''}
 {f'<p class="wk-hint">{summary}</p>' if summary else ''}
 <div data-interests="{' '.join(data['themes'])}"></div>
 {calendar_html}

@@ -1554,3 +1554,27 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
   .top .nav { gap:1px; }
   .top .nav a { font-size:11px; padding-inline:2px; }
 }
+
+/* Шаг в полбалла позволяет различать близкие оценки. Цифра всегда видна. */
+[data-score] { --rating-color:#b12b38; }
+[data-score="9"] { --rating-color:#b33421; }
+[data-score="10"] { --rating-color:#ad4314; }
+[data-score="11"] { --rating-color:#a45306; }
+[data-score="12"] { --rating-color:#926000; }
+[data-score="13"] { --rating-color:#786900; }
+[data-score="14"] { --rating-color:#587716; }
+[data-score="15"] { --rating-color:#337724; }
+[data-score="16"] { --rating-color:#14773b; }
+:is([data-score="17"],[data-score="18"],[data-score="19"],[data-score="20"]) { --rating-color:#006744; }
+.city-rating[data-score]:not(.city-rating--photo) {
+  color:var(--rating-color); background:color-mix(in srgb,var(--rating-color) 8%,white);
+  border-radius:10px; padding:4px 5px 4px 10px;
+}
+.city-rating[data-score]:not(.city-rating--photo):is(:hover,[aria-expanded=true]) {
+  border-color:var(--rating-color);
+}
+.city-rating[data-score]:not(.city-rating--photo) .city-rating-value {
+  border-radius:7px; background:var(--rating-color); color:white; padding:5px 8px; font-weight:700;
+}
+.city-rating--photo[data-score] .city-rating-value, .rating-lead strong[data-score],
+.wk-total[data-score] { color:var(--rating-color); }

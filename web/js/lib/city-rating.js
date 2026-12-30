@@ -50,8 +50,8 @@ const scoreValue = report => total(report) ? total(report) + '<small>/10</small>
 function setValue(badge, report) {
   badge.hidden = report.weekend ? !total(report) : !hasScore(report);
   if (badge.hidden) return;
-  badge.querySelector('.city-rating-value').innerHTML = scoreValue(report)
-    + (report.weekend && !badge.classList.contains('city-rating--photo') ? `<small>, данные ${report.weekend.coverage}%</small>` : '');
+  badge.dataset.score = Math.floor((report.weekend?.score ?? report.score) * 2);
+  badge.querySelector('.city-rating-value').innerHTML = scoreValue(report);
   badge.setAttribute('aria-label', 'Рейтинг города ' + badge.dataset.ratingName + ', ' + (total(report) || scoreFormat.format(report.score)) + ' из 10');
 }
 
@@ -100,7 +100,7 @@ function summary(report) {
   }).join('');
   const scores = report.weekend?.months || [];
   const best = scores.indexOf(Math.max(...scores));
-  return `<div class="rating-lead"><strong>${scoreValue(report)}</strong><p>${report.weekend ? 'Данные на ' + report.weekend.coverage + '%. ' : ''}${esc(verdict(report))}</p></div>
+  return `<div class="rating-lead"><strong${total(report) ? ` data-score="${Math.floor(report.weekend.score * 2)}"` : ''}>${scoreValue(report)}</strong><p>${esc(verdict(report))}</p></div>
     ${best >= 0 ? `<p class="caption">Лучший месяц по климату — ${months[best]}, ${scoreFormat.format(scores[best])}/10</p>` : ''}
     ${report.weekend ? `<div data-interests="${esc(report.weekend.themes?.join(' '))}"></div>` : ''}
     ${report.weekend ? `<a class="btn-inline" href="${esc(report.weekend.url)}">Настроить и проверить безопасность</a>` : ''}

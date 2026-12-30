@@ -681,15 +681,18 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         return HTMLResponse(city_pages.index_page(catalog, q, region, guide, page, photos=photos, country=country), headers={'Cache-Control': page_cache})
 
     @app.get('/city/{name}', response_class=HTMLResponse)
-    async def city_page(name: str, departure: str | None = Query(None, alias='from'), fc: str | None = None):
+    async def city_page(name: str, departure: str | None = Query(None, alias='from'), fc: str | None = None, month: str = ''):
         city = catalog.by_slug.get(name)
         if not city:
             return not_found()
         origin = origin_for(departure, fc)
+        today = now().astimezone(ZoneInfo('Europe/Moscow')).date()
+        periods = city_pages.month_keys(today)
+        period = month if month in periods else periods[0]
         if not origin or origin['code'] == city['code']:
-            return HTMLResponse(city_pages.page(catalog, city), headers={'Cache-Control': page_cache})
+            return HTMLResponse(city_pages.page(catalog, city, period=period, today=today), headers={'Cache-Control': page_cache})
         parts, cache_control = await city_fares(city, origin)
-        return HTMLResponse(city_pages.page(catalog, city, origin, parts), headers={'Cache-Control': cache_control})
+        return HTMLResponse(city_pages.page(catalog, city, origin, parts, period=period, today=today), headers={'Cache-Control': cache_control})
 
     @app.get('/api/v1/stays/{hotel_id}/map.png')
     async def stay_map(hotel_id: str, request: Request):

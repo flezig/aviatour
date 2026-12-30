@@ -88,9 +88,12 @@ function sync() {
 function card(c) {
   const country = c.group;
   const title = country ? data.countries[c.cc].name : c.name;
-  const href = country ? url({country:c.cc,all:''}) : c.path;
+  const href = country ? url({country:c.cc,all:''}) : c.main ? c.path + '?month=' + period : c.path;
   const links = [];
-  if (!country && c.score != null) {
+  let rating = '';
+  if (!country && Number.isFinite(c.score)) {
+    const value = c.score.toFixed(1).replace('.', ',');
+    rating = `<span class="destination-score" data-score="${Math.floor(c.score * 2)}"><span class="sr-only">Рейтинг города </span>${value}<span class="sr-only"> из 10</span></span>`;
     const [year,month] = period.split('-');
     links.push(`<a href="/weekend/${c.code}?year=${year}&amp;month=${+month}">Как рассчитан рейтинг</a>`);
   }
@@ -103,7 +106,6 @@ function card(c) {
   }
   const meta = country ? count(country.length) : [data.countries[c.cc].name, c.temp != null && Math.round(c.temp) + ' °C', c.guide && 'Путеводитель'].filter(Boolean).join(', ');
   const details = [
-    c.score != null && `Рейтинг ${c.score}/10, данные ${c.coverage}%`,
     c.rub && 'Около ' + amount(c.rub) + ' ₽ за 2 ночи',
     c.usd && 'Около ' + amount(c.usd) + ' $ за 2 дня',
     c.pop != null && params.get('sort') === 'pop' && 'Популярность ' + c.pop + '/10',
@@ -113,7 +115,7 @@ function card(c) {
   return `<li><a class="destination-cover" ${country ? 'data-nav data-country' : 'data-city'}="${c.code}" href="${esc(href)}">
     ${c.photo ? `<img src="/photos/${c.photo}.jpg" loading="lazy" alt="">` : `<b aria-hidden="true">${c.code}</b>`}
     ${c.fare ? `<em>от ${amount(c.fare)} ₽</em>` : ''}
-    <strong>${esc(title)}</strong><span>${esc(meta)}</span></a>
+    ${rating}<strong>${esc(title)}</strong><span>${esc(meta)}</span></a>
     ${!country && (details.length || links.length) ? `<small>${[...details.map(esc), ...links].join('<br>')}</small>` : ''}</li>`;
 }
 
