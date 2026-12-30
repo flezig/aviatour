@@ -50,5 +50,19 @@ test('Куда поехать — страны, билеты, интересы, 
   await page.goto(base+'/city/?region=EU');
   await page.locator('[data-country="FR"]').waitFor();
   assert.equal(await tr.count(),0);
+  const month = page.locator('select[name=month]');
+  const original = await month.inputValue();
+  let release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/v1/destinations?month=*',async r => {
+    await blocked;
+    await r.abort();
+  });
+  await month.selectOption({index:1});
+  await page.locator('#cityResults[aria-busy=true]').waitFor();
+  await month.selectOption(original);
+  release();
+  await page.locator('#cityResults:not([aria-busy])').waitFor();
+  assert.equal(await month.inputValue(),original);
   assert.deepEqual(errors,[]);
 });

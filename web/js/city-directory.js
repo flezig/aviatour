@@ -219,7 +219,7 @@ function render(limit = 24) {
     (a[sort] == null ? 1 : b[sort] == null ? -1 : direction*(a[sort]-b[sort]) || recommend(a,b)) : recommend(a,b));
   const browsing = !cc && !query.value && !pick && !sort && !interests.length && !field.guide.checked && params.get('region') !== 'ru';
   const tourist = matches.filter(c => c.tourist);
-  const limited = !query.value && !params.has('all') && !field.sort.value && !pick && !field.direct.checked && !field.budget.value && tourist.length;
+  const limited = !query.value && !params.has('all') && !field.sort.value && !field.direct.checked && !field.budget.value && tourist.length;
   rows = browsing ? countries(matches) : limited ? tourist : matches;
   const title = browsing ? 'Страны и территории' : (pick === 'warm' && period !== data.months[0] ? 'Где будет тепло' : picks[pick]) || (query.value ? 'Результаты поиска' : limited ? 'Популярные города' : 'Города');
   const info = cc ? countryInfo(cc,all.filter(c=>c.cc===cc).sort(recommend)) : '';
@@ -291,7 +291,7 @@ async function flights() {
     if (id !== flightId) return;
     offers = response.offers;
     fares();
-    message = offers.length ? 'Билеты туда и обратно на человека, от минимальной найденной цены.' : 'Билеты на этот месяц не найдены.';
+    message = offers.length ? 'Показаны минимальные цены за перелёт туда и обратно на человека.' : 'Билеты на этот месяц не найдены.';
   } catch {
     if (id !== flightId) return;
     message = 'Цены на билеты сейчас недоступны.';
@@ -313,6 +313,8 @@ async function refresh(restore) {
     flightKey = null;
     const id = ++loadId;
     currentMonth = period;
+    // A quick return to the already rendered month supersedes a pending request.
+    results.removeAttribute('aria-busy');
     if (data.period !== period) {
       results.setAttribute('aria-busy','true');
       try {
