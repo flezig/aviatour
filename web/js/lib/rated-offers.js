@@ -83,7 +83,8 @@ export function addCollections(section, offers, budget, open, fromNames) {
   const box = document.createElement('section');
   box.className = 'rated-collections';
   box.setAttribute('aria-label', 'Подборки по рейтингу');
-  box.innerHTML = `<header><h2>${themes.value}</h2>
+  const heading = section.querySelector('.results-head') ? 'h3' : 'h2';
+  box.innerHTML = `<header><${heading} class="rated-title">${themes.value}</${heading}>
     <label>Сменить подборку ${icon('chevron-down')}
       <select aria-label="Сменить подборку">${Object.entries(themes).map(([key, name]) =>
         `<option value="${key}"${key === 'value' ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>
@@ -110,7 +111,7 @@ export function addCollections(section, offers, budget, open, fromNames) {
   }
   async function show() {
     const kind = select.value;
-    box.querySelector('h2').textContent = themes[kind];
+    box.querySelector('.rated-title').textContent = themes[kind];
     box.querySelector('footer span').textContent = reasons[kind];
     if (!loading) output.textContent = 'Сравниваем билеты…';
     loading ??= load();

@@ -1568,7 +1568,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .trip-rating b { color:var(--accent); }
 .rated-collections { container-type:inline-size; min-width:0; }
 .rated-collections header { display:flex; align-items:center; justify-content:space-between; gap:0 16px; }
-.rated-collections h2 { font-size:25px; letter-spacing:-.03em; }
+.rated-collections .rated-title { font-size:25px; letter-spacing:-.03em; }
 .rated-collections label {
   position:relative; display:inline-flex; align-items:center; gap:4px; min-height:44px;
   color:var(--accent); font-size:15px; font-weight:600; white-space:nowrap;
@@ -1599,7 +1599,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .rated-more:hover, .rated-card:hover strong { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
 @container (max-width: 760px) {
   .rated-collections header { flex-direction:column-reverse; align-items:flex-start; }
-  .rated-collections h2 { font-size:20px; }
+  .rated-collections .rated-title { font-size:20px; }
   .rated-collections label, .rated-collections > p, .rated-card small { font-size:13px; }
   .rated-output:has(.rated-card) { grid-template-columns:minmax(0,1fr); gap:12px; }
   .rated-card { min-height:clamp(175px,45cqw,240px); padding:16px; }
