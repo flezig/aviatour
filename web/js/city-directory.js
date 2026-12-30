@@ -18,7 +18,7 @@ const count = n => amount(n) + ' ' + ({ one: 'город', few: 'города' }
 const normalize = v => v.toLowerCase().replaceAll('ё', 'е').replace(/[-\s]+/g, ' ').trim();
 const options = items => Object.entries(items).map(([v, title]) => `<option value="${esc(v)}">${esc(title)}</option>`).join('');
 const select = (key, name, items) => `<label>${name}<select name="${key}">${options(items)}</select></label>`;
-const check = (key, title) => `<label><input type="checkbox" name="${key}" value="1">${title}</label>`;
+const check = (key, title) => `<label class="filter-choice"><input type="checkbox" name="${key}" value="1"><span>${title}</span></label>`;
 let data, origins, params, period, origin, interests, prices, message, rows, shown, observer;
 let loadId = 0, flightId = 0;
 const airports = new Map();
@@ -42,7 +42,7 @@ function controls() {
     ${select('budget','Билеты туда и обратно',{'':'Любая цена',10000:'До 10 000 ₽',20000:'До 20 000 ₽',40000:'До 40 000 ₽',80000:'До 80 000 ₽'})}
     ${select('temp','Средняя температура',{'':'Любая',cold:'Ниже +10 °C',mild:'От +10 до +19 °C',warm:'От +20 до +27 °C',hot:'От +28 °C'})}
     ${check('free','Без визы для граждан РФ') + check('direct','Прямые рейсы') + check('guide','С путеводителем')}
-    <fieldset><legend>Интересы, хотя бы один</legend>${Object.entries(labels).map(([id,title]) => check('tag_' + id,title)).join('')}</fieldset>
+    <fieldset><legend>Интересы <small>Можно выбрать несколько</small></legend>${Object.entries(labels).map(([id,title]) => check('tag_' + id, title.replace(/^([^ ]+) /, '<b aria-hidden="true">$1</b> '))).join('')}</fieldset>
     <small>Безвизовые направления по <a href="${data.mfa}">справке МИД</a> от 13.11.2026. Уточните условия въезда перед поездкой.</small>
     </div><div id="areas" class="dest-buttons"></div><div id="ideas" class="dest-buttons"></div>
     <div class="dest-order">${select('sort','Сортировка',{'':'Рекомендуем',score:'По рейтингу',pop:'По популярности',cost:'Сначала недорогой отдых',fare:'Сначала дешёвые билеты',fit:'По моим интересам'})}

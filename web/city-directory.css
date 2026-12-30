@@ -76,11 +76,43 @@ body { background: var(--card); }
 .dest-buttons, .dest-order, #extra, #extra fieldset {
   display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px;
 }
-#extra { padding:16px; border:1px solid var(--line); border-radius:16px; gap:14px; }
+#extra { padding:16px; border:1px solid var(--line); border-radius:16px; gap:12px 8px; align-items:end; }
 #extra label { display:flex; align-items:center; gap:7px; font-size:14px; cursor:pointer; }
 #extra select { width:200px; }
-#extra fieldset { width:100%; margin:0; border:0; padding:0; gap:8px 18px; }
-#extra legend { font-weight:600; margin-bottom:8px; }
+#extra fieldset { width:100%; margin:0; border:0; padding:0; gap:8px; }
+#extra legend { font-weight:600; margin:6px 0 10px; }
+#extra legend small { color:var(--ink-2); font-weight:400; margin-left:6px; }
+.filter-choice { position:relative; max-width:100%; }
+.filter-choice input {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;
+}
+.filter-choice span {
+  display:flex; align-items:center; justify-content:center; min-height:44px; width:100%;
+  gap:8px; border-radius:24px; padding:9px 14px; background:var(--fill);
+  color:var(--ink); font-weight:500; line-height:1.3;
+}
+.filter-choice b { font-weight:400; }
+.filter-choice span::after {
+  content:''; width:7px; height:12px; border:solid transparent;
+  border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg); flex:none;
+}
+.filter-choice input:checked + span { background:var(--ink); color:var(--card); }
+.filter-choice input:checked + span::after { border-color:currentColor; }
+.filter-choice input:focus-visible + span { outline:2px solid var(--focus-ring); outline-offset:2px; }
+@media (hover:hover) {
+  .filter-choice input:hover + span { box-shadow:inset 0 0 0 1px var(--ink); }
+}
+@media (max-width:560px) {
+  #extra { padding:12px; gap:8px; }
+  #extra label:has(select), #extra select { width:100%; }
+  #extra legend small { display:block; margin:3px 0 0; }
+  .filter-choice span { padding-inline:12px; justify-content:space-between; }
+  #extra .filter-choice { width:100%; }
+  #extra fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+  #extra fieldset span { height:100%; flex-direction:column; text-align:center; justify-content:flex-start; border-radius:15px; padding:8px; gap:4px; font-size:13px; }
+  #extra fieldset b { font-size:18px; }
+  #extra fieldset span::after { position:absolute; top:11px; right:14px; }
+}
 .dest-buttons a { display:inline-flex; align-items:center; text-decoration:none; min-height:38px; border-radius:24px; font-size:14px; }
 #areas { gap:4px; }
 #areas a { background:none; font-weight:600; }

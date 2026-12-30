@@ -66,3 +66,28 @@ test('Куда поехать — страны, билеты, интересы, 
   assert.equal(await month.inputValue(),original);
   assert.deepEqual(errors,[]);
 });
+
+test('Фильтры переключаются по краю кнопки и с клавиатуры', async t => {
+  for (const [engine,width] of [[chromium,1280],[require('playwright').webkit,320]]) {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport:{width,height:740},isMobile:width===320});
+    await page.route('**/api/v1/search/web?*', r=>r.fulfill({json:{offers:[]}}));
+    await page.route('**/api/v1/destinations/ratings?*',r=>r.fulfill({json:{}}));
+    await page.goto(base+'/city/');
+    await page.locator('#filters').click();
+    const choices = page.locator('.filter-choice input');
+    assert.equal(await choices.count(),13);
+    assert.ok(await choices.evaluateAll(items=>items.every(el=>{
+      const box = el.getBoundingClientRect();
+      return box.height >= 44 && box.width >= 44 && box.left >= 0 && box.right <= innerWidth;
+    })));
+    const beach = page.getByRole('checkbox',{name:'Пляжный отдых'});
+    await beach.click({position:{x:8,y:22}});
+    await page.locator('[name=tag_food]').check();
+    assert.ok(await beach.isChecked());
+    await beach.press('Space');
+    assert.ok(!await beach.isChecked());
+    assert.ok(await page.locator('[name=tag_food]').isChecked());
+  }
+});
