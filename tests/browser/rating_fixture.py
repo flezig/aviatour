@@ -5,5 +5,5 @@ from backend.app.main import create_app
 from backend.app.settings import Settings
 
 
-# Match the browser's clock for the November/December 2026 trip only.
-app = create_app(settings=Settings(), now=lambda: datetime(2026, 11, 25, 12, tzinfo=UTC))
+# Match the browser and the weekend inventory snapshot in test_weekend.py.
+app = create_app(settings=Settings(), now=lambda: datetime(2026, 12, 29, 12, tzinfo=UTC))

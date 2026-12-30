@@ -3,17 +3,18 @@ const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
 // Start rating_fixture.py for these historical checks. Other suites use the real clock.
 const base = process.env.AVIATOR_RATING_TEST_URL ?? process.env.AVIATOR_TEST_URL ?? 'http://127.0.0.1:8001';
-const asOf = '2026-11-25T12:00:00Z';
+const asOf = '2026-12-29T12:00:00Z';
 const origin = { code: 'MOW', iata: 'SVO', all: true, name: 'Москва', from: 'Москвы' };
 const offer = {
   id: 'kzn-test', city: 'Казань', city_code: 'KZN', destination_airport: 'KZN', origin_airport: 'SVO',
   origin_city_code: 'MOW', origin_city: 'Москва', country: 'Россия', country_code: 'RU',
   origin_timezone: 'Europe/Moscow', destination_timezone: 'Europe/Moscow',
-  departure_at: '2026-11-30T23:30:00+03:00', return_at: '2026-12-06T18:00:00+03:00',
+  departure_at: '2026-12-30T09:30:00+03:00', return_at: '2026-12-31T18:00:00+03:00',
   price_minor: 1000000, duration_to: 100, duration_back: 100, transfers: 0, return_transfers: 0,
   airline: 'SU', flight_number: '100', received_at: asOf,
 };
-const trips = [offer, { ...offer, id: 'sochi-test', city: 'Сочи', city_code: 'AER', transfers: 1 },
+const trips = [offer, { ...offer, id: 'sochi-test', city: 'Сочи', city_code: 'AER', transfers: 1,
+  departure_at: '2026-12-31T23:30:00+03:00', return_at: '2027-01-03T18:00:00+03:00' },
   { ...offer, id: 'omsk-test', city: 'Омск', city_code: 'OMS', transfers: null, return_transfers: null }];
 const home = {
   origin, received_at: offer.received_at, usual: {}, notes: {}, offers: Object.fromEntries(trips.map(trip => [trip.id, trip])),
@@ -57,6 +58,10 @@ for (const mobile of [false, true]) {
     assert.equal(withinPhoto, true);
     assert.equal(await card.getAttribute('data-rating-month'), '12');
     assert.equal(await card.getAttribute('data-rating-year'), '2026');
+    // The overnight flight is rated for the month and year of arrival.
+    const overnight = page.locator('.tile--pass .city-rating[data-rating-city="AER"]').first();
+    assert.equal(await overnight.getAttribute('data-rating-month'), '1');
+    assert.equal(await overnight.getAttribute('data-rating-year'), '2027');
 
     if (mobile) await card.tap(); else await card.hover();
     await panel.locator('tbody tr').first().waitFor();
@@ -69,12 +74,9 @@ for (const mobile of [false, true]) {
     })));
     assert.equal(await panel.locator('h2').innerText(), 'Казань');
     assert.equal(await panel.locator('.rating-caption').innerText(), 'декабрь 2026');
-    if (await panel.locator('.city-rating-gaps').count()) {
-      assert.match(await panel.locator('.city-rating-gaps').innerText(), /гостиницах|маршрут/);
-    } else {
-      assert.match(await panel.innerText(), /Росстат/);
-      assert.match(await card.innerText(), /^5,9/);
-    }
+    assert.match(await panel.innerText(), /Росстат/);
+    assert.match(await card.innerText(), /^5,9/);
+    assert.equal(await panel.locator('.rating-lead strong').innerText(), await card.innerText());
     assert.equal(await page.locator('#detail').isVisible(), false);
     const box = await panel.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= page.viewportSize().width + 1);
