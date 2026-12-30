@@ -143,7 +143,7 @@ def test_landmark_explanation_and_coverage(monkeypatch):
     day = date(2026, 12, 30)
     report = w.base.report('KZN', 12, 2026, day)
     result = w.overview(report, day)
-    assert result['score'] == 7.4 and result['coverage'] == 88
+    assert result['score'] == 7.1 and result['coverage'] == 88
     assert 'Казанский кремль' in result['components'][0]['fact']
     assert result['components'][0]['score'] == 8.2
     with TestClient(create_app(now=lambda: datetime(2026, 12, 30, tzinfo=UTC))) as client:
@@ -191,27 +191,29 @@ def test_award_can_outweigh_a_large_inventory():
         assert small <= 10
 
 
-def test_relief_and_coast_with_equal_parks():
-    def nature(relief, sea=None, desert=False, parks=6):
-        row = dict(low_m=0, high_m=relief, sea_km=sea, desert_source=desert)
-        return w.dims.landscape_score(parks, row)[0]
+def test_relief_coast_and_inland_water():
+    def nature(relief, sea=None, desert=False, river=None, lake=None):
+        row = dict(low_m=0, high_m=relief, sea_km=sea, desert_source=desert, river_km=river, lake_km=lake)
+        return w.dims.landscape_score(row)[0]
 
     assert nature(80) < nature(220) < nature(550) < nature(1000)
     assert nature(80, 5) > nature(80, 25) > nature(80, 40) == nature(80)
     assert nature(80, desert=True) == nature(250, desert=True) < nature(80)
     assert nature(80, 5, True) > nature(80, desert=True)
-    assert nature(1200, 1, parks=10) == 10
-    assert nature(10, parks=0) == 0
+    assert nature(1200, 1, river=1) == 10
+    assert nature(80, river=3) == nature(80, lake=3) == nature(80, river=3, lake=3)
+    assert nature(80, river=4) > nature(80, river=25) > nature(80)
+    assert nature(80) == 3
 
 
 def test_landscape_coverage_and_missing_snapshot(monkeypatch):
     day = date(2026, 12, 30)
     for code, inventory in w.factors.INVENTORY.items():
-        row = w.dims.landscape_for(code, day, inventory)
+        row = w.dims.landscape_for(code, day)
         assert row and row['low_m'] <= row['high_m']
         assert row['sea_km'] is None or 0 <= row['sea_km'] <= 40
-        assert not w.dims.landscape_for(code, day, {**inventory, 'lat': 0})
-    assert not w.dims.landscape_for('AER', day, None)
+        assert all(row[k] == inventory[k] for k in ('lat','lon'))
+    assert not w.dims.landscape_for('AER', TODAY)
     report = w.base.report('AER', 12, 2026, day)
     result = w.overview(report, day)
     nature = result['components'][6]
@@ -221,6 +223,22 @@ def test_landscape_coverage_and_missing_snapshot(monkeypatch):
     assert 'Пустынный' in dubai['fact'] and 'морского берега' in dubai['fact']
     monkeypatch.setattr(w.dims, 'LANDSCAPES', {})
     previous = w.overview(report, day)
-    assert previous['components'][6]['score'] == 8.4
-    assert previous['coverage'] == result['coverage']
+    assert previous['components'][6]['score'] is None
+    assert previous['coverage'] == result['coverage'] - 8
     assert previous['components'][:6] + previous['components'][7:] == result['components'][:6] + result['components'][7:]
+
+
+def test_city_parks_do_not_affect_nature(monkeypatch):
+    day = date(2026, 12, 30)
+    inventory = w.factors.INVENTORY['KZN']
+
+    def components(parks):
+        data = None if parks is None else {**inventory, 'parks': parks}
+        return w.dims.extra('KZN', 12, day, data, {'score': None})[0]
+
+    assert components(0)[0] < components(100)[0]
+    assert components(None)[2] == components(0)[2] == components(100)[2]
+    original = components(20)
+    monkeypatch.setattr(w.factors, 'GEO', {})
+    assert components(20)[2] == original[2]
+    assert components(20)[0] != original[0]

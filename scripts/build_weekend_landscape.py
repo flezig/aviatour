@@ -32,14 +32,25 @@ def fetch(cache, name, url):
     return path
 
 
-def measure(site, ocean, coast, cache):
+def waterways(cache, layer, classes):
+    url = f'https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_{layer}.zip'
+    with shapefile.Reader(str(fetch(cache, layer+'.zip', url))) as source:
+        geometries = [shape(row.shape.__geo_interface__) for row in source.iterShapeRecords()
+                      if row.record['featurecla'] in classes and row.record['scalerank'] <= 8]
+    return shapely.GeometryCollection(geometries)
+
+
+def measure(site, ocean, waters, cache):
     lat, lon = site['lat'], site['lon']
     scale = 111.195 * math.cos(math.radians(lat))
     # Only need the coastline within the study radius.
     x, y = RADIUS / scale, RADIUS / 111.195
-    edges = shapely.clip_by_rect(coast, lon-x, lat-y, lon+x, lat+y)
-    edges = shapely.transform(edges, lambda xy: (xy - [lon,lat]) * [scale,111.195])
-    km = edges.distance(shapely.Point(0,0))
+    distances = {}
+    for key, layer in waters.items():
+        edges = shapely.clip_by_rect(layer, lon-x, lat-y, lon+x, lat+y)
+        edges = shapely.transform(edges, lambda xy: (xy - [lon,lat]) * [scale,111.195])
+        km = edges.distance(shapely.Point(0,0))
+        distances[key] = round(km,1) if km <= RADIUS else None
     x0 = math.floor((lon-x+180) / 360 * SIZE / 256)
     x1 = math.floor((lon+x+180) / 360 * SIZE / 256)
 
@@ -62,7 +73,7 @@ def measure(site, ocean, coast, cache):
             samples.extend(rgb[:,0]*256 + rgb[:,1] + rgb[:,2]/256 - 32768)
     assert len(samples) > 100
     low, high = np.percentile(samples,[5,95])
-    return dict(lat=lat, lon=lon, sea_km=round(km,1) if km <= RADIUS else None,
+    return dict(lat=lat, lon=lon, **distances,
                 low_m=round(float(low)), high_m=round(float(high)))
 
 
@@ -71,10 +82,12 @@ def main(cache):
     with shapefile.Reader(str(fetch(cache, 'ocean.zip', OCEAN))) as source:
         ocean = shapely.union_all([shape(s.__geo_interface__) for s in source.iterShapes()])
     shapely.prepare(ocean)
-    coast = ocean.boundary
+    waters = dict(sea_km=ocean.boundary,
+                  river_km=waterways(cache, 'rivers_lake_centerlines', {'River','Lake Centerline'}),
+                  lake_km=waterways(cache, 'lakes', {'Lake','Alkaline Lake'}))
     rows = {}
     for code, site in json.loads((APP/'weekend_inventory.json').read_text()).items():
-        row = measure(site, ocean, coast, cache)
+        row = measure(site, ocean, waters, cache)
         if code in DESERT:
             row['desert_source'] = DESERT[code]
         rows[code] = row
