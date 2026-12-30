@@ -45,7 +45,7 @@ test('Шапка одинакова на страницах сайта, вкла
     const nav = header.getByRole('navigation', { name: 'Разделы сайта' });
     const links = nav.getByRole('link');
     const mobile = width < 900;
-    const baseLinks = ['Поиск', 'Города', 'Избранное', 'Мои поездки'].slice(mobile ? 1 : 0);
+    const baseLinks = ['Поиск', 'Куда поехать', 'Избранное', 'Мои поездки'].slice(mobile ? 1 : 0);
     const services = page.getByRole('tablist', { name: 'Что ищем' });
     const geometry = () => header.evaluate(el => [el, ...el.querySelectorAll('a')].map(link => {
       const { x, y, width, height } = link.getBoundingClientRect();
@@ -72,7 +72,7 @@ test('Шапка одинакова на страницах сайта, вкла
     await method.click();
     assert.equal(await page.locator('footer a[href="/how-we-count.html"]').isVisible(), true);
     for (const [path, current] of [
-      ['/city/', 'Города'], ['/city/kazan', 'Города'], ['/season/compare/', 'Города'],
+      ['/city/', 'Куда поехать'], ['/city/kazan', 'Куда поехать'], ['/season/compare/', 'Куда поехать'],
       ['/trip.html', 'Мои поездки'], ['/how-we-count.html', null],
       ['/about.html', null], ['/#fav', 'Избранное'], ['/', 'Поиск'],
     ]) {

@@ -22,7 +22,7 @@ from .runtime import TTLCache, RateLimiter
 from .settings import Settings
 from .upstream import Travelpayouts
 from .rules import matches, safe_search_url, safe_hotel_url, safe_stay_url, safe_tour_url, longer_stays
-from . import city_pages, city_rating, scenario_pages, season_pages, showcase, weekend, weekend_page
+from . import city_pages, city_rating, destinations, scenario_pages, season_pages, showcase, weekend, weekend_page
 from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
 from .rating_sources import RatingSources, load_reviewed_data
@@ -657,10 +657,28 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         result = await app.state.city_insights.safety({'advice_slug': slug})
         return JSONResponse(result, headers={'Cache-Control': 'public, max-age=60, s-maxage=600'})
 
+    @app.get('/api/v1/destinations')
+    def destinations_index(month: str = ''):
+        today = now().astimezone(ZoneInfo('Europe/Moscow')).date()
+        months = city_pages.month_keys(today)
+        data = destinations.directory(catalog, photos, city_tags, today, month if month in months else months[0])
+        return JSONResponse(data, headers={'Cache-Control': page_cache})
+
+    @app.get('/api/v1/destinations/ratings')
+    async def destination_ratings(month: str):
+        months = city_pages.month_keys(now().astimezone(ZoneInfo('Europe/Moscow')).date())
+        year, current = map(int, (month if month in months else months[0]).split('-'))
+        codes = sorted(weekend.factors.DAILY.keys() - {'MOW'})
+        reports = await asyncio.gather(*(monthly_city_rating(c, current, year) for c in codes), return_exceptions=True)
+        return JSONResponse({c: {k: report['weekend'][k] for k in ('score', 'coverage')}
+                             for c, report in zip(codes, reports)
+                             if isinstance(report, dict) and report['weekend']['score'] is not None},
+                            headers={'Cache-Control': page_cache})
+
     @app.get('/city/', response_class=HTMLResponse)
-    async def city_index(q: str = Query('', max_length=100), region: str = Query('all', pattern='^(all|ru|abroad)$'),
-                         guide: bool = False, page: int = Query(1, ge=1, le=10000)):
-        return HTMLResponse(city_pages.index_page(catalog, q, region, guide, page, photos=photos), headers={'Cache-Control': page_cache})
+    async def city_index(q: str = Query('', max_length=100), region: str = Query('all', pattern='^(all|ru|abroad|EU|AS|AM|AF|OC)$'),
+                         guide: bool = False, page: int = Query(1, ge=1, le=10000), country: str = ''):
+        return HTMLResponse(city_pages.index_page(catalog, q, region, guide, page, photos=photos, country=country), headers={'Cache-Control': page_cache})
 
     @app.get('/city/{name}', response_class=HTMLResponse)
     async def city_page(name: str, departure: str | None = Query(None, alias='from'), fc: str | None = None):
