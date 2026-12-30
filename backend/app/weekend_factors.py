@@ -6,7 +6,8 @@ from statistics import mean
 from . import city_rating as base
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
-VISITORS = base.load_snapshot('weekend_visitors.json')
+GEO = base.load_snapshot('weekend_geo_reviews.json')
+VISITORS = base.load_snapshot('weekend_visitors.json') | GEO
 LANDMARKS = base.load_snapshot('weekend_landmarks.json')
 INVENTORY = base.load_snapshot('weekend_inventory.json')
 # Average traveller spending per person/day in USD, including accommodation.
@@ -99,11 +100,14 @@ def visitor_ratings(code, today, score):
         adjusted = (item['total'] + 100 * average) / (n + 100)
         places.append(dict(name=item['name'], count=n, rating=item['total'] / n, adjusted=adjusted))
     weight = .25 * min(1, count / 500) * min(1, len(places) / 3)
+    if code in GEO:
+        weight *= .5
     delta = max(-.5, min(.5, weight * (mean(p['adjusted'] for p in places) - score)))
-    detail = (f"Опрос посетителей за {survey['year']} год. Оценок — {count}, мест — {len(places)}. "
+    label = "Архив отзывов Яндекс Карт за январь — июль 2023 года" if code in GEO else f"Опрос посетителей за {survey['year']} год"
+    detail = (f"{label}. Оценок — {count}, мест — {len(places)}. "
               f"Балл досуга с учётом отзывов — {base.number(round(score + delta, 2))} "
               f"вместо {base.number(round(score, 2))}.")
-    return dict(survey, places=sorted(places, key=lambda p: -p['adjusted']), count=count,
+    return dict({k: v for k, v in survey.items() if k not in ("food", "parks")}, places=sorted(places, key=lambda p: -p['adjusted']), count=count,
                 delta=delta, detail=detail)
 
 
