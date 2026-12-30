@@ -378,11 +378,12 @@ body.other-service #homeIdeas {
 }
 #homeIdeas .story {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-content: flex-end;
+  gap: 8px 28px;
   min-height: 320px;
-  padding-bottom: 6px;
+  padding: 0 24px 6px 0;
   color: white;
 }
 /* На широком экране обложка занимает весь маршрут, на телефоне только верхнюю часть. */
@@ -406,11 +407,19 @@ body.other-service #homeIdeas {
   font: 800 clamp(44px, 5.5vw, 77px)/1.04 var(--f-head);
   text-shadow: 0 1px 5px #11182752;
   letter-spacing: -0.044em;
-  margin-bottom: 10px;
 }
 #homeIdeas .story span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  white-space: nowrap;
   font: 500 15px/1.35 'Golos Text Medium', sans-serif;
   text-shadow: 0 1px 4px #0e101c99;
+}
+#homeIdeas .story .icon {
+  width: 18px;
+  height: 18px;
 }
 #homeIdeas .story:hover span {
   text-decoration: underline;
@@ -515,6 +524,8 @@ body.other-service #homeIdeas {
     position: relative;
     isolation: isolate;
     min-height: 278px;
+    justify-content: space-between;
+    gap: 8px;
     padding: 0 18px 34px;
     background: #37373c;
   }
@@ -522,8 +533,7 @@ body.other-service #homeIdeas {
     object-position: center 30%;
   }
   #homeIdeas .story strong {
-    font-size: 44px;
-    margin-bottom: 8px;
+    font-size: clamp(29px, 10.4vw, 44px);
   }
   #homeIdeas .trip-plan {
     position: relative;
@@ -531,6 +541,7 @@ body.other-service #homeIdeas {
     padding: 0 16px 3px;
   }
   #homeIdeas .story span {
+    margin-bottom: 4px;
     font-size: 14px;
   }
   #homeIdeas .day-switch button {
@@ -727,6 +738,19 @@ body.other-service #homeIdeas {
   }
   :where(#homeIdeas, #ideaPlan) .break-where b {
     font-size: 18px;
+  }
+}
+@media (max-width: 384px) {
+  #homeIdeas .story {
+    padding-inline: 14px;
+  }
+  #homeIdeas .story strong {
+    font-size: 9vw;
+  }
+  #homeIdeas .story span {
+    font-size: 13px;
+    gap: 4px;
+    margin-bottom: 2px;
   }
 }
 @media (max-width: 365px) {

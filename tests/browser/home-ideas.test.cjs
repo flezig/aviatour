@@ -63,7 +63,12 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     if (width > 760) assert.ok(photoBounds.x + photoBounds.width >= planBounds.x + planBounds.width);
     else assert.ok(planBounds.y >= photoBounds.y + photoBounds.height - 18);
     const tripAction = page.locator('#part-guide .story span');
-    assert.ok((await tripAction.boundingBox()).height < 24);
+    assert.equal(await tripAction.innerText(), 'Выбрать даты');
+    const actionBounds = await tripAction.boundingBox();
+    const cityBounds = await page.locator('#part-guide .story strong').boundingBox();
+    assert.ok(actionBounds.height < 24);
+    assert.ok(actionBounds.x > cityBounds.x + cityBounds.width);
+    assert.ok(actionBounds.y + actionBounds.height <= cityBounds.y + cityBounds.height + 1);
     await tripAction.click();
     assert.equal(await page.locator('#ideaTitle').textContent(), 'Стамбул');
     await close();
