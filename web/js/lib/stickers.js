@@ -1,17 +1,4 @@
 const SHAPES = {
-  weekend: `
-    <path fill="#244773" d="M6 12 32 5l11 27-28 9z"/>
-    <path fill="#416cb6" d="M6 11h32l-3 25-7 7H3z"/>
-    <path fill="#d3e0f3" d="M5.3 18h31.8l-2.3 17-7.5 7H2.6z"/>
-    <path fill="#88a7d4" d="m27.3 42 1.1-8 6.4 1z"/>
-    <path fill="#4772b6" d="m12 24 6 0-.6 5h-6zm10 0h6l-.6 5h-6z"/>`,
-  budget: `
-    <path fill="#568e7c" d="m4 16 27-12 7 13-32 4z"/>
-    <path fill="#bacfb1" d="m12 17 25-9 6 13-31 6z"/>
-    <path fill="#356e60" d="m4 17 38 1-3 22H7z"/>
-    <path fill="#81aa91" d="m4 17 29 10 9-9z"/>
-    <path fill="#b2cab3" d="m32 25 12-.5-1 7.5H31z"/>
-    <circle cx="35" cy="28.5" r="1.4" fill="#356e60"/>`,
   sea: `
     <path fill="#e0a858" d="m29 4 6 21-16-1z"/>
     <path fill="#e3c890" d="m15 9 3 16-11 1z"/>
@@ -39,20 +26,19 @@ const SHAPES = {
     <path fill="#85612e" d="M16 16V8l3-3h10l3 3v8h-4V9h-8v7Z"/>
     <path fill="#d6a75e" d="M4 14h39v24l-4 4H7Z"/>
     <path fill="#ae803e" d="M4 14 15 21l-8 21Zm39 0v24l-4 4-4-24Z"/>`,
-  recent: `
-    <path fill="#506784" d="M14 4h20l11 12v16L32 44H15L3 33V16Z"/>
-    <path fill="#8da6bf" d="M14 4 3 33l12 11 4-32Z"/>
-    <path fill="#edf3f6" d="M22 12h4v12l9 5-2 3-11-6Z"/>`,
 };
 
+const drawings = { weekend: 'weekender', longWeekend: 'calendar', budget: 'wallet' };
+
 export function sticker(key) {
-  return `<svg class="sticker" viewBox="0 0 48 48" aria-hidden="true">${SHAPES[key] ?? SHAPES.weekend}</svg>`;
+  if (drawings[key]) return `<img class="sticker" src="/idea-${drawings[key]}.svg" alt="">`;
+  return `<svg class="sticker" viewBox="0 0 48 48" aria-hidden="true">${SHAPES[key]}</svg>`;
 }
 
 // Какая наклейка у подборки главной.
 export function rowSticker(row) {
   if (row.key.startsWith('weekend')) return 'weekend';
   if (row.key.startsWith('budget')) return 'budget';
-  if (row.key === 'holidays') return row.title === 'Новогодние каникулы' ? 'holidays' : 'weekend';
-  return SHAPES[row.key] ? row.key : 'weekend';
+  if (row.key === 'holidays') return row.title === 'Новогодние каникулы' ? 'holidays' : 'longWeekend';
+  return Object.hasOwn(SHAPES, row.key) ? row.key : null;
 }

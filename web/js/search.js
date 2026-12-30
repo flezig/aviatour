@@ -667,7 +667,7 @@ function renderResults() {
   const links = `${back}<button type="button" class="chip chip--fav" data-action="favorites">${icon('heart')}Избранное <span id="favCount">${state.favs.size}</span></button>`;
   const focused = searchShortcuts.contains(document.activeElement) ? document.activeElement : null;
   section.innerHTML = `<div class="results-head"><h2>${esc(title)}</h2>${tools}${links}</div>${body}`;
-  if (status === 'done') addCollections(section, [...state.shown.values()], q.budget, o => openDetail(o, collection?.key));
+  if (status === 'done') addCollections(section, [...state.shown.values()], q.budget, o => openDetail(o, collection?.key), state.fromNames);
   // На телефоне условия открываются под кнопкой. Переносим те же элементы вместе с обработчиками.
   if (!collection && mobileResults.matches) {
     if ($('resultFilters')) $('resultFilters').prepend(searchShortcuts);
@@ -870,11 +870,17 @@ function stampTile(offer, row, note, photos) {
       ${note ? `<p class="tile-note">${note}</p>` : ''}
     </div>${openButton(offer, row)}</article>`;
 }
-function rowSection(key, title, hint, tiles, action, pass = false, mark = 'weekend', controls = '') {
+function rowSection(key, title, hint, tiles, pass = false, mark = null, controls = '') {
   const label = pairLabel(key);
+  const heading = key === 'recent' ? esc(title) :
+    `<button type="button" class="row-all" data-row-all="${esc(key)}" title="Все варианты: ${esc(title)}">${esc(title)}</button>`;
   return `<section class="row" data-feed="${esc(key)}" aria-labelledby="row-${key}">
-    <div class="row-head">${pass ? '' : `<span class="row-mark">${sticker(mark)}</span>`}<h2 id="row-${key}">${esc(title)}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}${action}</div>
-    ${controls}<div class="strip ${pass ? 'strip--pass' : 'strip--stamps'}">${tiles}</div>
+    <div class="row-head">${pass || !mark ? '' : `<span class="row-mark">${sticker(mark)}</span>`}<h2 id="row-${key}">${heading}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}</div>
+    ${controls}<div class="row-rail">
+      <div id="strip-${key}" class="strip ${pass ? 'strip--pass' : 'strip--stamps'}">${tiles}</div>
+      <button type="button" class="row-step" data-step="-1" aria-controls="strip-${key}" aria-label="Предыдущие варианты" hidden>${icon('arrow-left')}</button>
+      <button type="button" class="row-step" data-step="1" aria-controls="strip-${key}" aria-label="Следующие варианты" hidden>${icon('arrow-right')}</button>
+    </div>
     <div class="compare-prompt"${label ? '' : ' hidden'}>
       <span class="compare-count">${icon('heart')}Выбрано 2 поездки</span>
       <button type="button" class="btn-primary" data-compare-row="${esc(key)}" aria-haspopup="dialog" aria-controls="pairComparison"><span>${esc(label)}</span></button>
@@ -898,7 +904,7 @@ function recentRow(photos = portraitGroup()) {
     state.recentOffers.set(offer.id, offer);
     return stampTile(offer, 'recent', recentPriceNote(item, now), photos);
   }).join('');
-  return rowSection('recent', 'Продолжить планирование', '', tiles, '', false, 'recent');
+  return rowSection('recent', 'Продолжить планирование', '', tiles);
 }
 function showcaseRow(row, weekends, shown, photos) {
   const offers = rowOffers(row);
@@ -914,8 +920,7 @@ function showcaseRow(row, weekends, shown, photos) {
     return `<button type="button" data-weekend="${esc(period.key)}" aria-pressed="${period.key === row.key}">${esc(date)}</button>`;
   }).join('');
   const controls = periods ? `<div class="weekend-periods" role="group" aria-label="Даты выходных">${periods}</div>` : '';
-  const action = `<button type="button" class="row-all" data-row-all="${esc(row.key)}" aria-label="Все варианты: ${esc(row.title)}">Все</button>`;
-  return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, action, row.kind === 'pass', rowSticker(row), controls);
+  return rowSection(row.key, periods ? 'На выходные' : row.title, periods ? '' : row.hint, tiles, row.kind === 'pass', rowSticker(row), controls);
 }
 
 function directionList(catalog = false) {
@@ -959,7 +964,54 @@ function moreRows(rows) {
     <span class="more-photos" aria-hidden="true">${photos}</span>
     Ещё ${rows.length} ${plural(rows.length, 'подборку', 'подборки', 'подборок')}</button>`;
 }
+// У заголовка остаётся прямой переход к выдаче. На последнем экране он доступен и по правой стрелке.
+function syncSteps(strip) {
+  const rail = strip.parentElement;
+  const prev = rail.querySelector('[data-step="-1"]'), next = rail.querySelector('[data-step="1"]');
+  const end = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+  const all = rail.closest('.row').querySelector('.row-all');
+  const focused = document.activeElement;
+  prev.hidden = strip.scrollLeft <= 1;
+  next.hidden = end && !all;
+  const label = end && all ? all.title : 'Следующие варианты';
+  if (next.getAttribute('aria-label') !== label) {
+    next.setAttribute('aria-label', label);
+    next.title = label;
+  }
+  next.toggleAttribute('data-open-list', end && !!all);
+  if (prev.hidden && focused === prev) next.focus({ preventScroll: true });
+  if (next.hidden && focused === next) prev.focus({ preventScroll: true });
+}
+const railSize = new ResizeObserver(entries => {
+  for (const { target: strip } of entries) {
+    if (!strip.isConnected || !strip.offsetWidth) continue;
+    const photo = strip.querySelector('.portrait');
+    if (!photo) continue;
+    const rail = strip.parentElement;
+    const bounds = rail.getBoundingClientRect();
+    const image = photo.getBoundingClientRect();
+    rail.style.setProperty('--photo-middle', (image.top - bounds.top + image.height / 2) + 'px');
+    const last = strip.lastElementChild.getBoundingClientRect();
+    let inset = Math.max(0, bounds.right - last.right - strip.scrollLeft);
+    if (strip.classList.contains('strip--stamps') && strip.children.length > 1) {
+      // Если виден только край следующего фото, ставим стрелку на стыке карточек.
+      const stride = strip.children[1].offsetLeft - strip.children[0].offsetLeft;
+      const peek = bounds.width % stride;
+      if (peek < 76 && bounds.width >= stride) inset = Math.max(inset, peek + (stride - photo.offsetWidth) / 2);
+    }
+    rail.style.setProperty('--rail-end', inset + 'px');
+    syncSteps(strip);
+  }
+});
+function observeRails() {
+  railSize.disconnect();
+  for (const strip of $('showcase').querySelectorAll('.row-rail .strip')) railSize.observe(strip);
+}
 function renderShowcase() {
+  renderShowcaseRows();
+  observeRails();
+}
+function renderShowcaseRows() {
   const section = $('showcaseRows'), tickets = $('departureRow');
   const mixed = !state.query.origin;
   for (const tile of $('startCities').children) {
@@ -1012,7 +1064,7 @@ function renderShowcase() {
   }).join('');
   const empty = !mixed && !departures && !rows ? statusPanel('send', 'Подборок пока нет', 'Для этого города вылета не нашлось поездок на ближайшие недели. Попробуйте поиск в форме выше.') : '';
   section.innerHTML = recent + rows + more + empty + (mixed || state.homeStatus === 'partial' ? '' : directionList());
-  if (state.homeStatus === 'done' && !mixed) addCollections(section, [...state.home.offers.values()], null, o => openDetail(o));
+  if (state.homeStatus === 'done' && !mixed) addCollections(section, [...state.home.offers.values()], null, o => openDetail(o), state.fromNames);
   $('resultsStatus').textContent = mixed && !departures ? 'Выберите город вылета' : 'Подборки загружены';
 }
 // До выбора города не делаем предположений о маршруте, ценах и местоположении.
@@ -1850,6 +1902,9 @@ window.addEventListener('pageshow', event => {
   }
   restoreCatalog();
 });
+$('showcase').addEventListener('scroll', event => {
+  if (event.target.matches('.row-rail .strip')) syncSteps(event.target);
+}, { capture: true, passive: true });
 $('showcase').addEventListener('wheel', event => {
   if (!event.cancelable || event.ctrlKey || event.shiftKey || !event.target.closest('.strip')) return;
   const mode = event.deltaMode;
@@ -1898,6 +1953,7 @@ $('showcase').addEventListener('click', (event) => {
       const shown = new Set(state.weekendReservedCities);
       const photos = portraitGroup(other.map(photo => photo.dataset.view || photo.dataset.cityCode));
       current.outerHTML = showcaseRow(selected, weekends, shown, photos);
+      observeRails();
       $('showcase').querySelector('[data-weekend][aria-pressed="true"]').focus({ preventScroll: true });
     }
     return;
@@ -1912,6 +1968,19 @@ $('showcase').addEventListener('click', (event) => {
     compare.focus({ preventScroll: true });
     history.pushState({ compareRow: compare.dataset.compareRow }, '');
     syncComparison();
+    return;
+  }
+  const step = event.target.closest('.row-step');
+  if (step) {
+    if (step.hasAttribute('data-open-list')) {
+      step.closest('.row').querySelector('.row-all').click();
+      return;
+    }
+    const strip = $(step.getAttribute('aria-controls'));
+    const stride = strip.children[1]?.offsetLeft - strip.firstElementChild.offsetLeft || strip.clientWidth;
+    const count = Math.max(1, Math.floor((strip.parentElement.clientWidth + stride - strip.firstElementChild.offsetWidth) / stride));
+    strip.scrollBy({ left: Number(step.dataset.step) * count * stride,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     return;
   }
   const all = event.target.closest('[data-row-all]');

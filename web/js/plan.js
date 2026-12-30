@@ -3,8 +3,8 @@ import { ticketLink } from './lib/links.js';
 import { $, esc, adMark } from './lib/ui.js';
 import { portrait, loadPortraits } from './lib/portrait.js';
 import { goal } from './lib/measure.js';
-import { daysLabel, fmtDate, fmtDay, moneyHtml, nightsLabel, zoned, addDays, localZone } from './lib/format.js';
-import { budget, countdown, decodeTrip, savedTrips, saveTrip, tripDates, tripPath } from './lib/trip.js';
+import { daysLabel, fmtDate, fmtDay, fmtRange, fmtTime, moneyHtml, nightsLabel, zoned, addDays, localZone } from './lib/format.js';
+import { budget, countdown, decodeTrip, savedTrips, watchSavedTrips, saveTrip, tripDates, tripPath } from './lib/trip.js';
 import { localActivities, planCatalog } from './lib/plan-links.js';
 import { cityRating } from './lib/city-rating.js';
 
@@ -16,15 +16,66 @@ const main = $('plan');
 let plan, catalogue, stored;
 const dateTime = (value, zone) => esc(fmtDate(new Date(value), zone, true));
 
-function planRating(p) {
-  return cityRating(p.cityCode, zoned(new Date(p.arrive), p.zone), p.fromCode, p.city);
+function planRating(p, onPhoto = false) {
+  return cityRating(p.cityCode, zoned(new Date(p.arrive), p.zone), p.fromCode, p.city, undefined, { onPhoto });
+}
+
+function tripLabel(p) {
+  const start = new Date(p.out), end = new Date(p.back);
+  const a = zoned(start, p.fromZone), b = zoned(end, p.zone);
+  if (a.year !== b.year) return fmtDate(start, p.fromZone) + ' – ' + fmtDate(end, p.zone);
+  return fmtRange(start, end, p.fromZone, p.zone) + (a.year !== zoned(new Date(), p.fromZone).year ? ' ' + a.year : '');
+}
+
+function tripCover(p, current) {
+  const time = fmtTime(new Date(p.out), p.fromZone);
+  const departure = current ? 'Поездка уже началась' : esc(p.from) + ', вылет в ' + time;
+  return `<article class="trip-cover">
+    <a class="plan-list-item" href="${esc(tripPath(p))}">
+      <div><strong>${esc(tripLabel(p))}</strong><h2>${esc(p.city)}</h2><span data-departure>${departure}</span></div>
+      <span class="open-plan">Открыть план</span>
+    </a>${planRating(p, true)}
+  </article>`;
+}
+
+function tripGroup(title, trips) {
+  if (!trips.length) return '';
+  return `<section class="trip-group"><h2>${title}</h2><div class="trip-grid">${trips.map(p =>
+    `<article><a class="plan-list-item" href="${esc(tripPath(p))}">
+      ${portrait(p.cityCode, p.city)}<span><b>${esc(p.city)}</b><small>${esc(tripLabel(p))}</small></span>
+    </a>${planRating(p, true)}</article>`).join('')}</div></section>`;
+}
+
+function fillCover(p, current) {
+  const cover = main.querySelector('.trip-cover');
+  const src = p.cityCode === 'IST' ? '/photos/ideas/IST.jpg' : '/photos/' + p.cityCode + '.jpg';
+  const image = new Image();
+  image.alt = '';
+  image.onload = () => cover.prepend(image);
+  image.src = src;
+  if (!current) {
+    fetch('/data/origins.json').then(r => r.ok ? r.json() : null).then(data => {
+      const city = data?.cities?.find(c => c.name === p.from);
+      if (city?.from) cover.querySelector('[data-departure]').textContent =
+        'Вылет из ' + city.from + ' в ' + fmtTime(new Date(p.out), p.fromZone);
+    }).catch(() => {}); // Вне сети остаётся название города в именительном падеже.
+  }
 }
 
 function listPlans(invalid) {
-  const trips = savedTrips();
+  const trips = savedTrips().sort((a, b) => Date.parse(a.out) - Date.parse(b.out));
+  const now = Date.now();
+  const [first, ...later] = trips.filter(p => Date.parse(p.back) > now);
+  const past = trips.filter(p => Date.parse(p.back) <= now).reverse();
+  const current = first && Date.parse(first.out) <= now;
+  document.title = 'Мои поездки — Aviator';
+  main.className = trips.length ? 'trip-index' : 'trip-main';
   main.innerHTML = `<h1>Мои поездки</h1>${invalid ? '<p role="status">Ссылка на поездку повреждена. Попросите отправить её ещё раз.</p>' : ''}
-    ${trips.length ? trips.map(p => `<article class="card"><a class="plan-list-item" href="${esc(tripPath(p))}">${portrait(p.cityCode, p.city)}<span><b>${esc(p.city)}</b>
-    <small>${esc(p.from)}, ${esc(tripDates(p).label)}</small></span></a>${planRating(p)}</article>`).join('') : '<p>Сохраните поездку после перехода за билетом. Здесь будут её даты и план.</p><a class="btn-inline" href="/">Найти поездку</a>'}`;
+    ${first ? tripCover(first, current) : ''}
+    ${tripGroup('Следующие поездки', later)}
+    ${tripGroup('Прошедшие поездки', past)}
+    ${trips.length ? '' : '<p>Сохраните поездку после перехода за билетом. Здесь будут её даты и план.</p><a class="btn-inline" href="/">Найти поездку</a>'}`;
+  if (first) fillCover(first, current);
 }
 
 function updateLinks() {
@@ -79,6 +130,7 @@ async function showWeather(p) {
 function render() {
   plan = decodeTrip(location.hash);
   if (!plan) { listPlans(Boolean(location.hash)); return; }
+  main.className = 'trip-main';
   stored = savedTrips().some(p => p.id === plan.id && tripPath(p) === tripPath(plan));
   const dates = tripDates(plan), route = airportRoutes[plan.toCode];
   document.title = plan.city + ' — Моя поездка — Aviator';
@@ -134,9 +186,9 @@ main.addEventListener('click', async event => {
   if (a) goal('affiliate_click', { partner:a.dataset.partner, block:a.dataset.block, city:plan.cityCode, variant:reportVariant() });
 });
 window.addEventListener('hashchange', render);
-window.addEventListener('pageshow', () => { if (!location.hash) render(); });
+watchSavedTrips(() => { if (!location.hash) render(); });
 function tick() { if (plan && $('countdown')) $('countdown').textContent = countdown(plan); }
 document.addEventListener('visibilitychange', tick);
 setInterval(tick, 60000);
 loadPortraits();
-render();
+if (location.hash) render();

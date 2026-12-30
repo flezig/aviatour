@@ -7,7 +7,7 @@ const board = $('homeIdeas'),
   dialog = $('ideaPlan');
 let day = 0,
   route = 0,
-  range = 0,
+  targetTemp = 28,
   month,
   originCode = '';
 const favourites = new Set();
@@ -33,6 +33,9 @@ function render() {
       return content ? '<section id="part-' + id + '">' + content + '</section>' : '';
     })
     .join('');
+  updateClimate();
+  warmClimate.disconnect();
+  if (!navigator.connection?.saveData) warmClimate.observe($('part-climate'));
 }
 function modal(content) {
   dialog.innerHTML =
@@ -61,10 +64,8 @@ const links = (items, att, current) =>
   items
     .map((s, i) => '<button data-' + att + '="' + i + '" aria-pressed="' + (i === current) + '">' + s + '</button>')
     .join('');
-const temp = (code, m) => {
-  const n = Math.round(discover.weather[code].t[m]);
-  return (n > 0 ? '+' : '') + String(n).replace('-', '−') + '°';
-};
+const degrees = n => (n > 0 ? '+' : '') + String(n).replace('-', '−') + '°';
+const temp = (code, m) => degrees(Math.round(discover.weather[code].t[m]));
 const head = (title, side = '') => '<div class="ih"><h2>' + title + '</h2>' + side + '</div>';
 const trips = [
   [
@@ -115,6 +116,18 @@ const trips = [
 ];
 const mapSearch = (id, q) => 'https://yandex.ru/maps/?text=' + encodeURIComponent(name(id) + ' ' + q);
 const external = ' target="_blank" rel="noopener noreferrer"';
+function climateCities() {
+  return discover.seasonal.filter(code => Number.isFinite(discover.weather[code].t[month]));
+}
+function temperatureControl() {
+  const values = climateCities().map(code => Math.round(discover.weather[code].t[month]));
+  if (!values.length) return '';
+  const min = Math.min(...values), max = Math.max(...values);
+  targetTemp = Math.max(min, Math.min(max, targetTemp));
+  return `<label class="temperature">Днём около <strong>${degrees(targetTemp)}</strong>
+    <input id="weatherTemp" type="range" min="${min}" max="${max}" value="${targetTemp}"
+      aria-label="Температура днём" aria-valuetext="${degrees(targetTemp)}C"></label>`;
+}
 function climate() {
   const options = monthNames
     .map((name, i) => '<option value="' + i + '"' + (month === i ? ' selected' : '') + '>' + name + '</option>')
@@ -126,43 +139,63 @@ function climate() {
     '<select id="weatherMonth" aria-label="Месяц поездки">' +
     options +
     '</select></label>';
-  const modes =
-    '<div class="weather-modes" role="group" aria-label="Погода">' +
-    links(['В тепло', 'Для прогулок', 'За прохладой'], 'range', range) +
-    '</div>';
+  const modes = '<div class="weather-modes">' + temperatureControl() + '</div>';
   return (
     head(picker, modes) +
     '<div class="seasons" aria-live="polite">' +
-    climateResults() +
-    '</div>'
+    '<div class="tiles"></div><p class="shortnote">Средний дневной максимум за 1991–2020 годы по данным WMO и Meteostat.</p></div>'
   );
 }
-function climateResults() {
-  // Показываем четыре города с дневным максимумом ближе всего к выбранной температуре.
-  const all = discover.seasonal.filter((code) => Number.isFinite(discover.weather[code].t[month]));
-  const t = (c) => discover.weather[c].t[month],
-    goal = [28, 19, 0][range],
-    order = all.sort((a, b) => Math.abs(t(a) - goal) - Math.abs(t(b) - goal)).slice(0, 4);
-  return (
-    '<div class="tiles">' +
-    order
-      .map(
-        (c) =>
-          '<button data-season-place="' +
-          c +
-          '">' +
-          pictures(c) +
-          '<span><b>' +
-          name(c) +
-          '</b><strong>' +
-          temp(c, month) +
-          '</strong></span></button>'
-      )
-      .join('') +
-    '</div><p class="shortnote">Средний дневной максимум за 1991–2020 годы по данным WMO и Meteostat. Ближе всего к ' +
-    ['+28', '+19', '0'][range] +
-    ' °C из городов в подборке.</p>'
-  );
+
+// Миниатюры остаются в памяти, пока открыта страница. У полной фотографии есть отдельная ссылка в плане.
+const climateCards = new Map();
+function climateCard(code) {
+  if (!climateCards.has(code)) {
+    const button = document.createElement('button');
+    button.dataset.seasonPlace = code;
+    button.innerHTML = '<img alt=""><span><b></b><strong></strong></span>';
+    button.querySelector('b').textContent = name(code);
+    const img = button.querySelector('img');
+    img.fetchPriority = 'low';
+    img.src = '/photos/s/' + code + '.webp';
+    const ready = img.decode().catch(() => {
+      img.src = cities[code].img;
+      return img.decode().catch(() => { img.style.visibility = 'hidden'; });
+    });
+    climateCards.set(code, { button, ready });
+  }
+  return climateCards.get(code);
+}
+const warmClimate = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  warmClimate.disconnect();
+  discover.seasonal.forEach(climateCard);
+}, { rootMargin: '360px' });
+
+let climateRevision = 0;
+async function updateClimate() {
+  const revision = ++climateRevision;
+  const tiles = board.querySelector('.seasons .tiles');
+  const distance = code => Math.abs(discover.weather[code].t[month] - targetTemp);
+  const codes = climateCities().sort((a, b) => distance(a) - distance(b)).slice(0, 4);
+  const cards = codes.map(climateCard);
+  // При быстром движении ползунка показываем только последний выбор и не убираем старые фото до загрузки новых.
+  if (tiles.childElementCount) {
+    await Promise.all(cards.map(card => card.ready));
+    if (revision !== climateRevision) return;
+  }
+  if (!tiles.childElementCount) tiles.textContent = '';
+  if (!codes.length) {
+    tiles.textContent = 'За этот месяц нет данных.';
+    return;
+  }
+  cards.forEach(({ button }, index) => {
+    const value = button.querySelector('strong');
+    const text = temp(codes[index], month);
+    if (value.textContent !== text) value.textContent = text;
+    if (tiles.children[index] !== button) tiles.insertBefore(button, tiles.children[index] || null);
+  });
+  while (tiles.childElementCount > cards.length) tiles.lastElementChild.remove();
 }
 function dayPlan(d = day) {
   const [id, days] = trips[route];
@@ -276,7 +309,15 @@ board.addEventListener('change', (e) => {
   if (e.target.id !== 'weatherMonth') return;
   month = Number(e.target.value);
   board.querySelector('.month-word span').textContent = months[month];
-  board.querySelector('.seasons').innerHTML = climateResults();
+  board.querySelector('.weather-modes').innerHTML = temperatureControl();
+  updateClimate();
+});
+board.addEventListener('input', ({ target }) => {
+  if (target.id !== 'weatherTemp') return;
+  targetTemp = target.valueAsNumber;
+  target.setAttribute('aria-valuetext', degrees(targetTemp) + 'C');
+  board.querySelector('.temperature strong').textContent = degrees(targetTemp);
+  updateClimate();
 });
 const fmtRub = (value) =>
   Math.round(value)
@@ -640,13 +681,6 @@ board.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.range !== undefined) {
-    range = Number(d.range);
-    for (const option of board.querySelectorAll('[data-range]'))
-      option.setAttribute('aria-pressed', String(option === b));
-    board.querySelector('.seasons').innerHTML = climateResults();
-    return;
-  }
   if (d.guideCity !== undefined) {
     switchGuide(Number(d.guideCity));
     return;

@@ -229,3 +229,29 @@ test('широкая таблица маршрутов прокручивает�
   assert.equal(await scroller.evaluate(el => el.scrollWidth > el.clientWidth), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
+
+test('На фото города только цветной балл, он не перекрывает цену', async t => {
+  for (const [engine,width] of [[chromium,1280],[webkit,320]]) {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport:{width,height:770},isMobile:width===320});
+    await page.route('**/api/v1/search/web?*',r=>r.fulfill({json:{offers:[{
+      source:'LIVE',currency:'RUB',city_code:'KZN',price_minor:12100000,
+      departure_at:new Date(Date.now()+86400000).toISOString(),
+    }]}}));
+    await page.route('**/api/v1/destinations/ratings?*',r=>r.fulfill({json:{}}));
+    await page.goto(base+'/city/?q=Казань');
+    const card = page.locator('[data-city=KZN]');
+    await card.locator('em').waitFor({timeout:8000});
+    const badge = card.locator('.destination-score');
+    await badge.waitFor({timeout:5000});
+    const price = await card.locator('em').boundingBox(), score = await badge.boundingBox();
+    assert.ok(price.x + price.width <= score.x || score.y + score.height <= price.y);
+    assert.doesNotMatch(await card.locator('..').innerText(),/%/);
+    const color = await badge.evaluate(el=>getComputedStyle(el).backgroundColor);
+    await card.click();
+    const label = page.locator('.city-rating').first();
+    assert.doesNotMatch(await label.innerText(),/%/);
+    assert.equal(await label.locator('.city-rating-value').evaluate(el=>getComputedStyle(el).backgroundColor),color);
+  }
+});

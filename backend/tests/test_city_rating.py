@@ -23,7 +23,9 @@ def test_real_components_explicit_gaps_and_time_limits():
     assert "8 034,98 ₽" in costs["detail"] and "7 286,28 ₽" in costs["detail"]
     december = rating.report("KZN", 12, 2026, TODAY)
     assert december["score"] == 7.0 and "10 784 ₽" in december["components"][1]["trip_detail"]
-    assert rating.survey_cost("Казань", 2026, 12, date(2027, 1, 1)) is None
+    assert rating.survey_cost("Казань", 2026, 11, date(2027, 1, 1)) is None
+    assert rating.survey_cost("Казань", 2026, 12, date(2027, 1, 1))["comparison_period"] == "21.12.2026"
+    assert rating.survey_cost("Казань", 2027, 2, date(2027, 3, 1)) is None
     assert rating.survey_cost("Казань", 2026, 8, TODAY) is None
     january = rating.report("KZN", 1, None, TODAY)
     assert january["year"] == 2027 and january["available"] == 3

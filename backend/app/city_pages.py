@@ -308,7 +308,7 @@ HEAD = '''<!doctype html>
     <div class="top wrap">
       <a class="brand" href="/" aria-label="Aviator, к поиску"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plane"></use></svg></span>Aviator</a>
       <nav class="nav" aria-label="Разделы сайта">
-        <a href="/">Поиск</a>
+        <a href="/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>Поиск</a>
         <a href="/city/"{cities_current}><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg>Куда поехать</a>
         <a href="/#fav"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg>Избранное</a>
         <a href="/trip.html"><svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg><span><span class="nav-extra">Мои </span>поездки</span></a>
@@ -370,9 +370,12 @@ def population(city):
     return f', население {group(value["value"])} ({value["year"]}, <a href="https://www.wikidata.org/wiki/{esc(city["qid"])}" target="_blank" rel="noopener">Wikidata</a>)'
 
 
-def page(catalog, city, origin=None, parts=None, route=False):
+def page(catalog, city, origin=None, parts=None, route=False, *, period=None, today=None):
     from .city_rating import badge
-    month = datetime.now(ZoneInfo(city['timezone'] or 'UTC')).month
+    if period:
+        year, month = map(int, period.split('-'))
+    else:
+        year, month = None, datetime.now(ZoneInfo(city['timezone'] or 'UTC')).month
     name = city['name']
     url = f'{SITE}/route/{slug(origin["name"])}-{city["slug"]}' if route else f'{SITE}/city/{city["slug"]}'
     if origin is None:
@@ -410,7 +413,7 @@ def page(catalog, city, origin=None, parts=None, route=False):
       <div class="city-head">
         <p class="city-code"><b>{esc(city['code'])}</b>, {esc(city['country'])}{population(city)}</p>
         <h1>{heading}</h1>
-        {badge(city['code'],month,origin)}
+        {badge(city['code'], month, origin, year=year, today=today)}
         <div class="fares" id="fares" aria-live="polite">{parts['price']}</div>
       </div>
     </section>

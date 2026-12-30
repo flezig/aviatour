@@ -67,9 +67,25 @@ export function savedTrips() {
   const list = read(savedKey);
   return Array.isArray(list) ? list.filter(valid) : [];
 }
+const changes = new EventTarget();
+
+export function watchSavedTrips(update) {
+  const sync = () => update(savedTrips().length > 0);
+  changes.addEventListener('save', sync);
+  window.addEventListener('storage', event => {
+    if (event.key === savedKey || event.key === null) sync();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) sync();
+  });
+  sync();
+}
+
 export function saveTrip(plan) {
   if (!valid(plan)) return false;
-  return write(savedKey, [plan, ...savedTrips().filter(p => p.id !== plan.id)]);
+  const stored = write(savedKey, [plan, ...savedTrips().filter(p => p.id !== plan.id)]);
+  if (stored) changes.dispatchEvent(new Event('save'));
+  return stored;
 }
 export function firstPrompt(id) {
   const stored = read(askedKey);

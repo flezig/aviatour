@@ -26,3 +26,24 @@ def test_country_and_region_fallback():
     page = city_pages.index_page(catalog, photos=set(), country='TR')
     assert 'data-city="IST"' in page and 'data-city="MOW"' not in page
     assert 'country=TR' in page
+
+
+def test_nature_without_prices_and_expired_budgets():
+    catalog = city_pages.load()
+    for period, day in [('2026-12', date(2026,12,31)), ('2027-01', date(2027,1,1)),
+                        ('2027-02', date(2027,2,28)), ('2027-03', date(2027,3,1))]:
+        rows = destinations.directory(catalog, set(), {}, day, period)['cities']
+        assert all(0 <= c['nature'] <= 10 for c in rows)
+        ru = {c['code']: c for c in rows if c['cc'] == 'RU'}
+        assert len(ru) >= 243
+        assert all('forest_pct' in destinations.dimensions.LANDSCAPES[k] for k in ru)
+        assert ru['AER']['nature'] == 10
+        assert 'mountains' in ru['KJA']['tags']
+        badge = destinations.city_rating.badge('FTA', 1, year=2027, today=day)
+        assert 'Природа' in badge and 'year=2027#nature' in badge
+        assert any('score' not in c for c in ru.values())
+        if period != '2027-03':
+            assert sum('score' in c for c in ru.values()) >= 93
+            assert ru['KJA']['coverage'] == 40
+        else:
+            assert 'rub' not in ru['KJA'] and 'score' not in ru['KJA']

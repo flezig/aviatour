@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from . import city_rating as base, season_pages as season
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
-from .weekend_dimensions import LABELS
+from .weekend_dimensions import KEYS, LABELS, landscape_for
 from .weekend import LEISURE_METHOD, PROFILES, assess
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
@@ -112,8 +112,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {choices("Что важнее", {k: v[0] for k, v in PROFILES.items()}, "profile", profile)}
 {choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
-<strong class="wk-total">{result}</strong>{'<span> / 10</span>' if total is not None else ''}
-<span>Данные на {data['coverage']}%</span>
+<strong class="wk-total"{base.score_tone(total)}>{result}</strong>{'<span> / 10</span>' if total is not None else ''}
 {f'<p class="wk-hint">{summary}</p>' if summary else ''}
 <div data-interests="{' '.join(data['themes'])}"></div>
 {calendar_html}
@@ -200,10 +199,22 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         <output aria-live="polite"></output></div>'''
     cards = []
     details = [leisure, cost, climate, mobility, *(esc(text) for text in data['details'])]
+    if landscape_for(code, today):
+        details[KEYS.index('nature')] += ('<p>Городские парки учитываются в досуге и атмосфере. Для оценки природы отбрасываем по 5% самых высоких и низких точек суши. '
+                       'Море даёт до 2,5 балла, ближайшая река или озеро — до 1,5. '
+                       'Национальный парк и водопад дают до одного балла каждый. Расстояния считаем по прямой от точки города. Для парка берём точку из справочника, до входа путь может отличаться. В пределах 10 км прибавка полная, затем убывает до нуля на 40 км. Карты неполны, особенно для небольших объектов. '
+                       'За леса добавляем до 2 баллов пропорционально доле леса на суше, максимум при 60% и выше. '
+                       'При перепаде от 300 до 800 м прибавка растёт от 0 до 2,5 балла. '
+                       'Без моря при перепаде ниже 150 м вычитаем до одного балла, при 100 м и меньше — один. '
+                       'Ближе к морю снижение за равнину уменьшается до нуля в 10 км от берега. '
+                       'За подтверждённую пустыню вычитаем 1,8 вместо поправки за равнину. '
+                       'Это редакционная оценка разнообразия ландшафта. Максимум — 10 баллов. '
+                       '<a href="/credits.html#landscape">Источники геоданных</a></p>')
     for label, weight, score, detail in zip(LABELS, data['weights'], data['scores'], details, strict=True):
         value = '—' if score is None else number(round(score, 1))
         bar = f'<meter min="0" max="10" value="{score:.2f}" aria-label="{label}"></meter>' if score is not None else '<span></span>'
-        cards.append(f'<details class="wk-row"><summary>{label}{bar}<b>{value}</b></summary>'
+        anchor = ' id="nature"' if label == LABELS[KEYS.index('nature')] else ''
+        cards.append(f'<details class="wk-row"{anchor}><summary>{label}{bar}<b>{value}</b></summary>'
                      f'<div>Вес — {weight}%. {detail}</div></details>')
     body += f'''<div class="wk-rows">{"".join(cards)}</div>
 {safety_html(data["safety"], city["country_code"])}

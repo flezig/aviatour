@@ -36,6 +36,78 @@ async function rect(page, selector) {
   return box;
 }
 
+test('Ссылка на поездки появляется после сохранения и обновляется между вкладками', async t => {
+  for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({ viewport: { width, height: 850 }, isMobile: width < 400, hasTouch: width < 400 });
+    const page = await context.newPage();
+    const other = await context.newPage();
+    const link = tab => tab.locator('.site-header a[href="/trip.html"]');
+    await visit(page, '/about.html');
+    await page.evaluate(() => localStorage.setItem('aviator.plans.v1', '[{}]'));
+    await visit(other, '/trip.html');
+    assert.equal(await link(other).isVisible(), false);
+    assert.equal(await other.locator('footer a[href="/trip.html"]').isVisible(), true);
+    assert.equal(await page.evaluate(async () => {
+      const { saveTrip } = await import('/js/lib/trip.js');
+      return saveTrip({
+        v: 1, id: 'a'.repeat(32), fromCode: 'SVO', toCode: 'IST', cityCode: 'IST',
+        city: 'Стамбул', from: 'Москва', fromZone: 'Europe/Moscow', zone: 'Europe/Istanbul',
+        out: '2027-01-16T05:00Z', arrive: '2027-01-16T10:00Z', back: '2027-01-18T16:00Z',
+        quoted: '2026-12-30T12:00Z', fare: 1000000, people: 1, stay: null, food: null,
+      });
+    }), true);
+    for (const tab of [page, other]) await link(tab).waitFor({ state: 'visible' });
+    await link(page).click();
+    await page.waitForURL('**/trip.html');
+    await page.locator('.plan-list-item').first().waitFor();
+    assert.equal(await link(page).getAttribute('aria-current'), 'page');
+    await other.evaluate(() => localStorage.removeItem('aviator.plans.v1'));
+    await link(page).waitFor({ state: 'hidden' });
+  }
+});
+
+test('В поездках первой идёт ближайшая, а прошедшие остаются доступны', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await openPage(browser, { width: 1360, height: 850 }, false);
+  await page.clock.setFixedTime(new Date('2027-01-03T02:00:00Z'));
+  await page.route('**/api/v1/city-rating-index*', route => route.fulfill({ json: { IST: '400000000000' } }));
+  await page.route('**/api/v1/city-rating/IST?*', route => route.fulfill({ json: { available: 4, score: 7.8 } }));
+  await visit(page, '/trip.html');
+  await page.evaluate(async () => {
+    const { saveTrip } = await import('/js/lib/trip.js');
+    for (const [id, cityCode, city, month] of [['1', 'IST', 'Стамбул', '01'], ['2', 'KZN', 'Казань', '03']]) {
+      saveTrip({
+        v: 1, id: id.repeat(32), fromCode: 'SVO', toCode: cityCode, cityCode, city,
+        from: 'Москва', fromZone: 'Europe/Moscow', zone: 'Europe/Istanbul',
+        out: `2027-${month}-16T05:00Z`, arrive: `2027-${month}-16T10:00Z`, back: `2027-${month}-18T16:00Z`,
+        quoted: '2026-12-30T12:00Z', fare: 1000000, people: 1, stay: null, food: null,
+      });
+    }
+  });
+  const title = page.locator('.trip-cover h2');
+  assert.equal(await title.innerText(), 'Стамбул');
+  await page.getByText('Вылет из Москвы в 08:00').waitFor();
+  const badge = page.locator('.trip-cover .city-rating[data-score]');
+  assert.deepEqual(await badge.evaluate(el => [
+    getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector('.city-rating-value')).color,
+  ]), ['rgb(51, 119, 36)', 'rgb(255, 255, 255)']);
+  assert.equal(await page.locator('.trip-grid b').innerText(), 'Казань');
+  await page.getByText('Открыть план').click();
+  assert.equal(await page.locator('.plan-hero h1').innerText(), 'Стамбул');
+  await page.clock.setFixedTime(new Date('2027-03-17T02:00:00Z'));
+  await page.locator('.plan-back').click();
+  assert.equal(await title.innerText(), 'Казань');
+  await page.getByText('Поездка уже началась').waitFor();
+  assert.equal(await page.locator('.trip-grid b').innerText(), 'Стамбул');
+  await page.clock.setFixedTime(new Date('2027-04-01T02:00:00Z'));
+  await visit(page, '/trip.html');
+  assert.equal(await title.count(), 0);
+  assert.deepEqual(await page.locator('.trip-grid b').allTextContents(), ['Казань', 'Стамбул']);
+});
+
 test('Шапка одинакова на страницах сайта, вкладки сервисов находятся над поиском', async t => {
   for (const [engine, width] of [[chromium, 1440], [webkit, 390], [webkit, 320]]) {
     const browser = await engine.launch();
@@ -45,7 +117,7 @@ test('Шапка одинакова на страницах сайта, вкла
     const nav = header.getByRole('navigation', { name: 'Разделы сайта' });
     const links = nav.getByRole('link');
     const mobile = width < 900;
-    const baseLinks = ['Поиск', 'Куда поехать', 'Избранное', 'Мои поездки'].slice(mobile ? 1 : 0);
+    const baseLinks = ['Поиск', 'Куда поехать', 'Избранное'].slice(mobile ? 1 : 0);
     const services = page.getByRole('tablist', { name: 'Что ищем' });
     const geometry = () => header.evaluate(el => [el, ...el.querySelectorAll('a')].map(link => {
       const { x, y, width, height } = link.getBoundingClientRect();
@@ -56,7 +128,7 @@ test('Шапка одинакова на страницах сайта, вкла
     assert.deepEqual(await links.allTextContents(), baseLinks);
     if (mobile) {
       assert.equal(await header.getByRole('link', { name: 'Поиск', exact: true }).count(), 0);
-      assert.equal(await links.locator('svg:visible').count(), 3);
+      assert.equal(await links.locator('svg:visible').count(), 2);
       assert.ok((await rect(page, '.site-header')).height <= 60);
       assert.ok(await links.evaluateAll(items => items.every(a => a.offsetHeight >= 44 && a.offsetWidth >= 44)));
       assert.equal(await services.locator('svg:visible').count(), 4);
@@ -78,6 +150,7 @@ test('Шапка одинакова на страницах сайта, вкла
     ]) {
       await visit(page, path);
       assert.deepEqual(await links.allTextContents(), baseLinks, path);
+      assert.equal(await links.locator('svg:visible').count(), baseLinks.length, path);
       assert.deepEqual(await geometry(), expectedGeometry, path);
       assert.deepEqual(await nav.locator('[aria-current]').allTextContents(), current ? [current] : [], path);
       assert.equal(await services.isVisible(), path === '/', path);

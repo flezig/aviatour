@@ -45,7 +45,7 @@ function controls() {
     <fieldset><legend>Интересы <small>Можно выбрать несколько</small></legend>${Object.entries(labels).map(([id,title]) => check('tag_' + id, title.replace(/^([^ ]+) /, '<b aria-hidden="true">$1</b> '))).join('')}</fieldset>
     <small>Безвизовые направления по <a href="${data.mfa}">справке МИД</a> от 13.11.2026. Уточните условия въезда перед поездкой.</small>
     </div><div id="areas" class="dest-buttons"></div><div id="ideas" class="dest-buttons"></div>
-    <div class="dest-order">${select('sort','Сортировка',{'':'Рекомендуем',score:'По рейтингу',pop:'По популярности',cost:'Сначала недорогой отдых',fare:'Сначала дешёвые билеты',fit:'По моим интересам'})}
+    <div class="dest-order">${select('sort','Сортировка',{'':'Рекомендуем',score:'По рейтингу',nature:'По оценке природы',pop:'По популярности',cost:'Сначала недорогой отдых',fare:'Сначала дешёвые билеты',fit:'По моим интересам'})}
     <a href="/city/" data-nav id="reset">Сбросить всё</a></div><p id="fareNote" role="status"></p>`);
   $('filters').onclick = () => {
     $('extra').hidden = !$('extra').hidden;
@@ -88,9 +88,12 @@ function sync() {
 function card(c) {
   const country = c.group;
   const title = country ? data.countries[c.cc].name : c.name;
-  const href = country ? url({country:c.cc,all:''}) : c.path;
+  const href = country ? url({country:c.cc,all:''}) : c.main ? c.path + '?month=' + period : c.path;
   const links = [];
-  if (!country && c.score != null) {
+  let rating = '';
+  if (!country && Number.isFinite(c.score)) {
+    const value = c.score.toFixed(1).replace('.', ',');
+    rating = `<span class="destination-score" data-score="${Math.floor(c.score * 2)}"><span class="sr-only">Рейтинг города </span>${value}<span class="sr-only"> из 10</span></span>`;
     const [year,month] = period.split('-');
     links.push(`<a href="/weekend/${c.code}?year=${year}&amp;month=${+month}">Как рассчитан рейтинг</a>`);
   }
@@ -101,9 +104,18 @@ function card(c) {
     if (form.elements.budget.value) args.set('budget',form.elements.budget.value);
     links.push(`<a href="/?${esc(args.toString())}">Найти билеты</a>`);
   }
+  if (!country && c.nature != null) {
+    const [year,month] = period.split('-');
+    const value = c.nature.toFixed(1).replace('.', ',');
+    links.unshift(`<a href="/weekend/${c.code}?year=${year}&amp;month=${+month}#nature">Природа ${value}/10</a>`);
+    if (c.score == null) {
+      links.push(c.rub || c.usd ? 'Пока нет общей оценки' : 'Для общего балла нужны свежие цены');
+    } else if (c.coverage < 60) {
+      links.push('Предварительная оценка города');
+    }
+  }
   const meta = country ? count(country.length) : [data.countries[c.cc].name, c.temp != null && Math.round(c.temp) + ' °C', c.guide && 'Путеводитель'].filter(Boolean).join(', ');
   const details = [
-    c.score != null && `Рейтинг ${c.score}/10, данные ${c.coverage}%`,
     c.rub && 'Около ' + amount(c.rub) + ' ₽ за 2 ночи',
     c.usd && 'Около ' + amount(c.usd) + ' $ за 2 дня',
     c.pop != null && params.get('sort') === 'pop' && 'Популярность ' + c.pop + '/10',
@@ -113,7 +125,7 @@ function card(c) {
   return `<li><a class="destination-cover" ${country ? 'data-nav data-country' : 'data-city'}="${c.code}" href="${esc(href)}">
     ${c.photo ? `<img src="/photos/${c.photo}.jpg" loading="lazy" alt="">` : `<b aria-hidden="true">${c.code}</b>`}
     ${c.fare ? `<em>от ${amount(c.fare)} ₽</em>` : ''}
-    <strong>${esc(title)}</strong><span>${esc(meta)}</span></a>
+    ${rating}<strong>${esc(title)}</strong><span>${esc(meta)}</span></a>
     ${!country && (details.length || links.length) ? `<small>${[...details.map(esc), ...links].join('<br>')}</small>` : ''}</li>`;
 }
 
@@ -242,6 +254,8 @@ function render(limit = 24) {
     Цены ориентировочные, на человека без перелёта. По России берём 2 ночи, 4 обеда и 4 поездки на автобусе по данным Росстата за ${esc(data.observed)}.
     За рубежом — расходы за 2 дня с жильём по <a href="https://www.budgetyourtrip.com/">Budget Your Trip</a> за декабрь 2026.
     Сравниваем доли от расходов в Москве в каждом источнике. Популярность учитывает сезонный турпоток и интерес к путеводителям.
+    Общий балл требует актуальных цен, достаточного объёма данных и проверки предупреждений о поездках.
+    Если данных мало, оценку помечаем как предварительную. Природу оцениваем отдельно в радиусе 40 км.
     Города без значения идут в конце. Температура — климатическая норма месяца.</details>` : ''}
     <ul class="directory-list destination-grid"></ul>
     <button type="button" id="more">Показать ещё</button>

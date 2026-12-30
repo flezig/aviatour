@@ -380,6 +380,10 @@ def coverage_index(year, today):
     return counts
 
 
+def score_tone(score):
+    return f' data-score="{int(score * 2)}"' if score is not None else ''
+
+
 def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if code not in season.CITIES:
         return ""
@@ -395,15 +399,22 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if score is None:
         from .weekend_factors import DAILY
         if checked_report or code not in DAILY or season.CITIES[code]["country_code"] == "RU" or today < date(2026, 12, 29):
+            from .weekend_dimensions import landscape_for, landscape_score
+            if terrain := landscape_for(code, today):
+                value = f"{landscape_score(terrain)[0]:.1f}".replace(".", ",")
+                period = target_year(month, year, today)
+                return (f'<a class="city-rating" href="/weekend/{esc(code)}?month={month}&amp;year={period}#nature">'
+                        f'<span class="city-rating-label">Природа</span>'
+                        f'<span class="city-rating-value">{value}<small>/10</small></span></a>')
             return ""
     hidden = " hidden" if score is None else ""
     formatted = f"{score:.1f}".replace(".", ",") if score is not None else ""
-    display = formatted + f'<small>/10</small><small>, данные {view["coverage"]}%</small>' if formatted else ""
+    display = formatted + '<small>/10</small>' if formatted else ""
     label = "Рейтинг города"
     aria = esc(f'{label} {season.CITIES[code]["city"]}, {formatted} из 10')
     year_attr = f' data-rating-year="{year}"' if year is not None else ""
     href = season.link(code, month, origin, year=year) + "#city-rating"
-    return (f'<a{hidden} class="city-rating" data-rating-city="{esc(code)}" data-rating-month="{month}"{year_attr} '
+    return (f'<a{hidden} class="city-rating"{score_tone(score)} data-rating-city="{esc(code)}" data-rating-month="{month}"{year_attr} '
             f'data-rating-name="{esc(season.CITIES[code]["city"])}" aria-label="{aria}" href="{esc(href)}">'
             f'<span class="city-rating-label">{label}</span><span class="city-rating-value">{display}</span></a>')
 
@@ -537,14 +548,14 @@ def report_html(data, today, origin, other_month, *, photo=False):
         total = view["score"]
         value = (f"{total:.1f}".replace(".", ",") + "<small>/10</small>"
                  if total is not None else "Нет итога")
-        note = f'Данные на {view["coverage"]}%. ' + view["note"]
+        note = view["note"]
         if view.get('price_url'):
             attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным Budget Your Trip</a></p>'
         personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
     return ('<section class="season-method city-rating-report" id="city-rating">'
             f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'
             f'<p>{esc(data["city"])}</p><p><time datetime="{data["year"]}-{data["month"]:02d}">{MONTH_NAMES[data["month"] - 1]} {data["year"]}</time></p>'
-            f'</header><div class="rating-lead"><strong>{value}</strong><span>{esc(note)}</span></div>{personalize}</div>'
+            f'</header><div class="rating-lead"><strong{score_tone(view.get("score") if view else None)}>{value}</strong><span>{esc(note)}</span></div>{personalize}</div>'
             '<div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th>'
             '<th scope="col">Балл из 10</th><th scope="col">Основание</th></tr></thead>'
             f'<tbody>{"".join(cells)}</tbody></table></div></div>'

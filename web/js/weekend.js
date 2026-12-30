@@ -3,6 +3,16 @@ import { basket } from './lib/trip-score.js';
 import './site.js';
 import { stayOptions, selectStays } from './lib/stay-results.js';
 
+function showNature() {
+  if (location.hash === '#nature') {
+    const nature = document.getElementById('nature');
+    nature.open = true;
+    nature.scrollIntoView({block:'center'});
+  }
+}
+showNature();
+window.addEventListener('hashchange', showNature);
+
 const picker = document.querySelector('#weekend-picker');
 picker.addEventListener('submit', event => {
   event.preventDefault();
