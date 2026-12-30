@@ -1,5 +1,5 @@
 import { setupCityRail } from './lib/city-rail.js';
-import { $, adMark, esc as escText } from './lib/ui.js';
+import { $, adMark, esc as escText, icon } from './lib/ui.js';
 import { partnerLink } from './lib/links.js';
 import { addDays as plusDays } from './lib/format.js';
 
@@ -200,13 +200,15 @@ function guide() {
     '</ol>';
   return (
     head('Город за 48 часов', '<button class="quiet" data-next>Другой город</button>') +
-    '<div class="tripbox"><button class="story" data-town="' +
+    '<div class="tripbox"><button class="story" aria-haspopup="dialog" data-town="' +
     id +
     '">' +
     pictures(id, id === 'IST' ? discover.img[id] : cities[id].img) +
     '<strong>' +
     name(id) +
-    '</strong><span>Собрать поездку</span></button>' +
+    '</strong><span>' +
+    icon('calendar') +
+    'Выбрать даты</span></button>' +
     '<div class="trip-plan">' +
     days +
     '</div></div>'

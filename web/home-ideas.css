@@ -378,11 +378,12 @@ body.other-service #homeIdeas {
 }
 #homeIdeas .story {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-content: flex-end;
+  gap: 8px 28px;
   min-height: 320px;
-  padding-bottom: 6px;
+  padding: 0 24px 6px 0;
   color: white;
 }
 /* На широком экране обложка занимает весь маршрут, на телефоне только верхнюю часть. */
@@ -406,18 +407,24 @@ body.other-service #homeIdeas {
   font: 800 clamp(44px, 5.5vw, 77px)/1.04 var(--f-head);
   text-shadow: 0 1px 5px #11182752;
   letter-spacing: -0.044em;
-  margin-bottom: 16px;
 }
 #homeIdeas .story span {
   display: inline-flex;
   align-items: center;
-  background: white;
-  color: var(--ink);
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  min-height: 34px;
-  padding: 0 12px;
+  gap: 6px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  font: 500 15px/1.35 'Golos Text Medium', sans-serif;
+  text-shadow: 0 1px 4px #0e101c99;
+}
+#homeIdeas .story .icon {
+  width: 18px;
+  height: 18px;
+}
+#homeIdeas .story:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
 }
 #homeIdeas .story:focus-visible {
   outline: none;
@@ -432,20 +439,25 @@ body.other-service #homeIdeas {
   border-radius: 17px;
   padding: 4px 22px 10px;
 }
-:where(#homeIdeas, #ideaPlan) .day-switch {
-  display: flex;
-  align-items: center;
-  gap: 28px;
+#homeIdeas .day-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
 }
 #homeIdeas .day-switch button {
+  text-align: center;
   min-height: 54px;
   font-size: 16px;
-  font-weight: 500;
-  color: #68717c;
+  font-weight: 400;
+  color: #616d7b;
+  box-shadow: inset 0 -1px #e0e5ea;
 }
 #homeIdeas .day-switch button[aria-pressed='true'] {
-  color: #9e3542;
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -3px currentColor;
+}
+#homeIdeas .trip-plan .stops li:first-child {
+  border-top: 0;
 }
 :where(#homeIdeas, #ideaPlan) .stops {
   list-style: none;
@@ -512,6 +524,8 @@ body.other-service #homeIdeas {
     position: relative;
     isolation: isolate;
     min-height: 278px;
+    justify-content: space-between;
+    gap: 8px;
     padding: 0 18px 34px;
     background: #37373c;
   }
@@ -519,16 +533,16 @@ body.other-service #homeIdeas {
     object-position: center 30%;
   }
   #homeIdeas .story strong {
-    font-size: 44px;
-    margin-bottom: 4px;
+    font-size: clamp(29px, 10.4vw, 44px);
   }
   #homeIdeas .trip-plan {
     position: relative;
     margin-top: -16px;
     padding: 0 16px 3px;
   }
-  #homeIdeas .day-switch {
-    gap: 26px;
+  #homeIdeas .story span {
+    margin-bottom: 4px;
+    font-size: 14px;
   }
   #homeIdeas .day-switch button {
     min-height: 48px;
@@ -546,17 +560,9 @@ body.other-service #homeIdeas {
     font-size: 16px;
   }
 }
-#homeIdeas .day-switch button[aria-pressed='true'],
 #homeIdeas .day-switch button:hover,
 #homeIdeas .stops a:hover b {
   color: #30343b;
-}
-#homeIdeas .day-switch button[aria-pressed='false'] {
-  color: #707883;
-  font-weight: 400;
-}
-#homeIdeas .day-switch {
-  gap: 30px;
 }
 #homeIdeas .stops a {
   gap: 19px;
@@ -657,12 +663,6 @@ body.other-service #homeIdeas {
   #homeIdeas .stops small {
     margin-bottom: 3px;
   }
-  #homeIdeas .day-switch {
-    gap: 23px;
-  }
-  #homeIdeas .day-switch button {
-    font-size: 15px;
-  }
   #homeIdeas .plan-date small {
     font-size: 13px;
   }
@@ -682,9 +682,6 @@ body.other-service #homeIdeas {
   #homeIdeas #part-climate .ih h2,
   #homeIdeas #part-weekends .ih h2 {
     font-size: 17px;
-  }
-  #homeIdeas .day-switch button {
-    font-size: 12px;
   }
   #homeIdeas .stops img {
     width: 54px;
@@ -741,6 +738,19 @@ body.other-service #homeIdeas {
   }
   :where(#homeIdeas, #ideaPlan) .break-where b {
     font-size: 18px;
+  }
+}
+@media (max-width: 384px) {
+  #homeIdeas .story {
+    padding-inline: 14px;
+  }
+  #homeIdeas .story strong {
+    font-size: 9vw;
+  }
+  #homeIdeas .story span {
+    font-size: 13px;
+    gap: 4px;
+    margin-bottom: 2px;
   }
 }
 @media (max-width: 365px) {
