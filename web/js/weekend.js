@@ -1,3 +1,5 @@
+import { initInterests } from './lib/preferences.js';
+import { basket } from './lib/trip-score.js';
 import './site.js';
 import { stayOptions, selectStays } from './lib/stay-results.js';
 
@@ -25,9 +27,16 @@ const dates = document.querySelector('#weekend-stay');
 if (dates) {
   const output = dates.querySelector('output');
   const link = dates.querySelector('a');
+  const useQuote = document.createElement('button');
+  useQuote.type = 'button';
+  useQuote.className = 'btn-inline';
+  useQuote.textContent = 'Взять тариф для расчёта на три дня';
+  useQuote.hidden = true;
+  dates.append(useQuote);
   let revision = 0;
   async function update() {
     const current = ++revision;
+    useQuote.hidden = true;
     const checkin = dates.querySelector('input').value;
     link.href = '/?service=stays&stay-city=' + dates.dataset.city;
     output.textContent = '';
@@ -50,8 +59,19 @@ if (dates) {
         return;
       }
       output.textContent = best.hotel.name + ' — ' + (best.price / 100).toLocaleString('ru-RU') + ' ₽ за две ночи со сборами.';
+      useQuote.hidden = false;
+      useQuote.onclick = () => {
+        if (current !== revision || Date.now() >= best.quote.until) return;
+        const calculator = document.querySelector('.trip-calc');
+        calculator.querySelector('[name=days]').value = '3';
+        calculator.querySelector('[name=night]').value = best.price / 200;
+        calculator.dispatchEvent(new Event('input'));
+        calculator.scrollIntoView({ block: 'nearest' });
+      };
       setTimeout(() => {
-        if (revision === current) output.textContent = 'Срок тарифа истёк. Проверьте цену в подборке.';
+        if (revision !== current) return;
+        useQuote.hidden = true;
+        output.textContent = 'Срок тарифа истёк. Проверьте цену в подборке.';
       }, Math.max(0, best.quote.until - Date.now()));
     } catch {
       if (current === revision) output.textContent = 'Не удалось проверить тарифы.';
@@ -60,8 +80,6 @@ if (dates) {
   dates.querySelector('input').addEventListener('change', update);
 }
 
-import { initInterests } from './lib/preferences.js';
-import { basket } from './lib/trip-score.js';
 initInterests(document);
 for (const calc of document.querySelectorAll('.trip-calc')) {
   function calculate() {
@@ -69,11 +87,13 @@ for (const calc of document.querySelectorAll('.trip-calc')) {
       [field.name, field.value === '' ? null : Number(field.value)]));
     const amount = basket(values);
     const currency = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
-    calc.querySelector('output').textContent = amount ? [
-      'Жильё ' + currency(amount.hotel), 'питание ' + currency(amount.meals),
-      'транспорт ' + currency(amount.transport) + '. По два приёма пищи и две поездки в день.',
-      amount.total == null ? 'Без развлечений ' + currency(amount.subtotal) : 'Всего ' + currency(amount.total),
-    ].join(', ').replace('., ', '. ') : 'Проверьте суммы.';
+    const out = calc.querySelector('output');
+    if (!amount) {
+      out.textContent = 'Укажите стоимость ночи, питания и проезда. Суммы не могут быть отрицательными.';
+      return;
+    }
+    const total = amount.total == null ? 'Без развлечений ' + currency(amount.subtotal) : 'Всего ' + currency(amount.total);
+    out.textContent = `Жильё ${currency(amount.hotel)}, питание ${currency(amount.meals)}, транспорт ${currency(amount.transport)}. По два приёма пищи и две поездки в день. ${total}`;
   }
   calc.addEventListener('input', calculate);
   calculate();

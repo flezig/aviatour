@@ -179,6 +179,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
                     f'<a href="https://ru.wikivoyage.org/wiki/{esc(guide["ru"])}">Викигид</a> и '
                     f'<a href="https://en.wikivoyage.org/wiki/{esc(guide["en"])}">Wikivoyage</a>. '
                     'Это интерес читателей. Число туристов может отличаться.</p>').replace(',', ' ')
+    rates = dict(hotel='', meal='', bus='')
+    ticket = None
     if budget := data['budget']:
         rates = budget['rates']
         ticket = budget['ticket']
@@ -186,14 +188,16 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
                  f'{"Ориентир" if budget["current"] else "Архивные цены"} на человека без перелёта.</p>')
         if ticket:
             cost += f'<a href="{esc(ticket["url"])}">{esc(ticket["name"])}, {ticket["price"]} ₽</a>'
-        cost += f'''<div class="trip-calc">
-            <label>Дней <select name="days"><option>2</option><option>3</option></select></label>
-            <label>Ночь, ₽ <input name="night" type="number" min="0" step="any" value="{rates['hotel']}"></label>
-            <label>Обед, ₽ <input name="meal" type="number" min="0" step="any" value="{rates['meal']}"></label>
-            <label>Проезд, ₽ <input name="bus" type="number" min="0" step="any" value="{rates['bus']}"></label>
-            <label>Развлечения за поездку, ₽ <input name="fun" type="number" min="0" step="any"
-                placeholder="Укажите сумму" value="{ticket['price'] if ticket else ''}"></label>
-            <output aria-live="polite"></output></div>'''
+    else:
+        cost += '<p>Расчёт на одного человека без перелёта. Укажите цены в рублях.</p>'
+    cost += f'''<div class="trip-calc">
+        <label>Дней <select name="days"><option>2</option><option>3</option></select></label>
+        <label>Ночь, ₽ <input name="night" type="number" min="0" step="any" value="{rates['hotel']}"></label>
+        <label>Обед, ₽ <input name="meal" type="number" min="0" step="any" value="{rates['meal']}"></label>
+        <label>Проезд, ₽ <input name="bus" type="number" min="0" step="any" value="{rates['bus']}"></label>
+        <label>Развлечения за поездку, ₽ <input name="fun" type="number" min="0" step="any"
+            placeholder="Укажите сумму" value="{ticket['price'] if ticket else ''}"></label>
+        <output aria-live="polite"></output></div>'''
     cards = []
     details = [leisure, cost, climate, mobility, *(esc(text) for text in data['details'])]
     for label, weight, score, detail in zip(LABELS, data['weights'], data['scores'], details, strict=True):
