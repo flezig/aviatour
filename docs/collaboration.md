@@ -51,6 +51,51 @@ GitHub Issues хранят содержание задачи, комментар
 
 Не смешивать чужую работу со своей и не перезаписывать историю веток. Если оба меняют одни файлы, зафиксировать порядок работы в issue. Перед продолжением получить актуальные изменения с GitHub.
 
+Для нового задания в чистой папке выполните `git fetch origin` и `git switch --no-track -c issue-N-topic origin/main`. Замените `N` номером задачи. Первый push — `git push -u origin HEAD`. Если предыдущая работа ещё идёт, откройте вторую папку через `git worktree add --no-track -b issue-N-topic ../issue-N-topic origin/main`.
+
+Перед слиянием обновите `origin/main` через `git fetch origin`. Если `git merge-base --is-ancestor origin/main HEAD` вернул 1, в своей рабочей ветке выполните `git merge origin/main`, проверьте общую версию и отправьте изменения обычным push. При неясном конфликте прервите слияние командой `git merge --abort` и обсудите конкретные строки в PR. Новая ревизия требует новой проверки `web`.
+
+Обычно вливайте по одному PR. Если две работы зависят друг от друга, соберите отдельную ветку от свежей `origin/main` и влейте в неё проверенные SHA обоих PR через `git merge --no-ff SHA`. В общем PR укажите ссылки на исходные работы. Перед слиянием повторно сверьте их SHA. Выберите **Create a merge commit**, чтобы сохранить исходные коммиты и авторство. После слияния проверьте каждый SHA командой `git merge-base --is-ancestor SHA origin/main` после свежего `git fetch origin`.
+
+### Защита main
+
+Администратор может импортировать [готовые правила](github-main-ruleset.json) в [Settings → Rules → Rulesets](https://github.com/flezig/aviatour/settings/rules) через **New ruleset → Import a ruleset**. Сначала проверьте действующие правила и доступ второго участника к ревью. После сохранения для `main` потребуются PR, одобрение второго участника, закрытые обсуждения, актуальная ветка и успешный `web` от GitHub Actions. Новые правки сбросят одобрение. Удаление `main` и force push запрещаются. Файл в Git сам по себе защиту не включает. Действующие правила показывает `gh api repos/flezig/aviatour/rules/branches/main`.
+
+## Совместный выпуск
+
+Один участник отмечает в issue, что берёт выпуск. Укажите там текущий ID основной версии Vercel для отката. Во время проверки другой участник может продолжать работу в своей ветке.
+
+1. После слияния дождитесь успешного **Web checks** для push в `main`. Подготовьте чистую копию в отдельной папке. Нужны Git, Python 3.12+, авторизованные GitHub CLI и Vercel CLI. Для совместного выпуска добавьте к первой команде `prepare_release.py` по одному `--require SHA` на каждый исходный PR.
+
+   ```sh
+   git fetch origin
+   work=$(mktemp -d)
+   git worktree add --detach "$work/source" origin/main
+   cd "$work/source"
+   revision=$(python3 scripts/prepare_release.py --output "$work/site") || exit 1
+   printf '%s\n' "$revision"
+   ```
+
+   Скрипт проверяет SHA в GitHub, результат проверок и присутствие указанных коммитов. Публиковать можно только содержимое новой папки `site`. В неё копируются из Git только `web`, `backend/app`, `pyproject.toml`, `vercel.json` и `.vercelignore`. Личные замеры цен остаются вне выпуска. Скрипт без `--output` только проверяет ревизию.
+
+2. Убедитесь, что выбран проект `aviatour` в команде владельца и основной домен — `aviatour.vercel.app`. Соберите версию без переключения домена.
+
+   ```sh
+   vercel project inspect aviatour
+   vercel deploy "$work/site" --project aviatour --prod --skip-domain --meta "aviatorRevision=$revision"
+   ```
+
+3. Сохраните URL сборки в переменной `candidate`. Проверьте `vercel curl /health --deployment "$candidate"`, главную на компьютере и телефоне, поиск с тестовыми данными и изменённые страницы. При ошибке остановите выпуск. Убедитесь, что текущий ID основной версии не изменился. Если кто-то уже выложил новую версию, сначала сверьте изменения.
+
+   ```sh
+   test "$(python3 scripts/prepare_release.py)" = "$revision" || exit 1
+   vercel promote "$candidate"
+   ```
+
+4. Сверьте ID по основному домену, повторите проверки и запишите SHA, ссылку на сборку и итог в issue. После проверки из исходной папки удалите только свою чистую временную копию через `git worktree remove "$work/source"`.
+
+Если после переключения сломался основной сценарий, верните сохранённую версию через **Instant Rollback** в Vercel и перепроверьте домен. В Git подготовьте отдельный PR с исправлением или отменой проблемного изменения. Не переписывайте историю общей ветки.
+
 ## Комментарий для продолжения
 
 ```text
