@@ -714,21 +714,21 @@ body.other-service #homeIdeas {
   margin-inline: max(-32px, 8px - var(--gutter));
   min-width: 0;
 }
-:where(#homeIdeas, #ideaPlan) .city-band {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-band {
   padding: 15px 16px 16px 32px;
   border-radius: 32px;
   background: #fff;
 }
-#homeIdeas .city-band h2 {
+:is(#homeIdeas, #stayQuick) .city-band h2 {
   color: #090909;
   font: 700 20px/24px var(--f-text);
   letter-spacing: -0.025em;
   margin: 0 0 13px;
 }
-:where(#homeIdeas, #ideaPlan) .city-window {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-window {
   overflow: hidden;
 }
-:where(#homeIdeas, #ideaPlan) .city-rail {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail {
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -738,11 +738,11 @@ body.other-service #homeIdeas {
   user-select: none;
   -webkit-user-select: none;
 }
-:where(#homeIdeas, #ideaPlan) .city-rail::-webkit-scrollbar,
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail::-webkit-scrollbar,
 :where(#homeIdeas, #ideaPlan) .hotel-shelf::-webkit-scrollbar {
   display: none;
 }
-#homeIdeas .city-rail button {
+:is(#homeIdeas, #stayQuick) .city-rail button {
   display: grid;
   place-items: center;
   flex: 0 0 136px;
@@ -753,7 +753,7 @@ body.other-service #homeIdeas {
   position: relative;
   scroll-snap-align: start;
 }
-:where(#homeIdeas, #ideaPlan) .city-rail button img {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail button img {
   position: absolute;
   inset: 0;
   object-fit: cover;
@@ -761,7 +761,7 @@ body.other-service #homeIdeas {
   height: 100%;
   pointer-events: none;
 }
-:where(#homeIdeas, #ideaPlan) .city-rail button span {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail button span {
   z-index: 1;
   display: block;
   padding: 4px 8px;
@@ -774,23 +774,23 @@ body.other-service #homeIdeas {
     var(--f-text);
   letter-spacing: -0.029em;
 }
-#homeIdeas .city-rail.scrubbing {
+:is(#homeIdeas, #stayQuick) .city-rail.scrubbing {
   scroll-snap-type: none;
 }
-#homeIdeas .city-rail.scrubbing button {
+:is(#homeIdeas, #stayQuick) .city-rail.scrubbing button {
   cursor: grabbing;
 }
-#homeIdeas .city-rail button:focus-visible {
+:is(#homeIdeas, #stayQuick) .city-rail button:focus-visible {
   outline-offset: -3px;
   outline-color: #6484a1;
 }
-#homeIdeas .city-rail button:focus-visible span {
+:is(#homeIdeas, #stayQuick) .city-rail button:focus-visible span {
   box-shadow: 0 0 0 2px #6484a1;
 }
-:where(#homeIdeas, #ideaPlan) .city-rail button[data-explore='AER'] img {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail button:is([data-explore='AER'], [data-stay-city='AER']) img {
   object-position: center 73%;
 }
-:where(#homeIdeas, #ideaPlan) .city-rail button[data-explore='MOW'] img {
+:where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail button:is([data-explore='MOW'], [data-stay-city='MOW']) img {
   object-position: 44% center;
 }
 #homeIdeas #part-hotelDeals .ih {
@@ -995,11 +995,11 @@ body.other-service #homeIdeas {
   color: #424954;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :where(#homeIdeas, #ideaPlan) .city-rail img,
+  :where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail img,
   :where(#homeIdeas, #ideaPlan) .foreign-cover img {
     transition: transform 0.28s;
   }
-  :where(#homeIdeas, #ideaPlan) .city-rail:not(.scrubbing) button:hover img,
+  :where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail:not(.scrubbing) button:hover img,
   #homeIdeas .foreign-stay:hover img {
     transform: scale(1.035);
   }
@@ -1008,7 +1008,7 @@ body.other-service #homeIdeas {
   #homeIdeas #part-popular {
     margin-inline: max(-16px, 8px - var(--gutter));
   }
-  :where(#homeIdeas, #ideaPlan) .city-band {
+  :where(#homeIdeas, #ideaPlan, #stayQuick) .city-band {
     padding: 15px 14px 16px 16px;
     border-radius: 24px;
   }
@@ -1023,20 +1023,20 @@ body.other-service #homeIdeas {
   #homeIdeas #part-popular {
     margin-inline: -10px;
   }
-  :where(#homeIdeas, #ideaPlan) .city-band {
+  :where(#homeIdeas, #ideaPlan, #stayQuick) .city-band {
     padding: 14px 10px 12px;
     border-radius: 20px;
   }
-  #homeIdeas .city-band h2 {
+  :is(#homeIdeas, #stayQuick) .city-band h2 {
     font-size: 19px;
     line-height: 23px;
     margin-bottom: 12px;
   }
-  #homeIdeas .city-rail button {
+  :is(#homeIdeas, #stayQuick) .city-rail button {
     height: 124px;
     flex-basis: 124px;
   }
-  :where(#homeIdeas, #ideaPlan) .city-rail button span {
+  :where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail button span {
     font-size: 12px;
     padding-inline: 7px;
   }
@@ -1096,10 +1096,10 @@ body.other-service #homeIdeas {
   }
 }
 @media (max-width: 360px) {
-  :where(#homeIdeas, #ideaPlan) .city-rail button span {
+  :where(#homeIdeas, #ideaPlan, #stayQuick) .city-rail button span {
     font-size: 11.5px;
   }
-  #homeIdeas .city-band h2 {
+  :is(#homeIdeas, #stayQuick) .city-band h2 {
     font-size: 18px;
   }
   #ideaPlan .intent input {

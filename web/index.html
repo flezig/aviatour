@@ -209,11 +209,15 @@
         <p class="caption" id="stayStatus" role="status" hidden></p>
       </div>
       <div class="stay-quick" id="stayQuick" role="group" aria-label="Быстрый выбор города" hidden>
-        <button type="button" class="stay-near" data-stay-near><svg class="icon" aria-hidden="true"><use href="#ui-pin"></use></svg>Отели рядом со мной</button>
-        <button class="stay-quick-city" type="button" data-stay-city="KZN"><img src="/photos/s/KZN.webp" alt="" width="144" height="56" loading="lazy"><span>Казань</span></button>
-        <button class="stay-quick-city" type="button" data-stay-city="AER"><img src="/photos/s/AER.webp" alt="" width="144" height="56" loading="lazy"><span>Сочи</span></button>
-        <button class="stay-quick-city" type="button" data-stay-city="IST"><img src="/photos/s/IST.webp" alt="" width="144" height="56" loading="lazy"><span>Стамбул</span></button>
-        <button type="button" id="stayAllCities" aria-haspopup="dialog" aria-controls="stayCities">Все города и курорты</button>
+        <button type="button" class="stay-near" data-stay-near hidden><svg class="icon" aria-hidden="true"><use href="#ui-pin"></use></svg>Отели рядом со мной</button>
+        <div class="city-band">
+          <div class="start-head">
+            <h2>Популярные направления</h2>
+            <button type="button" id="stayAllCities" aria-label="Все города и курорты" aria-haspopup="dialog" aria-controls="stayCities">Все города <svg class="icon" aria-hidden="true"><use href="#ui-arrow-right"></use></svg></button>
+          </div>
+          <div class="city-rail" id="stayDestinations"></div>
+        </div>
+        <div id="stayPicks"></div>
       </div>
       <dialog class="sheet" id="stayCities" aria-labelledby="stayCitiesTitle">
         <div class="sheet-bar"><h2 id="stayCitiesTitle">Город или курорт</h2><button class="sheet-done" type="button" data-close>Закрыть</button></div>

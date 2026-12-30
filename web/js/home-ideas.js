@@ -1,3 +1,4 @@
+import { setupCityRail } from './lib/city-rail.js';
 import { $, adMark, esc as escText } from './lib/ui.js';
 import { partnerLink } from './lib/links.js';
 import { addDays as plusDays } from './lib/format.js';
@@ -374,47 +375,7 @@ function explainDeals() {
       '</p><p>Берём отели с фотографиями, оценкой от 8,5 из 10 и хотя бы 100 отзывами. Показываем по одному отелю в городе.</p><p>Цены ниже 40% медианы исключаем до проверки. Сравнение не учитывает категорию номера и питание. Наличие и итоговую стоимость на ваши даты уточняйте на 101Hotels.</p></div>'
   );
 }
-// Для мыши добавляем перетаскивание. Касания и трекпад прокручивают ленту нативно.
-let railDrag = null,
-  ignoreRailClick = false;
-board.addEventListener('pointerdown', (e) => {
-  ignoreRailClick = false;
-  const rail = e.target.closest('.city-rail');
-  if (rail && e.pointerType === 'mouse' && e.button === 0)
-    railDrag = { rail, x: e.clientX, offset: rail.scrollLeft, id: e.pointerId };
-});
-board.addEventListener('pointermove', (e) => {
-  const d = railDrag;
-  if (!d || e.pointerId !== d.id) return;
-  const delta = d.x - e.clientX;
-  if (!ignoreRailClick && Math.abs(delta) < 5) return;
-  if (!ignoreRailClick) {
-    d.rail.setPointerCapture(e.pointerId);
-    d.rail.classList.add('scrubbing');
-    ignoreRailClick = true;
-  }
-  d.rail.scrollLeft = d.offset + delta;
-});
-function releaseRail() {
-  if (railDrag) railDrag.rail.classList.remove('scrubbing');
-  railDrag = null;
-}
-for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, releaseRail);
-board.addEventListener('keydown', (e) => {
-  const b = e.target.closest('[data-explore]');
-  if (!b) return;
-  const to = {
-    ArrowRight: b.nextElementSibling,
-    ArrowLeft: b.previousElementSibling,
-    Home: b.parentNode.firstElementChild,
-    End: b.parentNode.lastElementChild,
-  }[e.key];
-  if (to) {
-    e.preventDefault();
-    to.focus({ preventScroll: true });
-    to.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-  }
-});
+setupCityRail(board);
 const pad2 = (v) => String(v).padStart(2, '0');
 const isoDay = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 
@@ -673,7 +634,7 @@ board.addEventListener('click', (e) => {
     return intent({ code: h.city, img: discover.img[h.id], hotel: h, source: 'deals' });
   }
   const c = b.dataset.explore || b.dataset.seasonPlace;
-  if (!c || (e.detail && ignoreRailClick && b.dataset.explore)) return;
+  if (!c) return;
   if (extraStays[c]) {
     window.open(extraStays[c], '_blank', 'noopener,noreferrer');
     return;
