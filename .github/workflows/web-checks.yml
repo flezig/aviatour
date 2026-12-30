@@ -3,25 +3,49 @@ on:
   push:
     branches: [main]
   pull_request:
+
 permissions:
   contents: read
+
+# Only newer commits in the same PR supersede a run. Keep every push to main.
+concurrency:
+  group: web-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  web:
+  tests:
+    name: JavaScript + Python
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PLAYWRIGHT_VERSION: '1.64.1'
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: node --test tests/web/*.test.mjs
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
       - run: python -m pip install -r backend/requirements.txt
       - run: PYTHONPATH=backend python -m pytest -q backend/tests
+
+  browser:
+    name: Playwright ${{ matrix.shard }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      PLAYWRIGHT_VERSION: '1.64.1'
+      SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r backend/requirements.txt
       - name: Prepare Playwright
         run: |
           npm install --prefix "$RUNNER_TEMP/aviator-browser" "playwright@$PLAYWRIGHT_VERSION"
@@ -38,4 +62,19 @@ jobs:
           docker run --rm --init --ipc=host --network=host \
             --volume "$GITHUB_WORKSPACE:/work:ro" --workdir /work \
             --volume "$RUNNER_TEMP/aviator-browser/node_modules:/test-deps:ro" --env NODE_PATH=/test-deps \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" node --test tests/browser/*.test.cjs
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" node --test --test-shard="$SHARD" tests/browser/*.test.cjs
+
+  # Preserve the single required check for branch rules and release scripts.
+  web:
+    if: always()
+    needs: [tests, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all test jobs
+        env:
+          TESTS: ${{ needs.tests.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "JavaScript + Python = $TESTS, Playwright = $BROWSER"
+          [[ "$TESTS" == success && "$BROWSER" == success ]]
