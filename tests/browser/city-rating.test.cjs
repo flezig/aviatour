@@ -75,7 +75,7 @@ for (const mobile of [false, true]) {
     assert.equal(await panel.locator('h2').innerText(), 'Казань');
     assert.equal(await panel.locator('.rating-caption').innerText(), 'декабрь 2026');
     assert.match(await panel.innerText(), /Росстат/);
-    assert.match(await card.innerText(), /^5,9/);
+    assert.match(await card.innerText(), /^6,4/);
     assert.equal(await panel.locator('.rating-lead strong').innerText(), await card.innerText());
     assert.equal(await page.locator('#detail').isVisible(), false);
     const box = await panel.boundingBox();
@@ -144,7 +144,7 @@ test('из открытого билета можно одним касание�
   await page.waitForURL(url => url.pathname === '/weekend/KZN');
   assert.equal(new URL(page.url()).searchParams.get('month'), '12');
   assert.equal(new URL(page.url()).searchParams.get('year'), '2026');
-  assert.equal(await page.locator('.wk-total').innerText(), '5,9');
+  assert.equal(await page.locator('.wk-total').innerText(), '6,4');
 });
 
 for (const mobile of [false, true]) {
