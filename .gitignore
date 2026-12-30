@@ -58,3 +58,7 @@ xcuserdata/
 *.env
 .vercel
 .env.local
+
+# Private fare history and SQLite journals
+*.sqlite3
+*.sqlite3-*
