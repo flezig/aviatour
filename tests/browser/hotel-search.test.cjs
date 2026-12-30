@@ -17,7 +17,7 @@ for (const [engine, width] of [[chromium, 1280], [webkit, 375]]) {
     await form.locator('.stay-place').click();
     const query = page.getByRole('searchbox', { name: 'Найти город' });
     const choices = page.locator('#stayCityList button');
-    const dubai = page.getByRole('button', { name: 'Дубай', exact: true });
+    const dubai = page.locator('#stayCityList').getByRole('button', { name: 'Дубай', exact: true });
     await dubai.waitFor();
     await page.locator('#stayCities').evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
     const top = (await query.boundingBox()).y;
@@ -102,7 +102,13 @@ test('Быстрый город сразу показывает отели и с
   const quick = page.getByRole('group', { name: 'Быстрый выбор города' });
   const calendar = page.locator('#stayCalendar');
   await quick.waitFor();
-  assert.deepEqual(await quick.locator('[data-stay-city]').allTextContents(), ['Казань', 'Сочи', 'Стамбул']);
+  const cities = quick.locator('[data-stay-city]');
+  await cities.first().waitFor();
+  const names = await cities.allTextContents();
+  assert.deepEqual(names.slice(0, 5), ['Москва', 'Санкт-Петербург', 'Сочи', 'Казань', 'Минск']);
+  assert.ok(names.includes('Стамбул') && new Set(names).size === names.length);
+  await cities.first().press('End');
+  assert.ok(await cities.last().evaluate(button => button === document.activeElement));
   await quick.getByRole('button', { name: 'Все города и курорты' }).click();
   await page.locator('#stayCityQuery').waitFor();
   await page.locator('#stayCityQuery').click();
@@ -116,7 +122,7 @@ test('Быстрый город сразу показывает отели и с
   }), 1);
   await page.keyboard.press('Escape');
   await page.locator('#stayCities').waitFor({ state: 'hidden' });
-  await quick.getByRole('button', { name: 'Казань' }).press('Enter');
+  await quick.getByRole('button', { name: 'Казань', exact: true }).press('Enter');
   await page.locator('#stayCards article').first().waitFor();
   assert.equal(await calendar.isVisible(), false);
   assert.equal(await page.locator('#stayPlace').innerText(), 'Казань');
@@ -133,7 +139,7 @@ test('Быстрый город сразу показывает отели и с
   await calendar.locator('[data-day]:not([disabled])').first().click();
   await calendar.locator('[data-apply]').click();
   const dates = await page.locator('#stayNights').innerText();
-  await quick.getByRole('button', { name: 'Сочи' }).click();
+  await quick.getByRole('button', { name: 'Сочи', exact: true }).click();
   await page.getByRole('button', { name: 'Город или курорт Сочи' }).waitFor();
   assert.equal(await calendar.isVisible(), false);
   await page.reload();

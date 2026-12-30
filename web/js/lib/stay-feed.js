@@ -402,3 +402,39 @@ export function createStayFeed() {
   document.addEventListener('visibilitychange', resume);
   return render;
 }
+
+// По одному отелю на город. Используем те же оценки и ограничения цен, что в выдаче.
+export async function stayPicks(cities, stay) {
+  const catalog = await loadHotels();
+  const domestic = [], abroad = [];
+  for (const { code, name, country } of cities) {
+    if (!country) continue;
+    const { variants } = stayOptions(catalog, [], { ...stay, city: code });
+    const row = selectStays(variants, new Set(['rating']), 'rating')
+      .find(({ hotel }) => hotel.photo && hotel.reviews >= 100);
+    if (row) (country === 'RU' ? domestic : abroad).push({ ...row, cityName: name });
+  }
+  const root = document.createDocumentFragment();
+  for (const [title, rows] of [['Высокие оценки гостей', domestic], ['Отели за границей', abroad]]) {
+    if (!rows.length) continue;
+    const best = rows.sort((a, b) => b.hotel.score - a.hotel.score || b.hotel.reviews - a.hotel.reviews).slice(0, 3);
+    const section = document.createElement('section');
+    const prices = best.some(row => row.price);
+    section.innerHTML = `<div class="stay-picks-head"><h2>${title}</h2>
+      <span class="caption">${prices ? 'Средние цены' : 'Оценки'} 101Hotels</span></div>
+      <div class="stay-shelf">${best.map(row => {
+        const { hotel, cityName } = row;
+        return `<article>
+          ${galleryCover(hotel, guestRating(row))}
+          <button type="button" class="stay-pick" data-pick-hotel="${esc(hotel.id)}" data-city="${esc(hotel.city)}">
+            <span class="stay-cost">${amount(row, stay.checkout ? nights(stay) : 0)}</span>
+            <span class="stay-pick-title">${esc(hotel.name)}</span>
+            <span class="stay-pick-city">${esc(cityName)}</span>
+          </button>
+        </article>`;
+      }).join('')}</div>`;
+    root.append(section);
+    section.querySelectorAll('article').forEach((card, i) => setupGallery(card, best[i].hotel));
+  }
+  return root;
+}

@@ -71,32 +71,6 @@ button.stay-field:hover { background: var(--fill); }
 .stay-meta > p { margin: 0; }
 .stay-meta > p + p:not([hidden]) { margin-top: 2px; }
 #stayStatus { color: var(--ink); }
-.stay-quick:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  width: min(100%, 448px);
-  margin-top: 12px;
-}
-.stay-quick-city {
-  display: grid;
-  gap: 5px;
-  padding: 4px 4px 8px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--sh-pass);
-  font-weight: 600;
-}
-#stayAllCities { grid-column: 1 / -1; min-height: 44px; border-radius: 8px; color: var(--ink); background: var(--card); font-weight: 600; }
-.stay-quick-city:hover { background: var(--fill); }
-.stay-quick-city img {
-  width: 100%;
-  height: clamp(42px, 11vw, 56px);
-  border-radius: 8px;
-  object-fit: cover;
-}
 #stayCities .sheet-body {
   display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   padding: 12px 16px max(12px, env(safe-area-inset-bottom));
