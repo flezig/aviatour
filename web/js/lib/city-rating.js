@@ -274,7 +274,11 @@ if ('showPopover' in HTMLElement.prototype) {
     if (restoring) return;
     const badge = event.target.closest(badgeSelector);
     if (!narrow.matches && badge?.matches(':focus-visible')) open(badge);
-    else if (active && !contains(event.target) && surface === 'popover') dismiss();
+    else if (active && !contains(event.target) && surface === 'popover') {
+      // WebKit can focus the enclosing dialog between a tap on a link and its click.
+      // Let the click handler distinguish the link from a tap outside the panel.
+      if (event.target !== panel.closest('dialog[open]')) dismiss();
+    }
   });
   document.addEventListener('click', event => {
     const badge = event.target.closest(badgeSelector);
