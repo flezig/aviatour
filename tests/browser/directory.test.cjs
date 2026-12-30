@@ -91,3 +91,39 @@ test('Фильтры переключаются по краю кнопки и с
     assert.ok(await page.locator('[name=tag_food]').isChecked());
   }
 });
+
+test('Поиск вылета различает страну, город и отдельный аэропорт', async t => {
+  for (const [engine,width] of [[chromium,1280],[require('playwright').webkit,320]]) {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport:{width,height:780},isMobile:width===320,hasTouch:width===320});
+    page.setDefaultTimeout(6000);
+    await page.route('**/api/v1/search/web?*',r=>r.fulfill({json:{offers:[]}}));
+    await page.route('**/api/v1/destinations/ratings?*',r=>r.fulfill({json:{}}));
+    await page.goto(base+'/city/');
+    const input = page.getByRole('combobox',{name:'Откуда вылетаете'});
+    const to = page.getByRole('searchbox',{name:'Куда хотите поехать'});
+    await to.fill('Казань');
+    await page.locator('[data-city=KZN]').waitFor();
+    await input.fill('Турция');
+    assert.ok(await page.getByRole('option',{name:/Стамбул/}).count());
+    await input.fill('DME');
+    const next = page.waitForRequest(req=>req.url().includes('search/web?from=DME'));
+    await input.press('Enter');
+    assert.ok(!new URL((await next).url()).searchParams.has('fc'));
+    assert.equal(await input.inputValue(),'Москва, DME');
+    await input.fill('Москва');
+    const group = page.getByRole('option',{name:/Все аэропорты.*MOW/});
+    const request = page.waitForRequest(req=>req.url().includes('fc=MOW'));
+    if (width===320) await group.tap(); else await group.click();
+    await request;
+    assert.equal(await to.inputValue(),'Казань');
+    await input.fill('Шереметьево');
+    await page.getByRole('option',{name:/SVO/}).waitFor();
+    await input.press('Escape');
+    assert.equal(await input.inputValue(),'Москва');
+    await page.goBack();
+    await page.waitForFunction(()=>document.querySelector('[role=combobox]').value==='Москва, DME');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+});
