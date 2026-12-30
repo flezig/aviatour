@@ -1,4 +1,9 @@
 // Общие элементы интерфейса: экранирование, значки, пометка «Реклама».
+import { watchSavedTrips } from './trip.js';
+
+const tripsLink = document.querySelector('.site-header .nav a[href="/trip.html"]');
+if (tripsLink) watchSavedTrips(hasTrips => tripsLink.toggleAttribute('data-has-trips', hasTrips));
+
 export const $ = (id) => document.getElementById(id);
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icons = document.getElementById('home-icons') ? '#ui-' : '/icons.svg#';

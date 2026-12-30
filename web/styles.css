@@ -159,6 +159,7 @@ details[open] > summary::after { transform: rotate(180deg); }
 .brand { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); width: fit-content; font: 800 var(--fs-h3)/1 var(--f-head); color: var(--ink); text-decoration: none; }
 .brand-mark { display: flex; color: var(--brand); }
 .nav { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+.site-header .nav a[href="/trip.html"]:not([data-has-trips]) { display: none; }
 .nav a { flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-chip); color: var(--ink-2); font-weight: 600; font-size: var(--fs-cap); text-decoration: none; }
 .nav a:hover { color: var(--ink); background: var(--fill); }
 .nav a[aria-current] { color: var(--accent); background: var(--accent-soft); }
