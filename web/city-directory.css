@@ -177,3 +177,34 @@ body { background: var(--card); }
 @media (min-width:901px) {
   #ideas { flex-wrap:wrap; }
 }
+
+.directory-controls .directory-search {
+  display:grid; gap:4px; color:var(--ink-2); font-size:13px; flex:1 1 210px;
+}
+.directory-search input { min-width:0; color:var(--ink); }
+.directory-search .icon { bottom:13px; height:18px; }
+.departure-field { position:relative; min-width:0; flex:1 1 210px; }
+#departure-options {
+  position:absolute; inset:calc(100% + 6px) auto auto 0; z-index:10;
+  width:min(380px,100% + 95px); max-height:min(350px,45dvh); overflow:auto;
+  overscroll-behavior:contain; background:var(--card); border:1px solid var(--line);
+  border-radius:14px; padding:5px; box-shadow:0 12px 32px #15243424;
+}
+#departure-options [role=option], #departure-options p {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:10px 12px; border-radius:9px; font-size:15px; min-height:48px;
+}
+#departure-options [role=option] { cursor:pointer; }
+#departure-options small { display:block; font-size:13px; margin-top:2px; }
+#departure-options b, #departure-options small { color:var(--ink-2); }
+#departure-options [aria-selected=true], #departure-options [role=option]:hover { background:var(--fill); }
+@media (max-width:1040px) {
+  .directory-controls:has(.departure-field) { display:grid; grid-template-columns:1fr 1fr auto; }
+  .directory-controls:has(.departure-field) .directory-search, .departure-field { grid-column:1 / -1; }
+  .directory-controls select { width:100%; }
+  #departure-options { width:100%; }
+}
+@media (max-width:560px) {
+  .directory-controls:has(.departure-field) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #filters { grid-column:1 / -1; }
+}
