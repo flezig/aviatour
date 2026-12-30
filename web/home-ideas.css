@@ -411,14 +411,13 @@ body.other-service #homeIdeas {
 #homeIdeas .story span {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
   background: white;
   color: var(--ink);
-  border-radius: 10px;
-  font-size: 15px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 600;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 34px;
+  padding: 0 12px;
 }
 #homeIdeas .story:focus-visible {
   outline: none;
