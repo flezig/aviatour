@@ -33,6 +33,16 @@ def test_real_components_explicit_gaps_and_time_limits():
     assert rating.report("KZN", 11, 2027, TODAY)["available"] == 1
 
 
+@pytest.mark.parametrize("code", ["KZN", "LED"])
+def test_december_rating_expires_after_the_last_confirmed_weekend(code):
+    sunday = rating.report(code, 12, 2026, date(2026, 12, 27))
+    monday = rating.report(code, 12, 2026, date(2026, 12, 28))
+    assert sunday["available"] == 4 and sunday["score"] is not None
+    assert monday["available"] == 3 and monday["score"] is None
+    assert monday["components"][0]["key"] == "activities"
+    assert monday["components"][0]["score"] is None
+
+
 def test_basket_uses_medians_and_requires_all_samples(monkeypatch):
     city = deepcopy(rating.EVIDENCE["KZN"])
     monkeypatch.delitem(rating.SURVEY_CITIES, "KZN")
@@ -96,7 +106,7 @@ def test_api_directory_and_fallback_match():
         assert 'data-rating-city="KZN"' in client.get("/season/?q=Казань&month=11").text
         assert page.count('src="/photos/KZN.jpg"') == 1
         assert page.count('class="rating-scale"') == 4
-        for component in response.json()["components"]:
+        for component in response.json()["weekend"]["components"]:
             assert f'<rect width="{round(component["score"] * 10)}%"' in page
         january = client.get("/season/KZN?month=1&year=2027").text
         assert january.count('class="rating-scale is-missing"') == 1
@@ -251,7 +261,9 @@ def test_verified_december_expansion_matches_public_rating(code, available, scor
         assert cost["score"] is None and cost["missing"]
         assert rating.badge(code, 12, year=2026, today=checked) == ""
     else:
-        formatted = str(score).replace(".", ",")
+        total = data["weekend"]["score"]
+        assert 0 <= total <= 10
+        formatted = f"{total:.1f}".replace(".", ",")
         assert f"{formatted}<small>/10</small>" in page
         assert f"{formatted}<small>/10</small>" in rating.badge(code, 12, year=2026, today=checked)
     assert rating.report(code, 12, 2027, date(2027, 11, 26))["available"] == 1
