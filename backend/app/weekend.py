@@ -145,7 +145,7 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     explanation = f'Учтено {covered}% веса. ' + ('Показатели с данными — ' + ', '.join(known) + '. ' if known else '')
     explanation += 'Показатели без оценки исключены из расчёта.'
     months = [round(climate(code, m, year, preference)[0], 1) for m in range(1, 13)] if code in season.NORMALS else []
-    return dict(details=details, themes=dims.themes(code, price), months=months,
+    return dict(details=details, themes=dims.themes(code, price, today), months=months,
                 budget=dims.budget(code, year, month, today), visitors=visitors, recognition=recognition, scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, inventory=inventory, interest=factors.interest(code, today), cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))

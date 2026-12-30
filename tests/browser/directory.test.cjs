@@ -127,3 +127,21 @@ test('Поиск вылета различает страну, город и о�
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
 });
+
+test('Оценка природы ведёт к раскрытой методике', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:360,height:760}});
+  page.setDefaultTimeout(8000);
+  await page.route('**/api/v1/search/web?*', r=>r.fulfill({json:{offers:[]}}));
+  await page.route('**/api/v1/destinations/ratings?*', r=>r.fulfill({json:{}}));
+  await page.goto(base+'/city/?region=ru');
+  await page.locator('[name=sort]').selectOption('nature');
+  const scores = page.locator('.destination-grid a[href$="#nature"]');
+  await scores.first().waitFor();
+  const values = (await scores.allTextContents()).map(s=>parseFloat(s.slice(8).replace(',','.')));
+  assert.ok(values.length >= 10 && values.every((v,i)=>!i || v <= values[i-1]));
+  await scores.first().click();
+  await page.locator('details#nature[open]').waitFor();
+  assert.match(await page.locator('#nature').innerText(),/Национальный парк/);
+});

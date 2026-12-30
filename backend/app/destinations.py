@@ -40,16 +40,19 @@ def directory(catalog, photos, tags, today, period):
                     row['point'] = POINTS[code]
                 elif 'lon' in normal:
                     row['point'] = [normal['lon'], normal['lat']]
+            if terrain := dimensions.landscape_for(code, today):
+                row['nature'] = round(dimensions.landscape_score(terrain)[0], 1)
+                row.setdefault('point', [terrain['lon'], terrain['lat']])
             if popularity is not None:
                 row['pop'] = round(popularity, 2)
-            interests = dimensions.themes(code, None)
+            interests = dimensions.themes(code, None, today)
             if code in city_rating.SURVEY_CITIES or code in city_rating.EVIDENCE or code in weekend.factors.DAILY:
                 overview = weekend.overview(city_rating.report(code, month, year, today), today)
                 interests = overview['themes']
                 if overview['score'] is not None:
                     row.update(score=overview['score'], coverage=overview['coverage'])
                 budget = overview['budget']
-                if budget:
+                if budget and budget['current']:
                     rates = budget['rates']
                     row['rub'] = round(2*rates['hotel'] + 4*rates['meal'] + 4*rates['bus'])
                 elif code in weekend.factors.DAILY and cc != 'RU':

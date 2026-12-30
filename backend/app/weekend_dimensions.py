@@ -23,8 +23,13 @@ THEMES = {
 }
 
 
-def themes(code, price):
+def themes(code, price, today=None):
     tags = [key for key, codes in THEMES.items() if code in codes.split()]
+    if today and 'mountains' not in tags and (terrain := landscape_for(code, today)):
+        steep = 'high_m' in terrain and terrain['high_m'] - terrain['low_m'] >= 800
+        nearby = any(terrain.get(k) is not None and terrain[k] <= 20 for k in ('park_km','falls_km'))
+        if steep or nearby or terrain.get('forest_pct', 0) >= 60:
+            tags.append('mountains')
     if price is not None and price >= 6.5:
         tags.append('budget')
     return tags
@@ -65,29 +70,50 @@ def landscape_score(terrain):
         return 0 if km is None else min(1, max(0, (40 - km) / 30))
 
     distance = terrain['sea_km']
-    spread = terrain['high_m'] - terrain['low_m']
-    coast = proximity(distance)
-    sea = 3 * coast
-    mountains = 3 * min(1, max(0, (spread - 300) / 500))
-    # Do not stack an inlet, lake and river belonging to the same drainage.
-    inland = 1.5 * max(proximity(terrain['river_km']), proximity(terrain['lake_km']))
-    penalty = 0
-    notes = ['Базовая оценка ландшафта — 4 из 10.',
-             f'Перепад высот в радиусе 40 км — {spread} м.']
-    if sea:
-        notes.append(f'До морского берега по прямой {base.number(distance)} км (+{base.number(round(sea, 2))}).')
-    if inland:
-        kind = 'река' if proximity(terrain['river_km']) >= proximity(terrain['lake_km']) else 'озеро'
-        notes.append(f'На карте рядом есть {kind} (+{base.number(round(inland, 2))}).')
-    if mountains:
-        notes.append(f'Горный рельеф (+{base.number(round(mountains, 2))}).')
+    coast = 1 if terrain.get('island') else proximity(distance)
+    score = 3.5
+    notes = ['Базовая оценка — 3,5 из 10. Радиус оценки — 40 км.']
+
+    def bonus(label, points):
+        nonlocal score
+        score += points
+        notes.append(f'{label} (+{base.number(round(points, 2))}).')
+
+    if coast:
+        bonus('Остров в море' if distance is None else
+              f'До морского берега по прямой {base.number(distance)} км', 2.5 * coast)
+    for key, label, limit in (('park_km', 'Национальный парк', 1), ('falls_km', 'Водопад', 1)):
+        km = terrain.get(key)
+        if proximity(km):
+            bonus(f'{label} в {base.number(km)} км', limit * proximity(km))
+    # Count only the closest inland water body, even at a river mouth.
+    water = [(terrain[key], label) for key, label in (('river_km','Река'), ('lake_km','Озеро'))
+             if proximity(terrain[key])]
+    if water:
+        km, label = min(water)
+        bonus(f'{label} в {base.number(km)} км', 1.5 * proximity(km))
+    forest = terrain.get('forest_pct')
+    if forest is None:
+        notes.append('Мало данных о лесах.')
+    elif forest:
+        bonus(f'Леса занимают около {forest}% суши', 2 * min(1, forest / 60))
+    else:
+        notes.append('По спутниковым данным лесов менее 1% суши.')
+    spread = None
+    if 'high_m' in terrain:
+        spread = terrain['high_m'] - terrain['low_m']
+        notes.append(f'Перепад высот — {spread} м.')
+        if spread > 300:
+            bonus('Горный рельеф', 2.5 * min(1, (spread - 300) / 500))
+    else:
+        notes.append('Недостаточно точек суши для оценки рельефа.')
     if terrain.get('desert_source'):
-        penalty = 1.8
+        score -= 1.8
         notes.append('Пустынный ландшафт (−1,8).')
-    elif coast < 1 and spread < 150:
+    elif coast < 1 and spread is not None and spread < 150:
         penalty = min(1, (150 - spread) / 50) * (1 - coast)
+        score -= penalty
         notes.append(f'Преимущественно равнинная местность (−{base.number(round(penalty, 2))}).')
-    score = 4 + sea + inland + mountains - penalty
     return max(0, min(10, score)), ' '.join(notes)
 
 

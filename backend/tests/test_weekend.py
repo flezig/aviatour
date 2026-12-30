@@ -203,7 +203,7 @@ def test_relief_coast_and_inland_water():
     assert nature(1200, 1, river=1) == 10
     assert nature(80, river=3) == nature(80, lake=3) == nature(80, river=3, lake=3)
     assert nature(80, river=4) > nature(80, river=25) > nature(80)
-    assert nature(80) == 3
+    assert nature(80) == 2.5
 
 
 def test_landscape_coverage_and_missing_snapshot(monkeypatch):
@@ -242,3 +242,23 @@ def test_city_parks_do_not_affect_nature(monkeypatch):
     monkeypatch.setattr(w.factors, 'GEO', {})
     assert components(20)[2] == original[2]
     assert components(20)[0] != original[0]
+
+
+def test_forests_protected_land_and_waterfalls():
+    def score(**changes):
+        terrain = dict(low_m=0, high_m=200, sea_km=None, river_km=None, lake_km=None)
+        return w.dims.landscape_score({**terrain, **changes})[0]
+
+    assert score() == score(forest_pct=0)
+    assert score(forest_pct=30) == score()+1
+    assert score(forest_pct=90) == score(forest_pct=60) == score()+2
+    assert score(park_km=5, falls_km=10) == score()+2
+    assert score(park_km=25) == score(falls_km=25) == score()+.5
+    assert score(park_km=40, falls_km=None) == score()
+    assert score(forest_pct=80, high_m=1100, sea_km=2, falls_km=3, park_km=3) == 10
+    assert w.dims.LANDSCAPES['MOW']['river_km'] < 2
+    assert w.dims.LANDSCAPES['KJA']['river_km'] < 2
+    assert w.dims.LANDSCAPES['KJA']['park_km'] < 20
+    assert w.dims.LANDSCAPES['AER']['falls_km'] < 10
+    value, note = w.dims.landscape_score(w.dims.LANDSCAPES['FTA'])
+    assert value == 6 and 'равнинная' not in note
