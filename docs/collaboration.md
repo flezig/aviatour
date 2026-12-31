@@ -8,6 +8,14 @@
 
 GitHub Issues хранят содержание задачи, комментарии — решения и точки продолжения, Project — статус, приоритет, объём и тип. На одну задачу создаётся один issue. Участники работают под собственными GitHub-аккаунтами.
 
+## Быстрый доступ
+
+[Мои задачи](https://github.com/flezig/aviatour/issues?q=is%3Aissue+is%3Aopen+assignee%3A%40me) / [Изменения для main](https://github.com/flezig/aviatour/pulls?q=is%3Apr+is%3Aopen+base%3Amain) / [Требуют сверки](https://github.com/flezig/aviatour/pulls?q=is%3Apr+is%3Aopen+label%3A%22Нужна+сверка%22) / [Проверки main](https://github.com/flezig/aviatour/actions/workflows/web-checks.yml?query=branch%3Amain)
+
+Метки [Сайт](https://github.com/flezig/aviatour/labels/Сайт), [iOS](https://github.com/flezig/aviatour/labels/iOS), [API](https://github.com/flezig/aviatour/labels/API), [Рейтинг](https://github.com/flezig/aviatour/labels/Рейтинг) и [Инструменты](https://github.com/flezig/aviatour/labels/Инструменты) помогают найти связанные задачи и PR. У одной задачи может быть несколько меток.
+
+У старых PR в промежуточные ветки метка «В main» означает, что на момент проверки все коммиты PR уже вошли в основную ветку. Если в ветку добавили коммиты, снимите метку и проверьте её заново. Публикацию на сайте сверяйте по коммиту и ссылке на сборку в задаче выпуска.
+
 ## Подключение участника
 
 1. Владелец приглашает друга в репозиторий через Settings → Collaborators и отдельно даёт Write-доступ к Project через настройки доступа доски. Доступ к репозиторию сам по себе не даёт права редактировать личный Project.
@@ -56,6 +64,12 @@ GitHub Issues хранят содержание задачи, комментар
 Перед слиянием обновите `origin/main` через `git fetch origin`. Если `git merge-base --is-ancestor origin/main HEAD` вернул 1, в своей рабочей ветке выполните `git merge origin/main`, проверьте общую версию и отправьте изменения обычным push. При неясном конфликте прервите слияние командой `git merge --abort` и обсудите конкретные строки в PR. Новая ревизия требует новой проверки `web`.
 
 Обычно вливайте по одному PR. Если две работы зависят друг от друга, соберите отдельную ветку от свежей `origin/main` и влейте в неё проверенные SHA обоих PR через `git merge --no-ff SHA`. В общем PR укажите ссылки на исходные работы. Перед слиянием повторно сверьте их SHA. Выберите **Create a merge commit**, чтобы сохранить исходные коммиты и авторство. После слияния проверьте каждый SHA командой `git merge-base --is-ancestor SHA origin/main` после свежего `git fetch origin`.
+
+### Как читать Web checks
+
+JavaScript и Python выполняются одновременно с четырьмя группами Playwright. Node распределяет файлы `tests/browser/*.test.cjs` по группам автоматически. Если тест упал, откройте нужную группу в Actions. В журнале будет имя теста и ошибка. Итоговый `web` проходит только при успехе всех групп.
+
+Новый коммит в том же PR отменяет устаревший прогон. Для каждого изменения в `main` запускается отдельная проверка перед выпуском.
 
 ### Защита main
 
