@@ -44,6 +44,26 @@ def test_nature_without_prices_and_expired_budgets():
         assert any('score' not in c for c in ru.values())
         if period != '2027-03':
             assert sum('score' in c for c in ru.values()) >= 93
-            assert ru['KJA']['coverage'] == 40
+            # The original 40% gains leisure (20%) and atmosphere (15%) with the monthly map.
+            expected = 75 if destinations.weekend.factors.monthly('KJA', day) else 40
+            assert ru['KJA']['coverage'] == expected
         else:
             assert 'rub' not in ru['KJA'] and 'score' not in ru['KJA']
+
+
+def test_outdoor_scores_without_trip_rating():
+    from app import weekend, weekend_page
+
+    day = date(2026, 12, 31)
+    rows = destinations.directory(city_pages.load(), set(), {}, day, '2026-12')['cities']
+    cities = {c['code']: c for c in rows}
+    assert all(0 <= c['outdoor'] <= 10 for c in rows)
+    for code in 'DUS ZAG LEJ LYS LON MIL TGD SOF'.split():
+        city = cities[code]
+        assert 'score' not in city
+        page = weekend_page.page(code, 12, 2026, day, 'balanced', 'mild', {}, {})
+        value = f"{city['outdoor']:.1f}".replace('.', ',')
+        assert f'Климат и природа — {value}/10' in page
+    assert weekend.outdoor_score(10, 0) == 6.5
+    assert weekend.outdoor_score(None, 5) is None
+    assert weekend.outdoor_score(5, None) is None

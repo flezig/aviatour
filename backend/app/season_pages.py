@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode
 
+from . import safety_db
 from .catalog import AIRPORTS, BY_IATA
 from .city_pages import FOOT, HEAD, MONTH_NAMES, SITE, breadcrumbs, esc, group, origin_dialog, portrait, slug
 
@@ -312,7 +313,8 @@ def city_page(catalog, code, month, requested_mode, origin, rating, year, today,
     safe_label = (
         "Оперативная информация МЧС России" if cc == "RU" else "Информация МИД России"
     )
-    safety = f'''<article><h2>Безопасность</h2><p id="seasonSafety">Перед поездкой проверьте действующие предупреждения по направлению.</p><small><a href="{esc(safe_url)}">{safe_label}</a></small></article>'''
+    safety = f'''<article><h2>Безопасность</h2><p id="seasonSafety">Перед поездкой проверьте действующие предупреждения по направлению.</p><small><a href="{esc(safe_url)}">{safe_label}</a></small>
+<details><summary>Статистика города и страны</summary>{safety_db.statistics(safety_db.record(code))}</details></article>'''
     price_text = "Проверяем цены Aviasales…" if origin else (
         '<button type="button" class="btn-inline" data-origin-pick aria-haspopup="dialog">Выбрать город вылета</button>'
     )

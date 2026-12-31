@@ -849,7 +849,7 @@ select:not([multiple]) {
 a.month:hover .month-bar rect { fill: var(--accent); }
 .month.best .month-bar rect { fill: var(--low); }
 .month.best b { color: var(--low); }
-.month--none .caption { grid-column: auto; }
+.month--none .caption { grid-column: 2 / 4; }
 .stay-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .route-links { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: var(--s-2) !important; }
 .route-links a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-4); border: 0; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font-size: var(--fs-small); font-weight: 600; text-decoration: none; }
@@ -1140,6 +1140,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .season-months a[aria-current] svg { fill:white; }
 .season-months a:hover, .season-mode a:hover, .season-tabs a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .season-facts,.season-directory { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0; }
+.season-alternatives a { display:block; padding:9px 0; font-size:15px; }
 .season-facts article { display:grid; align-content:start; gap:8px; }
 .season-facts h2 { font:700 1.05rem/1.25 var(--f-head); }
 .season-facts strong:not(:empty) { font:800 clamp(23px,3vw,35px)/1.15 var(--f-head); }
@@ -1536,6 +1537,13 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .wk-row > div, .wk-safety p, .wk-method p { margin:0 0 14px; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
 .wk-row ul { padding-left:20px; }
 .wk-row input { display:block; font:inherit; margin:8px 0; padding:8px; }
+.safety-data { display:grid; gap:12px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.safety-data dl, .safety-data dd, .wk-safety .safety-data p { margin:0; }
+.safety-data dl { padding:0 12px; border-radius:12px; background:var(--fill); }
+.safety-data dl > div { padding:10px 0; }
+.safety-data dl > div + div { border-top:1px solid var(--line); }
+.safety-data dt, .safety-data small { color:var(--ink-2); font-size:13px; }
+.season-facts details:has(.safety-data) summary { font-weight:600; cursor:pointer; }
 .wk-safety > summary { font-size:15px; font-weight:600; }
 .wk-safety span { color:var(--ink-2); font-size:14px; margin-left:auto; font-weight:400; }
 .wk-note { margin:0; }

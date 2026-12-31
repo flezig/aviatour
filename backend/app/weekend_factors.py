@@ -11,6 +11,8 @@ PARIS = base.load_snapshot('weekend_paris_reviews.json')
 VISITORS = base.load_snapshot('weekend_visitors.json') | GEO | PARIS
 LANDMARKS = base.load_snapshot('weekend_landmarks.json')
 INVENTORY = base.load_snapshot('weekend_inventory.json')
+MONTHLY = base.load_snapshot('monthly_cities.json')
+COLLECTED = date.fromisoformat(MONTHLY['collected'])
 # Average traveller spending per person/day in USD, including accommodation.
 DAILY = {
     'MOW': ('russia/moscow', 82), 'BEG': ('serbia/belgrade', 51),
@@ -60,8 +62,17 @@ def regional_exception(code, cc, advice, today):
     return None
 
 
+def monthly(code, today):
+    if 0 <= (today - COLLECTED).days <= 90:
+        return MONTHLY['cities'].get(code)
+
+
 def inventory(code, today):
     data = INVENTORY.get(code)
+    row = monthly(code, today)
+    if row and (not data or row['date'] > data['date']):
+        if any(row[key] for key in ('museums', 'galleries', 'theatres', 'sights', 'parks')):
+            return row
     if data and 0 <= (today - date.fromisoformat(data['date'])).days <= 180:
         return data
 
@@ -146,6 +157,9 @@ def recognition(code, today, score):
 
 
 def interest(code, today):
+    row = monthly(code, today)
+    if row and 'guide' in row:
+        return dict(row['guide'], start=MONTHLY['start'], end=MONTHLY['end'])
     if date(2026, 12, 29) <= today <= date(2027, 5, 31):
         return INTEREST.get(code)
 

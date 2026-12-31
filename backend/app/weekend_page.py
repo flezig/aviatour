@@ -3,11 +3,11 @@ import calendar
 from datetime import date
 from urllib.parse import urlencode
 
-from . import city_rating as base, season_pages as season
+from . import city_rating as base, season_pages as season, safety_db, weekend
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
-from .weekend_dimensions import KEYS, LABELS, landscape_for
-from .weekend import LEISURE_METHOD, PROFILES, assess
+from .weekend_dimensions import BEACH_RESORTS, KEYS, LABELS, landscape_for
+from .weekend import LEISURE_METHOD, PROFILES, assess, outdoor_score, weather_preference
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
@@ -21,10 +21,6 @@ MESSAGES = {
 
 
 def safety_html(info, cc):
-    def observation(key):
-        row = info[key]
-        return f'{number(row["rate"])} за {row["year"]} год' if row else 'нет данных'
-
     links = season.ADVICE.get(cc, {})
     if cc == 'RU':
         source = f'<a href="{season.MCHS}">МЧС России</a>'
@@ -35,22 +31,25 @@ def safety_html(info, cc):
             source += f', <a href="https://www.gov.uk/foreign-travel-advice/{esc(links["fcdo"])}">FCDO для британских граждан</a>'
             if info['updated']:
                 source += f' (обновлено {esc(info["updated"][:10])})'
-    criteria = ''.join(f'<li>{row["label"]} ({row["weight"]}%) — ' +
-                       (number(row['score']) if row['score'] is not None else 'нет оценки') + '</li>'
-                       for row in info['criteria'])
-    status = 'Нет оценки' if info['score'] is None else number(round(info['score'], 1))
+    status = 'Данные и источники' if info['score'] is None else number(round(info['score'], 1))
     if info['state'] in ('blocked', 'regional', 'outside'):
         status = 'Есть предупреждение'
     return f'''<details class="wk-safety"><summary>Безопасность<span>{status}</span></summary>
-<p>{esc(info["region"] or MESSAGES[info["state"]])} {source}</p><ul>{criteria}</ul>
-<p>Архивная статистика жертв умышленных убийств на 100 тысяч жителей за год.</p>
-<p><a href="https://data.unodc.org/api/dataset/reports/hom-victim-city">Город, UNODC</a> — {observation("city")}.
-<a href="https://data.worldbank.org/indicator/VC.IHR.PSRC.P5">Страна, Всемирный банк</a> — {observation("country")}.</p>
-<p>Эти данные не измеряют риск для туриста. Для балла нужны все пять показателей.</p></details>'''
+<p>{esc(info["region"] or MESSAGES[info["state"]])} {source}</p>
+{safety_db.statistics(info)}</details>'''
 
 
 def page(code, month, year, today, profile, preference, advice, catalog, photo=False):
     city = season.CITIES[code]
+    query = {'year': year, 'profile': profile}
+    if preference is not None:
+        query['temperature'] = preference
+    preference = weather_preference(code, profile, preference)
+    beach = preference == 'beach'
+    modes = TEMPERATURES
+    if code in BEACH_RESORTS and profile != 'walk':
+        modes = {'beach': 'Пляж', 'cool': 'Прогулки в прохладу', 'mild': 'Прогулки в умеренную погоду',
+                 'warm': 'Прогулки в тепле'}
     data = assess(code, month, year, today, profile, preference, advice, catalog)
     path = '/weekend/' + code
     back = f'/season/{code}?month={month}&amp;year={year}'
@@ -58,7 +57,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     def choices(label, options, field, selected):
         items = []
         for key, text in options.items():
-            params = dict(month=month, year=year, profile=profile, temperature=preference)
+            params = dict(month=month, **query)
             params[field] = key
             current = ' aria-current="true"' if key == selected else ''
             items.append(f'<a href="?{esc(urlencode(params))}"{current}>{esc(text)}</a>')
@@ -67,7 +66,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     title = f'{city["city"]}, {MONTH_NAMES[month - 1].lower()} {year}'
     total = data['score']
     result = f'{total:.1f}'.replace('.', ',') if total is not None else 'Нет итога'
-    codes = {code, *base.EVIDENCE, *base.ROUTES, *base.SURVEY_CITIES, *base.GUIDES}
+    codes = {code, *BEACH_RESORTS, *base.EVIDENCE, *base.ROUTES, *base.SURVEY_CITIES, *base.GUIDES}
     codes.intersection_update(season.CITIES)
     cities = ''.join(f'<option value="{k}"{" selected" if code == k else ""}>{esc(season.CITIES[k]["city"])} ({k})</option>'
                      for k in sorted(codes, key=lambda k: season.CITIES[k]['city']))
@@ -87,18 +86,30 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         summary = 'Для итога нужны цены на месте'
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
+    outdoor = outdoor_score(data['scores'][KEYS.index('climate')], data['scores'][KEYS.index('nature')], profile)
+    outdoor_html = ''
+    if outdoor is not None:
+        outdoor_html = (f'<p id="outdoor"><strong>Климат и природа — {outdoor:.1f}/10</strong>'.replace('.', ',')
+                        + ' Это отдельная оценка по двум показателям с учётом их весов в выбранном профиле. '
+                        'Расходы и безопасность в неё не входят.</p>')
     calendar_html = ''
     if scores := data['months']:
         best = scores.index(max(scores))
         links = []
         for i, value in enumerate(scores):
-            params = urlencode(dict(month=i+1, year=year, profile=profile, temperature=preference))
+            params = urlencode(dict(month=i+1, **query))
             links.append(f'<a href="?{esc(params)}" class="{"peak" if value == max(scores) else ""}">'
                          f'{season.SHORT[i]}<b>{number(value)}</b></a>')
-        calendar_html = (f'<details class="visit-months"><summary>Лучший месяц по климату — '
+        purpose = 'для пляжа' if beach else 'для прогулок'
+        weather_note = 'Температура воздуха и осадки.'
+        if data['light'] is not None:
+            weather_note = 'Температура воздуха, осадки и длина дня.'
+        if beach:
+            weather_note += ' Температура воды не учитывается.'
+        calendar_html = (f'<details class="visit-months"><summary>Лучший месяц {purpose} — '
                          f'{MONTH_NAMES[best].lower()}, {number(scores[best])}/10</summary>'
                          f'<nav aria-label="Климат по месяцам">{"".join(links)}</nav>'
-                         '<p>Климатические нормы, осадки и длина дня. Без учёта цен.</p></details>')
+                         f'<p>{weather_note} Без учёта цен.</p></details>')
     body = f'''<div class="wk">
 <header class="wk-heading">{image}<div><h1>{esc(city["city"])}</h1>
 <p>{MONTH_NAMES[month-1]} {year}</p></div>
@@ -110,17 +121,19 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 <section class="wk-panel">
 <details class="wk-settings"><summary>Настроить</summary>
 {choices("Что важнее", {k: v[0] for k, v in PROFILES.items()}, "profile", profile)}
-{choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
+{choices("Погода для прогулок" if "beach" not in modes else "Как оценивать погоду", modes, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
 <strong class="wk-total"{base.score_tone(total)}>{result}</strong>{'<span> / 10</span>' if total is not None else ''}
 {f'<p class="wk-hint">{summary}</p>' if summary else ''}
 <div data-interests="{' '.join(data['themes'])}"></div>
+{outdoor_html}
 {calendar_html}
 '''
-    if profile != 'balanced' or preference != 'mild':
-        body += f'<p class="wk-hint">{PROFILES[profile][0]}, {TEMPERATURES[preference].lower()}</p>'
+    if profile != 'balanced' or preference != 'mild' or code in BEACH_RESORTS:
+        body += f'<p class="wk-hint">{PROFILES[profile][0]}, {modes[preference].lower()}</p>'
     places = data['places']
-    leisure = f'В справочнике {len(places)} мест. Уточните часы работы перед поездкой.'
+    leisure = (f'В справочнике {len(places)} мест. Уточните часы работы перед поездкой.' if places else
+               '' if data['inventory'] else 'Для оценки досуга пока мало данных о местах.')
     if places:
         leisure += '<details><summary>Посмотреть места</summary><ul>' + ''.join(
             f'<li><a href="{esc(p["url"])}">{esc(p["name"])}</a></li>' for p in places) + '</ul></details>'
@@ -151,12 +164,11 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
                 f'Медиана пути — {number(round(data["minutes"], 1))} мин. Два отеля, пять мест и два времени в субботу. OSRM, OpenStreetMap.')
     inv = data['inventory']
     if inv:
-        leisure = (f'В радиусе 6 км от середины между двумя отелями на карте отмечено музеев — {inv["museums"]}, '
+        center = 'точки города в каталоге' if inv is weekend.factors.monthly(code, today) else 'середины между двумя отелями'
+        leisure = (f'В радиусе 6 км от {center} на карте отмечено музеев — {inv["museums"]}, '
                    f'галерей — {inv["galleries"]}, театров — {inv["theatres"]}, достопримечательностей — {inv["sights"]}, парков — {inv["parks"]}. '
                    f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. {LEISURE_METHOD} ' + leisure)
-        if data['minutes'] is not None:
-            mobility += (f' На карте отмечено остановок автобуса — {inv["bus"]}, трамвая — {inv["tram"]}, '
-                         f'объектов метро — {inv["metro"]}. Частота движения не учитывается.')
+    mobility += weekend.stop_info(code, today)
     if recognition := data['recognition']:
         leisure += '<p>' + esc(recognition['detail']) + '</p><ul>' + ''.join(
             f'<li>{esc(item["name"])} — <a href="{esc(item["url"])}">{esc(item["label"])}</a></li>'
@@ -172,12 +184,6 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         leisure += (f'</ol><p>Расчёт Aviatour по данным <a href="{esc(visitors["url"])}">'
                     f'{esc(visitors["source"])}</a>, <a href="{esc(visitors["license"])}">'
                     f'{esc(visitors.get("licenseLabel", "CC BY 4.0"))}</a>.</p></details>')
-    guide = data['interest']
-    if inv and guide:
-        leisure += (f'<p>Просмотры путеводителей за декабрь 2025 — ноябрь 2026 г. — {guide["views"]:,}. '
-                    f'<a href="https://ru.wikivoyage.org/wiki/{esc(guide["ru"])}">Викигид</a> и '
-                    f'<a href="https://en.wikivoyage.org/wiki/{esc(guide["en"])}">Wikivoyage</a>. '
-                    'Это интерес читателей. Число туристов может отличаться.</p>').replace(',', ' ')
     rates = dict(hotel='', meal='', bus='')
     ticket = None
     if budget := data['budget']:
@@ -199,6 +205,14 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         <output aria-live="polite"></output></div>'''
     cards = []
     details = [leisure, cost, climate, mobility, *(esc(text) for text in data['details'])]
+    if guide := data['interest']:
+        start = date.fromisoformat(guide.get('start', '2025-12-01'))
+        end = date.fromisoformat(guide.get('end', '2026-11-30'))
+        details[KEYS.index('popularity')] += (
+            f'<p>Источники за период с {start:%d.%m.%Y} по {end:%d.%m.%Y} — '
+            f'<a href="https://ru.wikivoyage.org/wiki/{esc(guide["ru"])}">Викигид</a> и '
+            f'<a href="https://en.wikivoyage.org/wiki/{esc(guide["en"])}">Wikivoyage</a>. '
+            'Просмотры отражают интерес читателей. Число туристов может отличаться.</p>')
     if landscape_for(code, today):
         details[KEYS.index('nature')] += ('<p>Городские парки учитываются в досуге и атмосфере. Для оценки природы отбрасываем по 5% самых высоких и низких точек суши. '
                        'Море даёт до 2,5 балла, ближайшая река или озеро — до 1,5. '
@@ -221,10 +235,10 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {f'<p class="wk-note">{esc(note)}</p>' if note else ''}</section>
 <details class="wk-method"><summary>Как рассчитан рейтинг?</summary>
 <p>{esc(data["explanation"])}</p>
-<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Без оценки безопасности её вес 12% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
+<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Без оценки безопасности её вес 12% исключён из расчёта. Когда известно меньше 40%, общий балл не рассчитываем.</p>
 <p>Для досуга учитываем выбор мест, признание и оценки посетителей. Популярность рассчитана отдельно. Чем больше мест одной категории, тем меньше вклад каждого следующего. Если данных карты нет, оставляем примеры без балла. Афиша отдельно.</p>
 <p>Для России сравниваем две ночи, четыре обеда и четыре поездки с медианой. За рубежом используем ориентир расходов за день с проживанием по данным путешественников. Сопоставление приблизительное. Без цен итог скрыт.</p>
-<p>Комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C. При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
+<p>{"Для пляжа максимальный балл за температуру воздуха даём при 28–32 °C. Температуру воды не учитываем." if beach else "Для прогулок комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C."} При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
 <p>55% дают маршруты из двух отелей, 45% — остановки автобуса, трамвая и метро по карте. Если данных о сети нет, учитываем только маршруты. При отсутствии актуального расписания используем пешее время.</p></details>
 <a class="btn-inline" href="{back}">К другим месяцам и источникам</a></div>'''
     return season.layout(title, 'Выходные с учётом интересов и погоды', path,

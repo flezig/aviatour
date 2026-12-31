@@ -130,6 +130,7 @@ def test_city_page_is_ready_html_with_price_months_seo_and_partner_links():
         assert '<link rel="canonical" href="https://aviatour.vercel.app/city/kazan">' in page
         assert 'og/kazan.jpg' in page and '"@type": "BreadcrumbList"' in page
         assert 'Октябрь' in page and 'Ноябрь' in page and '4 500 ₽' in page and 'цен не нашли' in page
+        assert 'from=SVO&amp;fc=MOW&amp;to=KZN&amp;tc=KZN&amp;month=2026-12&amp;weekend=0&amp;budget=500000' in page
         assert 'Что посмотреть' in page and 'Казанский кремль' in page  # заметки редакции есть только у 25 городов
         links = re.findall(r'href="(/go\?[^"]+)"', page)
         assert links and all(parse_qs(urlsplit(link.replace('&amp;', '&')).query)['s'] == ['kzn-city-stay'] for link in links)
@@ -149,6 +150,8 @@ def test_city_page_without_prices_says_so_and_route_page_is_noindex():
         page = client.get('/city/kazan?from=SVO&fc=MOW').text
         assert 'нет найденных цен' in page and 'id="months" aria-labelledby="monthsTitle" hidden' in page
         route = client.get('/route/sankt-peterburg-kazan').text
+        for month in city_pages.month_keys(NOW):
+            assert f'from=LED&amp;to=KZN&amp;tc=KZN&amp;month={month}&amp;weekend=0' in route
         assert 'noindex' in route and 'Санкт-Петербург — Казань' in route
         assert client.get('/route/moskva-moskva').status_code == 404
 
@@ -184,3 +187,26 @@ def test_go_accepts_only_listed_ostrovok_pages():
         for url in [listed + '?utm=1', listed.replace('https', 'http'), listed + '#x', 'https://ostrovok.ru/hotel/russia/nowhere/',
                     'https://ostrovok.ru.example.com/hotel/russia/kazan/', 'https://ostrovok.ru/']:
             assert client.get('/go', params={'u': url}).status_code == 422, url
+
+
+def test_season_led_lax_keeps_other_months_and_search_links():
+    trip = row(origin='LED', origin_airport='LED', destination='LAX', destination_airport='LAX',
+               departure_at='2027-01-02T09:00:00+03:00', return_at='2027-01-08T17:00:00-08:00',
+               duration_to=1200, duration_back=1200, link='/search/LED0201LAX08011')
+    app, calls = app_with([trip])
+    with TestClient(app) as client:
+        data = client.get('/api/v1/season/LAX/fares?from=LED').json()
+    assert data['complete'] and len(data['search_urls']) == 6
+    assert list(data['month_fares']) == ['2027-01']
+    assert 'from=LED&to=LAX&tc=LAX&month=2027-01' in data['month_fares']['2027-01']['url']
+    assert 'month=2026-12&weekend=0&budget=500000' in data['search_urls']['2026-12']
+
+
+def test_failed_months_are_not_reported_as_empty_fares():
+    app = create_app(Settings(token='fixture'), transport=httpx.MockTransport(
+        lambda request: httpx.Response(503)), now=lambda: NOW)
+    with TestClient(app) as client:
+        page = client.get('/city/kazan?from=LED').text
+        assert 'Не удалось получить полные данные' in page and 'нет найденных цен' not in page
+        data = client.get('/api/v1/season/KZN/fares?from=LED').json()
+        assert not data['complete'] and len(data['search_urls']) == 6

@@ -145,3 +145,22 @@ test('Оценка природы ведёт к раскрытой методи�
   await page.locator('details#nature[open]').waitFor();
   assert.match(await page.locator('#nature').innerText(),/Национальный парк/);
 });
+
+test('Лондон без общей оценки показывает климат и природу', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:360,height:760}});
+  const offer = {source:'LIVE', currency:'RUB', city_code:'LON', price_minor:1900000,
+    departure_at:new Date(Date.now()+86400000).toISOString()};
+  await page.route('**/api/v1/search/web?*', r=>r.fulfill({json:{offers:[offer]}}));
+  await page.route('**/api/v1/destinations/ratings?*', r=>r.fulfill({json:{}}));
+  await page.goto(base+'/city/?q=Лондон&sort=score');
+  const card = page.locator('[data-city="LON"]');
+  assert.match(await card.locator('.outdoor-score').innerText(), /Климат и природа \d+,\d/);
+  const fare = await card.locator('em').boundingBox();
+  const badge = await card.locator('.outdoor-score').boundingBox();
+  assert.ok(badge.y + badge.height <= fare.y);
+  assert.ok(fare.y + fare.height <= (await card.locator('strong').boundingBox()).y);
+  assert.equal(await card.locator('.destination-score').count(), 1);
+  assert.match(await page.locator('a[href^="/weekend/LON"][href$="#outdoor"]').innerText(), /Как рассчитана оценка/);
+});

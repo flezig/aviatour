@@ -1,4 +1,5 @@
 """Additional city indicators. Missing evidence has no weight."""
+import json
 from statistics import mean
 
 from . import city_rating as base, season_pages as season, weekend_factors as factors
@@ -10,8 +11,14 @@ LABELS = ('Достопримечательности и развлечения'
 ACTIONS = base.load_snapshot('weekend_actions.json')
 
 # Factual features for matching. A missing tag means no recommendation, not an exclusion.
+_tags_path = season.HERE.parents[1] / 'web' / 'data' / 'city-tags.json'
+CITY_TAGS = json.loads(_tags_path.read_text()) if _tags_path.exists() else {}
+# The home selection only covers selected flight markets. Include guide tags
+# and the existing river beach in Samara as well.
+BEACH_RESORTS = (frozenset(CITY_TAGS.get('sea', ()))
+                 | {code for code, guide in base.GUIDES.items() if 'sea' in guide.get('tags', ())}
+                 | {'KUF'})
 THEMES = {
-    'beach': 'AER DXB KUF',
     'history': 'AER BEG BKK DXB EVN GOJ IST KGD KLF KUF KZN LED MAD MOW PAR PKV SVX TBS TLL ВЛМ',
     'food': 'BKK EVN IST KZN MOW LED PAR MAD TBS AER',
     'mountains': 'AER EVN TBS SVX',
@@ -25,6 +32,8 @@ THEMES = {
 
 def themes(code, price, today=None):
     tags = [key for key, codes in THEMES.items() if code in codes.split()]
+    if code in BEACH_RESORTS:
+        tags.insert(0, 'beach')
     if today and 'mountains' not in tags and (terrain := landscape_for(code, today)):
         steep = 'high_m' in terrain and terrain['high_m'] - terrain['low_m'] >= 800
         nearby = any(terrain.get(k) is not None and terrain[k] <= 20 for k in ('park_km','falls_km'))
@@ -40,7 +49,8 @@ def popularity(code, month, today):
     guide = factors.interest(code, today)
     if guide:
         signals.append(10 * factors.scale(guide['views'] / 1000, 60))
-        notes.append(f"Просмотры путеводителей за год — {guide['views']}.")
+        views = f"{guide['views']:,}".replace(',', ' ')
+        notes.append(f"Просмотры путеводителей за год — {views}.")
     region, counts = season.traffic(code)
     if counts and max(counts) > 0:
         visits = counts[(month - 1) // 3]
@@ -123,7 +133,7 @@ def extra(code, month, today, inventory, safety):
     cuisine = 'Нет выборки оценок кафе и ресторанов.'
     landscape = 'Нет данных о ландшафте.'
     historical = today.isoformat() < '2026-12-30'
-    if inventory:
+    if inventory and (inventory["sights"] or inventory["parks"]):
         # Saturate early: a short stay needs only a few distinct options.
         sights, parks = inventory['sights'], inventory['parks']
         beauty = 6 * factors.scale(sights, 60) + 4 * factors.scale(parks, 40)
@@ -150,6 +160,10 @@ def extra(code, month, today, inventory, safety):
                 # Reviews account for a quarter of the four urban greenery points.
                 beauty += .1 * rating - factors.scale(parks, 40)
                 atmosphere += ' Учтены оценки городских парков. ' + description
+    row = factors.monthly(code, today)
+    if row and (row['cafes'] or row['restaurants']):
+        cuisine = (f"В радиусе 6 км на карте OpenStreetMap отмечено кафе — {row['cafes']}, "
+                   f"ресторанов — {row['restaurants']} ({row['food_date']}). " + cuisine)
     terrain = landscape_for(code, today)
     if terrain:
         nature, landscape = landscape_score(terrain)

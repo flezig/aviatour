@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from . import safety_db
 from .catalog import AIRPORTS, BY_IATA
 from .errors import SearchError
 from .models import SearchRequest, SearchResponse, BatchSearchRequest, BatchSearchItem, BatchSearchResponse
@@ -22,6 +23,7 @@ from .runtime import TTLCache, RateLimiter
 from .settings import Settings
 from .upstream import Travelpayouts
 from .rules import matches, safe_search_url, safe_hotel_url, safe_stay_url, safe_tour_url, longer_stays
+from .weekend_dimensions import CITY_TAGS
 from . import city_pages, city_rating, destinations, scenario_pages, season_pages, showcase, weekend, weekend_page
 from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
@@ -47,6 +49,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
                     maps_transport as maps_client):
             app.state.stay_maps = StayMaps(data_file('stay-catalog.json', {}).get('hotels', []), settings,
                                            maps_client, now)
+            app.state.safety_updates = safety_db.Updates(client)
             app.state.upstream = Travelpayouts(client, settings, now)
             app.state.hotel_source = AmadeusHotels(client, settings.amadeus_client_id, settings.amadeus_client_secret)
             app.state.rating_sources = RatingSources(client, settings.gpm_key)
@@ -269,7 +272,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     tour_paths = frozenset(f'/experience/{slug}/' for slug in data_file('tripster-cities.json', {}).values())
     holidays = data_file('holidays.json', None)
     calendar_ru = showcase.load_calendar(holidays) if holidays else showcase.Calendar()
-    city_tags, guides = data_file('city-tags.json', {}), data_file('city-guides.json', {})
+    guides = data_file('city-guides.json', {})
     compact = {'outbound_segments', 'inbound_segments', 'trip_rating', 'partner_url', 'source', 'currency', 'availability'}
 
     def live_ticket(offer, moment):
@@ -400,7 +403,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         budget = [dict(key=f'budget{upper}', title=f'До {upper:,} ₽'.replace(',', '\u00a0'),
                        hint='Туда и обратно на одного' if not lower else f'От {lower:,} до {upper:,} ₽ туда и обратно'.replace(',', '\u00a0'), items=items)
                   for lower, upper, items in tiers]
-        goals = {key: dict(key=key, title=title, hint=hint, items=showcase.tagged(offers, set(city_tags.get(key, []))))
+        goals = {key: dict(key=key, title=title, hint=hint, items=showcase.tagged(offers, set(CITY_TAGS.get(key, []))))
                  for key, title, hint in (('sea', 'К морю', 'Города на морском побережье'), ('mountains', 'Горы и природа', 'Горы, озёра, заповедная природа рядом'),
                                           ('food', 'Гастрономия', 'Где стоит попробовать местную кухню'))}
         city_break = dict(key='city2', title='Город на два дня', hint='1–2 ночи, перелёт до 4 часов, есть наши заметки о городе', items=showcase.city_break(offers, guides))
@@ -537,23 +540,36 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         received = [result.received_at for result in results.values() if result]
         cheapest = city_pages.cheapest_by_month(found, moment)
         # Не все месяцы ответили — короткий кеш, чтобы недостающее появилось быстро.
-        cache = page_cache if not pending and len(found) == len(results) == len(months) else 'public, max-age=30, s-maxage=60'
-        return cheapest, min(received) if received else moment, cache
+        complete = len(found) == len(months) and not any(r.incomplete for r in results.values())
+        cache = page_cache if complete else 'public, max-age=30, s-maxage=60'
+        return cheapest, min(received) if received else moment, cache, complete, months
 
     async def city_fares(city, origin, fixed=False):
-        cheapest, received, cache = await city_quotes(city, origin)
-        return city_pages.fares(catalog, city, origin, cheapest, received, fixed), cache
+        cheapest, received, cache, complete, months = await city_quotes(city, origin)
+        return city_pages.fares(catalog, city, origin, cheapest, received, months, complete, fixed), cache
 
     weekend_hotels = data_file('stay-catalog.json', {})
+
+    async def refresh_safety():
+        if os.getenv('VERCEL') or os.getenv('AVIATOR_SAFETY_UPDATES') == '1':
+            await app.state.safety_updates.refresh()
+
+    @app.get('/api/v1/safety/{code}')
+    async def safety_record(code: str):
+        if code not in safety_db.REGISTRY:
+            raise SearchError('validation', 'Такого города в справочнике пока нет.', 404)
+        await refresh_safety()
+        return JSONResponse(safety_db.record(code), headers={'Cache-Control': page_cache})
 
     @app.get('/weekend/{code}', response_class=HTMLResponse)
     async def personal_weekend(code: str, month: int | None = Query(None, ge=1, le=12),
                                year: int | None = Query(None, ge=2000, le=2100),
                                profile: str = Query('balanced', pattern='^(balanced|budget|culture|walk)$'),
-                               temperature: str = Query('mild', pattern='^(cool|mild|warm)$')):
+                               temperature: str | None = Query(None, pattern='^(cool|mild|warm|beach)$')):
         city = season_pages.CITIES.get(code)
         if not city:
             return not_found()
+        await refresh_safety()
         today = now().astimezone(ZoneInfo(city['timezone'] or 'UTC')).date()
         month = month or today.month
         year = city_rating.target_year(month, year, today)
@@ -585,6 +601,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
                             headers={'Cache-Control': page_cache})
 
     async def monthly_city_rating(code, month, year):
+        await refresh_safety()
         today = now().date()
         data = city_rating.report(code, month, year, today)
         cc = season_pages.CITIES[code]['country_code']
@@ -636,13 +653,18 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         airport, chosen = season_pages.CITIES.get(code), origin_for(origin, fc)
         if not airport or not chosen or code == chosen['code']:
             raise SearchError('validation', 'Выберите два разных города.', 422)
-        city = catalog.by_code.get(code) or {'code': code, 'airport': airport['iata']}
+        # The last airport in the directory can be a secondary one (VNY for LAX).
+        iata = code if BY_IATA.get(code, {}).get('city_code') == code else airport['iata']
+        city = catalog.by_code.get(code) or {'code': code, 'airport': iata}
         if not all(re.fullmatch('[A-Z]{3}', value) for value in (city['airport'], code, chosen['iata'], chosen['code'])):
-            return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': {}}, headers={'Cache-Control': page_cache})
-        cheapest, _, cache = await city_quotes(city, chosen)
+            return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': {}, 'unsupported': True}, headers={'Cache-Control': page_cache})
+        cheapest, _, cache, complete, months = await city_quotes(city, chosen)
         rows = {month: {'minor': o.price_minor, 'url': city_pages.search_link(chosen, city, month, o.price_minor),
                         'received': o.received_at.isoformat()} for month, o in cheapest.items()}
-        return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': rows}, headers={'Cache-Control': cache})
+        return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': rows,
+                             'complete': complete, 'search_urls': {
+                                 m: city_pages.search_link(chosen, city, m) for m in months
+                             }}, headers={'Cache-Control': cache})
 
     @app.get('/api/v1/season-scores')
     async def season_scores():
@@ -661,7 +683,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     def destinations_index(month: str = ''):
         today = now().astimezone(ZoneInfo('Europe/Moscow')).date()
         months = city_pages.month_keys(today)
-        data = destinations.directory(catalog, photos, city_tags, today, month if month in months else months[0])
+        data = destinations.directory(catalog, photos, CITY_TAGS, today, month if month in months else months[0])
         return JSONResponse(data, headers={'Cache-Control': page_cache})
 
     @app.get('/api/v1/destinations/ratings')
