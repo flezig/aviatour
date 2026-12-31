@@ -294,3 +294,27 @@ def test_antalya_weather_modes(monkeypatch):
             assert 'Июл<b>5,8</b>' in walks
         explicit = client.get(url + '&temperature=beach').text
         assert 'month=8&amp;year=2026&amp;profile=balanced&amp;temperature=beach' in explicit
+
+
+def test_beach_weather_covers_the_whole_selection():
+    resorts = w.dims.BEACH_RESORTS
+    assert {'AYT', 'DXB', 'HKT', 'AER', 'MLE', 'LAX', 'LIS', 'KUF'} <= resorts
+    assert set(w.dims.CITY_TAGS['sea']) <= resorts
+    for code in resorts:
+        summary = w.overview(w.base.report(code, 7, 2026, TODAY), TODAY)
+        assert summary['weatherMode'] == 'beach', code
+        assert summary['themes'].count('beach') == 1, code
+        assert len(summary['months']) == 12, code
+        assert summary['months'][6] == summary['components'][2]['score'], code
+        assert w.weather_preference(code, 'walk') == 'mild'
+        assert w.weather_preference(code, 'balanced', 'cool') == 'cool'
+    assert w.weather_preference('MOW', 'balanced') == 'mild'
+
+
+def test_beach_calendar_uses_local_seasons():
+    def score(code, month):
+        return w.climate(code, month, 2026, 'beach')[0]
+
+    assert score('AER', 8) > score('AER', 1)
+    assert score('DXB', 3) > score('DXB', 8)
+    assert score('HKT', 1) > score('HKT', 7)

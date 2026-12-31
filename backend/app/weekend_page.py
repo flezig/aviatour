@@ -76,7 +76,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     title = f'{city["city"]}, {MONTH_NAMES[month - 1].lower()} {year}'
     total = data['score']
     result = f'{total:.1f}'.replace('.', ',') if total is not None else 'Нет итога'
-    codes = {code, *base.EVIDENCE, *base.ROUTES, *base.SURVEY_CITIES, *base.GUIDES}
+    codes = {code, *BEACH_RESORTS, *base.EVIDENCE, *base.ROUTES, *base.SURVEY_CITIES, *base.GUIDES}
     codes.intersection_update(season.CITIES)
     cities = ''.join(f'<option value="{k}"{" selected" if code == k else ""}>{esc(season.CITIES[k]["city"])} ({k})</option>'
                      for k in sorted(codes, key=lambda k: season.CITIES[k]['city']))
