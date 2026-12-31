@@ -74,13 +74,13 @@
 .favorite-schedule { display:grid; grid-column:2; grid-row:1/span var(--rows); grid-template-rows:subgrid; text-align:center; }
 .schedule-header, .schedule-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; gap:8px; }
 .schedule-header { color:var(--ink-2); font-size:14px; }
-.schedule-row { display:grid; align-items:center; font-size:15px; overflow-wrap:anywhere; }
+.schedule-row { min-width:0; display:grid; align-items:center; font-size:15px; overflow-wrap:anywhere; }
 .schedule-name { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
 .schedule-row small { display:block; font-size:13px; font-weight:400; color:var(--ink-2); margin-top:3px; }
 .has-calendar .schedule-header { grid-template-columns:repeat(var(--days),minmax(0,1fr)); gap:0; font-size:13px; }
 .schedule-header time b { display:block; font-size:16px; color:var(--ink); }
 .schedule-header .weekend, .schedule-header .weekend b { color:var(--brand); }
-.schedule-track { position:relative; height:56px; }
+.schedule-track { min-width:0; position:relative; height:56px; }
 .schedule-trip { position:absolute; top:55%; height:2px; background:var(--line-strong); }
 .schedule-trip::before, .schedule-trip::after { content:""; position:absolute; width:8px; height:8px; top:-3px; border-radius:50%; background:var(--ink); }
 .schedule-trip::before { left:-4px; }
@@ -102,8 +102,13 @@
   .schedule-trip { top:70%; }
   .schedule-values { margin-top:6px; align-items:start; }
   .schedule-row small { font-size:12px; }
-  .dense-days .schedule-header time:nth-child(even):not(:last-child) { visibility:hidden; }
-  .dense-days .schedule-header time:nth-last-child(2) { visibility:hidden; }
+  .stacked-days .schedule-header { margin-left:0; }
+  .stacked-days .schedule-row { grid-template-columns:1fr; gap:5px; }
+  .stacked-days .schedule-name small { display:inline; margin-left:6px; }
   .has-calendar .schedule-header { font-size:11px; }
   .favorite-board .portrait { aspect-ratio:.96; }
+}
+@media (min-width:821px) and (max-width:980px) {
+  .favorite-board .favorite-info h3 { font-size:19px; }
+  .favorite-board .favorite-ticket { grid-template-columns:88px minmax(0,1fr); gap:12px; }
 }

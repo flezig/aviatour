@@ -34,7 +34,7 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }) {
   }).join('') : columns.map(title => `<span>${title}</span>`).join('');
   const items = chosen.map((offer, i) => {
     const x = trips[i];
-    const label = x.days > 0 ? nightsLabel(x.days) : '0 ночей';
+    const label = x.days > 0 ? nightsLabel(x.days) : '1 день';
     const duplicate = chosen.some(o => o.id !== offer.id && o.city === offer.city);
     const name = `<span class="schedule-name">${esc(offer.city)}${duplicate ? `<small>${esc(dateTime(offer))}</small>` : ''}</span>`;
     if (calendar) {
@@ -56,7 +56,9 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }) {
       `<span>${esc(value)}${note ? `<small>${esc(note)}</small>` : ''}</span>`).join('');
     return `<div class="schedule-row">${name}<div class="schedule-values">${values}</div></div>`;
   }).join('');
-  return `<div class="favorite-schedule${calendar ? ' has-calendar' : ''}${calendar && count > 10 ? ' dense-days' : ''}" style="--days:${count};--rows:${chosen.length + 1}">
+  const stacked = count > 10 || chosen.some(o => o.city.length > 10);
+  const layout = calendar ? ' has-calendar' + (stacked ? ' stacked-days' : '') : '';
+  return `<div class="favorite-schedule${layout}" style="--days:${count};--rows:${chosen.length + 1}">
     <div class="schedule-header">${header}</div>${items}</div>`;
 }
 
@@ -75,8 +77,9 @@ export function favoriteList(offers, chosen, removed, recent, view) {
     const action = saved ? 'Убрать из избранного' : 'Добавить в избранное';
     const other = chosen.length === 2 && chosen.includes(offer) ? chosen.find(item => item !== offer) : null;
     const saving = other ? other.price_minor - offer.price_minor : 0;
-    const sharedCity = offers.some(o => o.id !== offer.id && o.city === offer.city);
-    const departure = [origin, 'вылет в ' + time, sharedCity && offer.flight_number].filter(Boolean).join(', ');
+    const sharedDeparture = offers.some(o => o.id !== offer.id && o.city === offer.city && o.departure_at === offer.departure_at);
+    const flight = sharedDeparture && offer.flight_number ? 'рейс\u00a0' + offer.flight_number : '';
+    const departure = [origin, 'вылет в ' + time, flight].filter(Boolean).join(', ');
 
     return `<article class="favorite-ticket">
       ${photos(offer)}
