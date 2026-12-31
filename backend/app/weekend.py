@@ -6,6 +6,7 @@ from statistics import median
 
 from . import city_rating as base, season_pages as season
 from . import safety_db
+from .trip_examples import example
 from . import weekend_factors as factors, weekend_dimensions as dims
 
 PROFILES = {
@@ -154,6 +155,9 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     cost = (report or base.report(code, month, year, today))['components'][1]
     weather, light = climate(code, month, year, preference)
     price, price_fact, price_url = factors.affordability(code, cost, today, year, month)
+    sample = example(code, today)
+    if sample and price is None:
+        price_fact = sample['text']
     extra, details = dims.extra(code, month, today, inventory, safety)
     scores = (activity, price, weather, movement, *extra)
     covered = sum(w for w, s in zip(weights, scores) if s is not None)
@@ -166,7 +170,7 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
     explanation = f'Учтено {covered}% веса. ' + ('Показатели с данными — ' + ', '.join(known) + '. ' if known else '')
     explanation += 'Показатели без оценки исключены из расчёта.'
     months = [round(climate(code, m, year, preference)[0], 1) for m in range(1, 13)] if code in season.NORMALS else []
-    return dict(details=details, themes=dims.themes(code, price, today), months=months,
+    return dict(details=details, price_example=sample, themes=dims.themes(code, price, today), months=months,
                 budget=dims.budget(code, year, month, today), visitors=visitors, recognition=recognition, scores=scores, weights=weights, coverage=covered, score=score, explanation=explanation,
                 safety=safety, places=places, events=events, minutes=minutes,
                 light=light, inventory=inventory, interest=factors.interest(code, today), cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
@@ -213,15 +217,19 @@ def overview(report, today, advice=None):
             facts[0] += ' ' + data['visitors']['detail']
     facts[3] += stop_info(code, today)
     if data['scores'][1] is None:
-        message = 'Для итога нужны цены. ' + message
+        message = ('Для итога нужны сопоставимые цены по городу. ' if data['price_example']
+                   else 'Для итога нужны цены. ') + message
     if data['light'] is not None:
         facts[2] += f" Световой день около {base.number(round(data['light'], 1))} ч."
+    if data['price_example'] and data['scores'][1] is not None:
+        facts[1] += ' ' + data['price_example']['text']
     rows = [dict(key=key, label=label, weight=weight, fact=fact,
                  score=round(score, 1) if score is not None else None)
             for key, label, weight, fact, score in zip(dims.KEYS, dims.LABELS, data['weights'],
                                                          [*facts, *data['details']], data['scores'], strict=True)]
     cheaper = bool(data['price_url'] and factors.DAILY[code][1] < factors.DAILY['PAR'][1])
     return dict(weatherMode=preference, cheaperParis=cheaper, themes=data['themes'], months=data['months'], budget=data['budget'],
+                price_sources=(data['price_example'] or {}).get('sources', []),
                 visitors=data['visitors'], recognition=data['recognition'], price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')
