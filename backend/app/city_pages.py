@@ -199,7 +199,7 @@ def received_html(moment):
     return f'<time data-local datetime="{esc(moment.isoformat())}">{day(moscow)}, {moscow:%H:%M} мск</time>'
 
 
-def fares(catalog, city, origin, cheapest, received_at, fixed=False):
+def fares(catalog, city, origin, cheapest, received_at, periods, complete, fixed=False):
     """Части страницы, зависящие от города вылета: цена «от», месяцы, жильё. Тот же HTML отдаёт /api/v1/city/…"""
     code = city['code'].lower()
     pick = (f'из&nbsp;{esc(origin["from"])}' if fixed else
@@ -213,13 +213,19 @@ def fares(catalog, city, origin, cheapest, received_at, fixed=False):
 <p class="caption">Туда и обратно на одного, {date_range(best.departure_at, best.return_at)} ({nights_label(nights(best))}). Цены Aviasales на {received_html(received_at)}.</p>
 <a class="btn-primary" href="{esc(search_link(origin, city, best_month, best.price_minor))}">Выбрать даты<svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right"></use></svg></a>'''
     else:
+        searches = ''.join(
+            f'<li><a href="{esc(search_link(origin, city, month))}">{MONTH_NAMES[int(month[5:])-1]} {month[:4]}</a></li>'
+            for month in periods)
+        empty = ('В кеше Aviasales нет найденных цен на поездки на 1–7 ночей за ближайшие полгода.'
+                 if complete else 'Не удалось получить полные данные о ценах за ближайшие полгода.')
         price = f'''<p class="fares-from">Билеты {pick}</p>
-<p class="fares-none">В кеше Aviasales нет найденных цен на ближайшие полгода. Это не значит, что билетов нет.</p>
-<a class="btn-inline" href="{esc(search_link(origin, city, month_keys(datetime.now(ZoneInfo(city['timezone'])))[0]))}">Поискать на главной</a>'''
+<p class="fares-none">{empty} Попробуйте поиск без ограничения в неделю.</p>
+<ul class="route-links" aria-label="Поиск билетов по месяцам">{searches}</ul>'''
+    if best and not complete:
+        price += '<p class="caption">Получены не все цены за ближайшие полгода.</p>'
     rows = []
     top = max((offer.price_minor for offer in cheapest.values()), default=0)
-    today = received_at.astimezone(ZoneInfo(city['timezone']))
-    for month in month_keys(today):
+    for month in periods:
         name = MONTH_NAMES[int(month[5:]) - 1]
         offer = cheapest.get(month)
         if offer:
@@ -229,7 +235,10 @@ def fares(catalog, city, origin, cheapest, received_at, fixed=False):
 <span class="month-name">{name}</span><svg class="month-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{width}" height="8" rx="2"></rect></svg>
 <b>{money(offer.price_minor)}</b><span class="caption">{date_range(offer.departure_at, offer.return_at)}</span></a></li>''')
         else:
-            rows.append(f'<li><span class="month month--none"><span class="month-name">{name}</span><span class="caption">цен не нашли</span></span></li>')
+            label = 'цен не нашли' if complete else 'нет данных'
+            rows.append(f'<li><a class="month month--none" href="{esc(search_link(origin, city, month))}">'
+                        f'<span class="month-name">{name}</span><span class="caption">{label}, '
+                        '<u>проверить другие даты</u></span></a></li>')
     months = f'''<h2 id="monthsTitle">Когда лететь дешевле</h2>
 <ol class="months-list">{''.join(rows)}</ol>
 <p class="caption">Самая низкая найденная цена в месяце: туда и обратно на одного, поездки на 1–7 ночей, вылет {pick if fixed else 'из&nbsp;' + esc(origin['from'])}. <a href="/how-we-count.html#city">Как мы считаем</a></p>''' if cheapest else ''
