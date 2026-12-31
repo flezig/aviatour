@@ -542,8 +542,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         return cheapest, min(received) if received else moment, cache, complete, months
 
     async def city_fares(city, origin, fixed=False):
-        cheapest, received, cache, _, _ = await city_quotes(city, origin)
-        return city_pages.fares(catalog, city, origin, cheapest, received, fixed), cache
+        cheapest, received, cache, complete, months = await city_quotes(city, origin)
+        return city_pages.fares(catalog, city, origin, cheapest, received, months, complete, fixed), cache
 
     weekend_hotels = data_file('stay-catalog.json', {})
 

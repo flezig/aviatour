@@ -27,8 +27,10 @@ test('Петербург → Лос-Анджелес показывает дру
   await open(1);
   assert.match(await page.locator('#seasonPrice').innerText(),/97\s349/);
   data.month_fares = {};
+  data.search_urls['2027-01'] = fare('2027-01').url;
   await open(12);
   assert.match(await page.locator('#seasonFareNote').innerText(),/нет цен/);
+  assert.equal(await links.count(), 2);
   data.complete = false;
   await open(12);
   assert.match(await page.locator('#seasonFareNote').innerText(),/полные данные/);

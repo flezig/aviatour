@@ -74,11 +74,16 @@ async function fares() {
       if (result.complete === false) {
         fareNote.textContent = origin + ' не удалось получить полные данные за шесть месяцев. Попробуйте ещё раз позже.';
       }
-      const target = current || search[0];
-      if (target) {
+      const targets = offers.length ? [current || search[0]].filter(Boolean) : search;
+      if (targets.length) {
+        const label = document.createElement('p');
+        label.textContent = 'Поиск без ограничения в неделю';
+        links.append(label);
+      }
+      for (const [period,url] of targets) {
         const a = document.createElement('a');
-        a.href = target[1];
-        a.textContent = 'Поиск без ограничения в неделю — ' + monthLabel(target[0]);
+        a.href = url;
+        a.textContent = monthLabel(period);
         links.append(a);
       }
       return offers;

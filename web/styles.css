@@ -849,7 +849,7 @@ select:not([multiple]) {
 a.month:hover .month-bar rect { fill: var(--accent); }
 .month.best .month-bar rect { fill: var(--low); }
 .month.best b { color: var(--low); }
-.month--none .caption { grid-column: auto; }
+.month--none .caption { grid-column: 2 / 4; }
 .stay-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .route-links { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: var(--s-2) !important; }
 .route-links a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-4); border: 0; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font-size: var(--fs-small); font-weight: 600; text-decoration: none; }
