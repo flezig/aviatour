@@ -626,7 +626,13 @@ for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
       const strip = row.locator('.strip');
       const left = await strip.evaluate(el => el.scrollLeft);
       await next.click();
-      await page.waitForFunction(x => document.querySelector('[data-feed=hot] .strip').scrollLeft > x, left);
+      // WebKit can update scrollLeft a frame before the scroll listener updates the last button.
+      await page.waitForFunction(x => {
+        const rail = document.querySelector('[data-feed=hot] .strip');
+        const end = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
+        const opensList = rail.parentElement.querySelector('[data-step="1"]').hasAttribute('data-open-list');
+        return rail.scrollLeft > x && end === opensList;
+      }, left);
     }
     assert.equal(await next.getAttribute('aria-label'), 'Все варианты: Ближайшие вылеты');
     await next.click();
