@@ -1,4 +1,5 @@
 """Additional city indicators. Missing evidence has no weight."""
+import json
 from statistics import mean
 
 from . import city_rating as base, season_pages as season, weekend_factors as factors
@@ -10,8 +11,14 @@ LABELS = ('Достопримечательности и развлечения'
 ACTIONS = base.load_snapshot('weekend_actions.json')
 
 # Factual features for matching. A missing tag means no recommendation, not an exclusion.
+_tags_path = season.HERE.parents[1] / 'web' / 'data' / 'city-tags.json'
+CITY_TAGS = json.loads(_tags_path.read_text()) if _tags_path.exists() else {}
+# The home selection only covers selected flight markets. Include guide tags
+# and the existing river beach in Samara as well.
+BEACH_RESORTS = (frozenset(CITY_TAGS.get('sea', ()))
+                 | {code for code, guide in base.GUIDES.items() if 'sea' in guide.get('tags', ())}
+                 | {'KUF'})
 THEMES = {
-    'beach': 'AER DXB KUF',
     'history': 'AER BEG BKK DXB EVN GOJ IST KGD KLF KUF KZN LED MAD MOW PAR PKV SVX TBS TLL ВЛМ',
     'food': 'BKK EVN IST KZN MOW LED PAR MAD TBS AER',
     'mountains': 'AER EVN TBS SVX',
@@ -25,6 +32,8 @@ THEMES = {
 
 def themes(code, price, today=None):
     tags = [key for key, codes in THEMES.items() if code in codes.split()]
+    if code in BEACH_RESORTS:
+        tags.insert(0, 'beach')
     if today and 'mountains' not in tags and (terrain := landscape_for(code, today)):
         steep = 'high_m' in terrain and terrain['high_m'] - terrain['low_m'] >= 800
         nearby = any(terrain.get(k) is not None and terrain[k] <= 20 for k in ('park_km','falls_km'))

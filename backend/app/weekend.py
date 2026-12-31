@@ -88,15 +88,26 @@ def mobility(routes, month, year, today, inventory=None):
     return factors.transport(minutes, inventory), median(minutes)
 
 
+def weather_preference(code, profile, preference=None):
+    if code not in dims.BEACH_RESORTS or profile == 'walk':
+        return 'mild' if preference == 'beach' or preference is None else preference
+    return preference or 'beach'
+
+
 def climate(code, month, year, preference):
     normal = season.NORMALS.get(code)
     if not normal:
         return None, None
     temp = normal['temperature'][month - 1]
     rain = normal['precipitation'][month - 1]
-    shift = {'cool': -6, 'mild': 0, 'warm': 4}[preference]
-    days = calendar.monthrange(year, month)[1]
-    result = season.walk_score(temp - shift, rain * 30 / days)
+    rain *= 30 / calendar.monthrange(year, month)[1]
+    if preference == 'beach':
+        # Editorial air comfort range, independent of water temperature.
+        thermal = max(0, 10 - max(0, 28 - temp) / 2 - max(0, temp - 32) / 2)
+        result = .8 * thermal + .2 * max(0, 10 - rain / 18)
+    else:
+        shift = {'cool': -6, 'mild': 0, 'warm': 4}[preference]
+        result = season.walk_score(temp - shift, rain)
     routes = base.ROUTES.get(code)
     lat = routes['starts'][0]['lat'] if routes else base.GUIDES.get(code, {}).get('latitude')
     if lat is None:
@@ -154,7 +165,8 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
 def overview(report, today, advice=None):
     """Small public projection for catalogue badges and the monthly breakdown."""
     code, month, year = report['code'], report['month'], report['year']
-    data = assess(code, month, year, today, 'balanced', 'mild', advice or {}, {}, report)
+    preference = weather_preference(code, 'balanced')
+    data = assess(code, month, year, today, 'balanced', preference, advice or {}, {}, report)
     state = data['safety']['state']
     message = {
         'outside': data['safety']['region'],
@@ -191,7 +203,7 @@ def overview(report, today, advice=None):
             for key, label, weight, fact, score in zip(dims.KEYS, dims.LABELS, data['weights'],
                                                          [*facts, *data['details']], data['scores'], strict=True)]
     cheaper = bool(data['price_url'] and factors.DAILY[code][1] < factors.DAILY['PAR'][1])
-    return dict(cheaperParis=cheaper, themes=data['themes'], months=data['months'], budget=data['budget'],
+    return dict(weatherMode=preference, cheaperParis=cheaper, themes=data['themes'], months=data['months'], budget=data['budget'],
                 visitors=data['visitors'], recognition=data['recognition'], price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')

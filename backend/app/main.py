@@ -22,6 +22,7 @@ from .runtime import TTLCache, RateLimiter
 from .settings import Settings
 from .upstream import Travelpayouts
 from .rules import matches, safe_search_url, safe_hotel_url, safe_stay_url, safe_tour_url, longer_stays
+from .weekend_dimensions import CITY_TAGS
 from . import city_pages, city_rating, destinations, scenario_pages, season_pages, showcase, weekend, weekend_page
 from .regions import includes, REGION_CITIES
 from .rating import evaluate, round_int
@@ -269,7 +270,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     tour_paths = frozenset(f'/experience/{slug}/' for slug in data_file('tripster-cities.json', {}).values())
     holidays = data_file('holidays.json', None)
     calendar_ru = showcase.load_calendar(holidays) if holidays else showcase.Calendar()
-    city_tags, guides = data_file('city-tags.json', {}), data_file('city-guides.json', {})
+    guides = data_file('city-guides.json', {})
     compact = {'outbound_segments', 'inbound_segments', 'trip_rating', 'partner_url', 'source', 'currency', 'availability'}
 
     def live_ticket(offer, moment):
@@ -400,7 +401,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         budget = [dict(key=f'budget{upper}', title=f'До {upper:,} ₽'.replace(',', '\u00a0'),
                        hint='Туда и обратно на одного' if not lower else f'От {lower:,} до {upper:,} ₽ туда и обратно'.replace(',', '\u00a0'), items=items)
                   for lower, upper, items in tiers]
-        goals = {key: dict(key=key, title=title, hint=hint, items=showcase.tagged(offers, set(city_tags.get(key, []))))
+        goals = {key: dict(key=key, title=title, hint=hint, items=showcase.tagged(offers, set(CITY_TAGS.get(key, []))))
                  for key, title, hint in (('sea', 'К морю', 'Города на морском побережье'), ('mountains', 'Горы и природа', 'Горы, озёра, заповедная природа рядом'),
                                           ('food', 'Гастрономия', 'Где стоит попробовать местную кухню'))}
         city_break = dict(key='city2', title='Город на два дня', hint='1–2 ночи, перелёт до 4 часов, есть наши заметки о городе', items=showcase.city_break(offers, guides))
@@ -550,7 +551,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     async def personal_weekend(code: str, month: int | None = Query(None, ge=1, le=12),
                                year: int | None = Query(None, ge=2000, le=2100),
                                profile: str = Query('balanced', pattern='^(balanced|budget|culture|walk)$'),
-                               temperature: str = Query('mild', pattern='^(cool|mild|warm)$')):
+                               temperature: str | None = Query(None, pattern='^(cool|mild|warm|beach)$')):
         city = season_pages.CITIES.get(code)
         if not city:
             return not_found()
@@ -661,7 +662,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     def destinations_index(month: str = ''):
         today = now().astimezone(ZoneInfo('Europe/Moscow')).date()
         months = city_pages.month_keys(today)
-        data = destinations.directory(catalog, photos, city_tags, today, month if month in months else months[0])
+        data = destinations.directory(catalog, photos, CITY_TAGS, today, month if month in months else months[0])
         return JSONResponse(data, headers={'Cache-Control': page_cache})
 
     @app.get('/api/v1/destinations/ratings')
