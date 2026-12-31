@@ -83,7 +83,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         note = 'Перед поездкой проверьте сводку МЧС.'
     summary = '' if total is not None else 'Недостаточно данных'
     if data['scores'][1] is None:
-        summary = 'Для итога нужны цены на месте'
+        summary = ('Для итога нужны сопоставимые цены по городу' if data['price_example']
+                   else 'Для итога нужны цены на месте')
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
     outdoor = outdoor_score(data['scores'][KEYS.index('climate')], data['scores'][KEYS.index('nature')], profile)
@@ -142,6 +143,11 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     cost = esc(data['cost'])
     if data['price_url']:
         cost += f' <a href="{esc(data["price_url"])}">Budget Your Trip</a>'
+    if sample := data['price_example']:
+        if data['scores'][1] is not None:
+            cost += f'<p>{esc(sample["text"])}</p>'
+        links = ', '.join(f'<a href="{esc(s["url"])}">{esc(s["label"])}</a>' for s in sample['sources'])
+        cost += f'<p>{links}. <a href="/credits.html#trip-prices">Источники и условия расчёта</a></p>'
     stay = data['lodging']
     if stay:
         cost += (f'<p>Медиана за ночь по {stay["count"]} отелям — {number(stay["price"])} ₽. '
