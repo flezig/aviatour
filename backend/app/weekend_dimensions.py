@@ -40,7 +40,8 @@ def popularity(code, month, today):
     guide = factors.interest(code, today)
     if guide:
         signals.append(10 * factors.scale(guide['views'] / 1000, 60))
-        notes.append(f"Просмотры путеводителей за год — {guide['views']}.")
+        views = f"{guide['views']:,}".replace(',', ' ')
+        notes.append(f"Просмотры путеводителей за год — {views}.")
     region, counts = season.traffic(code)
     if counts and max(counts) > 0:
         visits = counts[(month - 1) // 3]
@@ -123,7 +124,7 @@ def extra(code, month, today, inventory, safety):
     cuisine = 'Нет выборки оценок кафе и ресторанов.'
     landscape = 'Нет данных о ландшафте.'
     historical = today.isoformat() < '2026-12-30'
-    if inventory:
+    if inventory and (inventory["sights"] or inventory["parks"]):
         # Saturate early: a short stay needs only a few distinct options.
         sights, parks = inventory['sights'], inventory['parks']
         beauty = 6 * factors.scale(sights, 60) + 4 * factors.scale(parks, 40)
@@ -150,6 +151,10 @@ def extra(code, month, today, inventory, safety):
                 # Reviews account for a quarter of the four urban greenery points.
                 beauty += .1 * rating - factors.scale(parks, 40)
                 atmosphere += ' Учтены оценки городских парков. ' + description
+    row = factors.monthly(code, today)
+    if row and (row['cafes'] or row['restaurants']):
+        cuisine = (f"В радиусе 6 км на карте OpenStreetMap отмечено кафе — {row['cafes']}, "
+                   f"ресторанов — {row['restaurants']} ({row['food_date']}). " + cuisine)
     terrain = landscape_for(code, today)
     if terrain:
         nature, landscape = landscape_score(terrain)

@@ -44,6 +44,8 @@ def test_nature_without_prices_and_expired_budgets():
         assert any('score' not in c for c in ru.values())
         if period != '2027-03':
             assert sum('score' in c for c in ru.values()) >= 93
-            assert ru['KJA']['coverage'] == 40
+            # The original 40% gains leisure (20%) and atmosphere (15%) with the monthly map.
+            expected = 75 if destinations.weekend.factors.monthly('KJA', day) else 40
+            assert ru['KJA']['coverage'] == expected
         else:
             assert 'rub' not in ru['KJA'] and 'score' not in ru['KJA']

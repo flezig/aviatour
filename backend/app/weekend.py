@@ -151,6 +151,15 @@ def assess(code, month, year, today, profile, preference, advice, catalog, repor
                 light=light, inventory=inventory, interest=factors.interest(code, today), cost=price_fact, price_url=price_url, lodging=lodging(catalog, code, today))
 
 
+def stop_info(code, today):
+    row = factors.monthly(code, today) or factors.inventory(code, today)
+    if row and (row['bus'] or row['tram'] or row['metro']):
+        return (f" В радиусе 6 км на карте OpenStreetMap отмечено автобусных остановок — {row['bus']}, "
+                f"трамвайных — {row['tram']}, объектов метро — {row['metro']} ({row['date']}). "
+                "Частота движения не учитывается.")
+    return ''
+
+
 def overview(report, today, advice=None):
     """Small public projection for catalogue badges and the monthly breakdown."""
     code, month, year = report['code'], report['month'], report['year']
@@ -164,13 +173,15 @@ def overview(report, today, advice=None):
         'blocked': 'Есть предупреждение FCDO о поездках.',
         'published': 'Безопасность города не оценена.',
     }[state]
-    facts = [f"В справочнике мест — {len(data['places'])}. Афиша учитывается отдельно.",
+    places = (f"В справочнике мест — {len(data['places'])}. Афиша учитывается отдельно."
+              if data['places'] else 'Для оценки досуга пока мало данных о местах.')
+    facts = [places,
              data['cost'], report['components'][2]['fact'],
              f"Медиана пути — {base.number(round(data['minutes'], 1))} мин." if data['minutes'] is not None
              else 'Нет полной выборки маршрутов.']
     inventory = data['inventory']
     if inventory:
-        facts[0] = (f"В радиусе 6 км по OSM — музеев {inventory['museums']}, театров {inventory['theatres']}, "
+        facts[0] = (f"В радиусе 6 км по OpenStreetMap ({inventory['date']}) — музеев {inventory['museums']}, театров {inventory['theatres']}, "
                     f"парков {inventory['parks']}, галерей {inventory['galleries']}, "
                     f"достопримечательностей {inventory['sights']}. {LEISURE_METHOD}")
         if recognition := data['recognition']:
@@ -178,10 +189,7 @@ def overview(report, today, advice=None):
                 f"{item['name']} — {item['label']}" for item in recognition['items']) + '.'
         if data['visitors']:
             facts[0] += ' ' + data['visitors']['detail']
-        if data['interest']:
-            facts[0] += f" Просмотров Викигида за год — {data['interest']['views']}."
-        if data['minutes'] is not None:
-            facts[3] += f" Остановок автобуса по OSM — {inventory['bus']}."
+    facts[3] += stop_info(code, today)
     if data['scores'][1] is None:
         message = 'Для итога нужны цены. ' + message
     if data['light'] is not None:

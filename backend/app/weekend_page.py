@@ -3,7 +3,7 @@ import calendar
 from datetime import date
 from urllib.parse import urlencode
 
-from . import city_rating as base, season_pages as season
+from . import city_rating as base, season_pages as season, weekend
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
 from .weekend_dimensions import KEYS, LABELS, landscape_for
@@ -120,7 +120,8 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     if profile != 'balanced' or preference != 'mild':
         body += f'<p class="wk-hint">{PROFILES[profile][0]}, {TEMPERATURES[preference].lower()}</p>'
     places = data['places']
-    leisure = f'В справочнике {len(places)} мест. Уточните часы работы перед поездкой.'
+    leisure = (f'В справочнике {len(places)} мест. Уточните часы работы перед поездкой.' if places else
+               '' if data['inventory'] else 'Для оценки досуга пока мало данных о местах.')
     if places:
         leisure += '<details><summary>Посмотреть места</summary><ul>' + ''.join(
             f'<li><a href="{esc(p["url"])}">{esc(p["name"])}</a></li>' for p in places) + '</ul></details>'
@@ -151,12 +152,11 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
                 f'Медиана пути — {number(round(data["minutes"], 1))} мин. Два отеля, пять мест и два времени в субботу. OSRM, OpenStreetMap.')
     inv = data['inventory']
     if inv:
-        leisure = (f'В радиусе 6 км от середины между двумя отелями на карте отмечено музеев — {inv["museums"]}, '
+        center = 'точки города в каталоге' if inv is weekend.factors.monthly(code, today) else 'середины между двумя отелями'
+        leisure = (f'В радиусе 6 км от {center} на карте отмечено музеев — {inv["museums"]}, '
                    f'галерей — {inv["galleries"]}, театров — {inv["theatres"]}, достопримечательностей — {inv["sights"]}, парков — {inv["parks"]}. '
                    f'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, {inv["date"]}. {LEISURE_METHOD} ' + leisure)
-        if data['minutes'] is not None:
-            mobility += (f' На карте отмечено остановок автобуса — {inv["bus"]}, трамвая — {inv["tram"]}, '
-                         f'объектов метро — {inv["metro"]}. Частота движения не учитывается.')
+    mobility += weekend.stop_info(code, today)
     if recognition := data['recognition']:
         leisure += '<p>' + esc(recognition['detail']) + '</p><ul>' + ''.join(
             f'<li>{esc(item["name"])} — <a href="{esc(item["url"])}">{esc(item["label"])}</a></li>'
@@ -172,12 +172,6 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         leisure += (f'</ol><p>Расчёт Aviatour по данным <a href="{esc(visitors["url"])}">'
                     f'{esc(visitors["source"])}</a>, <a href="{esc(visitors["license"])}">'
                     f'{esc(visitors.get("licenseLabel", "CC BY 4.0"))}</a>.</p></details>')
-    guide = data['interest']
-    if inv and guide:
-        leisure += (f'<p>Просмотры путеводителей за декабрь 2025 — ноябрь 2026 г. — {guide["views"]:,}. '
-                    f'<a href="https://ru.wikivoyage.org/wiki/{esc(guide["ru"])}">Викигид</a> и '
-                    f'<a href="https://en.wikivoyage.org/wiki/{esc(guide["en"])}">Wikivoyage</a>. '
-                    'Это интерес читателей. Число туристов может отличаться.</p>').replace(',', ' ')
     rates = dict(hotel='', meal='', bus='')
     ticket = None
     if budget := data['budget']:
@@ -199,6 +193,14 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         <output aria-live="polite"></output></div>'''
     cards = []
     details = [leisure, cost, climate, mobility, *(esc(text) for text in data['details'])]
+    if guide := data['interest']:
+        start = date.fromisoformat(guide.get('start', '2025-12-01'))
+        end = date.fromisoformat(guide.get('end', '2026-11-30'))
+        details[KEYS.index('popularity')] += (
+            f'<p>Источники за период с {start:%d.%m.%Y} по {end:%d.%m.%Y} — '
+            f'<a href="https://ru.wikivoyage.org/wiki/{esc(guide["ru"])}">Викигид</a> и '
+            f'<a href="https://en.wikivoyage.org/wiki/{esc(guide["en"])}">Wikivoyage</a>. '
+            'Просмотры отражают интерес читателей. Число туристов может отличаться.</p>')
     if landscape_for(code, today):
         details[KEYS.index('nature')] += ('<p>Городские парки учитываются в досуге и атмосфере. Для оценки природы отбрасываем по 5% самых высоких и низких точек суши. '
                        'Море даёт до 2,5 балла, ближайшая река или озеро — до 1,5. '
