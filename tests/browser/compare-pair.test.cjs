@@ -173,8 +173,23 @@ test('Единый календарь сравнивает местные дат
   });
   await page.reload();
   await board.locator('time').first().waitFor();
-  assert.equal(await board.locator('time').count(), 7);
+  const periods = board.locator('.trip-period');
+  assert.equal(await periods.count(), 2);
+  for (const row of await periods.all()) {
+    const ticket = await row.locator('.favorite-ticket').boundingBox();
+    const dates = await row.locator('.schedule-row').boundingBox();
+    assert.ok(dates.x >= ticket.x + ticket.width - 1);
+    assert.equal(await row.locator('time').count(), 7);
+    assert.equal(await row.locator('time.weekend').count(), 2);
+  }
   assert.deepEqual(await board.locator('.schedule-length').allTextContents(), ['4 ночи', '2 ночи']);
   assert.equal(await board.locator('time').first().getAttribute('datetime'), '2027-01-22');
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const row of await periods.all()) {
+    const ticket = await row.locator('.favorite-ticket').boundingBox();
+    const dates = await row.locator('.schedule-row').boundingBox();
+    assert.ok(dates.y >= ticket.y + ticket.height - 1);
+    assert.ok(dates.x + dates.width <= 320);
+  }
   assert.equal(await board.locator('.favorite-ticket').count(), 2);
 });

@@ -18,7 +18,7 @@ export function hoursMinutes(minutes) {
 
 // Даты вылета и возвращения читаем в местном календаре каждого аэропорта.
 // Для далёких друг от друга поездок не сжимаем несколько месяцев в одну неделю.
-function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }) {
+function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }, ticket) {
   const trips = chosen.map(facts);
   const day = date => Date.parse(date.key) / 86400000;
   const start = Math.min(...trips.map(x => day(x.out)));
@@ -30,7 +30,7 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }) {
     const weekday = formatter('UTC', { weekday: 'short' }).format(date);
     const weekend = [0, 6].includes(date.getUTCDay());
     return `<time datetime="${date.toISOString().slice(0, 10)}"${weekend ? ' class="weekend"' : ''}>
-      ${weekday}<b>${date.getUTCDate()}</b></time>`;
+      ${weekday} <b>${date.getUTCDate()}</b></time>`;
   }).join('') : columns.map(title => `<span>${title}</span>`).join('');
   const items = chosen.map((offer, i) => {
     const x = trips[i];
@@ -39,11 +39,16 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }) {
     const name = `<span class="schedule-name">${esc(offer.city)}${duplicate ? `<small>${esc(dateTime(offer))}</small>` : ''}</span>`;
     if (calendar) {
       const first = day(x.out) - start;
-      const left = 100 * (first + .5) / count, right = 100 * (count - first - x.days - .5) / count;
-      return `<div class="schedule-row">${name}<div class="schedule-track">
-        <span class="schedule-trip" style="left:${left}%;right:${right}%"></span>
-        <span class="schedule-length" style="--at:${(100 + left - right) / 2}%">${label}</span>
-      </div></div>`;
+      const span = x.days + 1;
+      const narrow = span * 4 < count;
+      return `<div class="trip-period">
+        ${ticket(offer, true)}
+        <div class="schedule-row" style="--days:${count}">
+          ${header}
+          <span class="schedule-trip" style="grid-column:${first + 1}/span ${span}"></span>
+          <span class="schedule-length" style="--at:${100 * (first + span / 2) / count}%;grid-row:${narrow ? 3 : 2}">${label}</span>
+        </div>
+      </div>`;
     }
     const stay = hoursMinutes(x.stay == null ? null : Math.round(x.stay * 60));
     const flight = hoursMinutes(Number.isFinite(x.flight) ? x.flight : null);
@@ -56,9 +61,8 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }) {
       `<span>${esc(value)}${note ? `<small>${esc(note)}</small>` : ''}</span>`).join('');
     return `<div class="schedule-row">${name}<div class="schedule-values">${values}</div></div>`;
   }).join('');
-  const stacked = count > 10 || chosen.some(o => o.city.length > 10);
-  const layout = calendar ? ' has-calendar' + (stacked ? ' stacked-days' : '') : '';
-  return `<div class="favorite-schedule${layout}" style="--days:${count};--rows:${chosen.length + 1}">
+  if (calendar) return items;
+  return chosen.map(o => ticket(o, true)).join('') + `<div class="favorite-schedule" style="--rows:${chosen.length + 1}">
     <div class="schedule-header">${header}</div>${items}</div>`;
 }
 
@@ -106,8 +110,7 @@ export function favoriteList(offers, chosen, removed, recent, view) {
         <a href="#fav/compare"${view.detailed ? ' aria-current="page"' : ''}>Детали</a>
         ${offers.length > 2 ? chooseButton('Выбрать билеты') : ''}
       </nav>
-      ${chosen.map(o => ticket(o, true)).join('')}
-      ${schedule(chosen, view)}
+      ${schedule(chosen, view, ticket)}
     </section>`;
     if (others.length) content += '<h2>Остальные билеты</h2>' + group(others);
   }
