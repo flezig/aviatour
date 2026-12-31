@@ -101,7 +101,7 @@ function summary(report) {
   const scores = report.weekend?.months || [];
   const best = scores.indexOf(Math.max(...scores));
   return `<div class="rating-lead"><strong${total(report) ? ` data-score="${Math.floor(report.weekend.score * 2)}"` : ''}>${scoreValue(report)}</strong><p>${esc(verdict(report))}</p></div>
-    ${best >= 0 ? `<p class="caption">Лучший месяц по климату — ${months[best]}, ${scoreFormat.format(scores[best])}/10</p>` : ''}
+    ${best >= 0 ? `<p class="caption">Лучший месяц ${report.weekend.weatherMode === 'beach' ? 'для пляжа' : 'для прогулок'} — ${months[best]}, ${scoreFormat.format(scores[best])}/10</p>` : ''}
     ${report.weekend ? `<div data-interests="${esc(report.weekend.themes?.join(' '))}"></div>` : ''}
     ${report.weekend ? `<a class="btn-inline" href="${esc(report.weekend.url)}">Настроить и проверить безопасность</a>` : ''}
     <div class="city-rating-criteria"><table><thead class="sr-only"><tr><th scope="col">Показатель</th><th scope="col">Балл из 10</th>

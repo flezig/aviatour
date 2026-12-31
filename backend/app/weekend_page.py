@@ -6,8 +6,8 @@ from urllib.parse import urlencode
 from . import city_rating as base, season_pages as season
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
-from .weekend_dimensions import KEYS, LABELS, landscape_for
-from .weekend import LEISURE_METHOD, PROFILES, assess
+from .weekend_dimensions import BEACH_RESORTS, KEYS, LABELS, landscape_for
+from .weekend import LEISURE_METHOD, PROFILES, assess, weather_preference
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
@@ -51,6 +51,15 @@ def safety_html(info, cc):
 
 def page(code, month, year, today, profile, preference, advice, catalog, photo=False):
     city = season.CITIES[code]
+    query = {'year': year, 'profile': profile}
+    if preference is not None:
+        query['temperature'] = preference
+    preference = weather_preference(code, profile, preference)
+    beach = preference == 'beach'
+    modes = TEMPERATURES
+    if code in BEACH_RESORTS and profile != 'walk':
+        modes = {'beach': 'Пляж', 'cool': 'Прогулки в прохладу', 'mild': 'Прогулки в умеренную погоду',
+                 'warm': 'Прогулки в тепле'}
     data = assess(code, month, year, today, profile, preference, advice, catalog)
     path = '/weekend/' + code
     back = f'/season/{code}?month={month}&amp;year={year}'
@@ -58,7 +67,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
     def choices(label, options, field, selected):
         items = []
         for key, text in options.items():
-            params = dict(month=month, year=year, profile=profile, temperature=preference)
+            params = dict(month=month, **query)
             params[field] = key
             current = ' aria-current="true"' if key == selected else ''
             items.append(f'<a href="?{esc(urlencode(params))}"{current}>{esc(text)}</a>')
@@ -92,13 +101,19 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         best = scores.index(max(scores))
         links = []
         for i, value in enumerate(scores):
-            params = urlencode(dict(month=i+1, year=year, profile=profile, temperature=preference))
+            params = urlencode(dict(month=i+1, **query))
             links.append(f'<a href="?{esc(params)}" class="{"peak" if value == max(scores) else ""}">'
                          f'{season.SHORT[i]}<b>{number(value)}</b></a>')
-        calendar_html = (f'<details class="visit-months"><summary>Лучший месяц по климату — '
+        purpose = 'для пляжа' if beach else 'для прогулок'
+        weather_note = 'Температура воздуха и осадки.'
+        if data['light'] is not None:
+            weather_note = 'Температура воздуха, осадки и длина дня.'
+        if beach:
+            weather_note += ' Температура воды не учитывается.'
+        calendar_html = (f'<details class="visit-months"><summary>Лучший месяц {purpose} — '
                          f'{MONTH_NAMES[best].lower()}, {number(scores[best])}/10</summary>'
                          f'<nav aria-label="Климат по месяцам">{"".join(links)}</nav>'
-                         '<p>Климатические нормы, осадки и длина дня. Без учёта цен.</p></details>')
+                         f'<p>{weather_note} Без учёта цен.</p></details>')
     body = f'''<div class="wk">
 <header class="wk-heading">{image}<div><h1>{esc(city["city"])}</h1>
 <p>{MONTH_NAMES[month-1]} {year}</p></div>
@@ -110,15 +125,15 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 <section class="wk-panel">
 <details class="wk-settings"><summary>Настроить</summary>
 {choices("Что важнее", {k: v[0] for k, v in PROFILES.items()}, "profile", profile)}
-{choices("Погода для прогулок", TEMPERATURES, "temperature", preference)}</details>
+{choices("Погода для прогулок" if "beach" not in modes else "Как оценивать погоду", modes, "temperature", preference)}</details>
 <h2>Рейтинг города</h2>
 <strong class="wk-total"{base.score_tone(total)}>{result}</strong>{'<span> / 10</span>' if total is not None else ''}
 {f'<p class="wk-hint">{summary}</p>' if summary else ''}
 <div data-interests="{' '.join(data['themes'])}"></div>
 {calendar_html}
 '''
-    if profile != 'balanced' or preference != 'mild':
-        body += f'<p class="wk-hint">{PROFILES[profile][0]}, {TEMPERATURES[preference].lower()}</p>'
+    if profile != 'balanced' or preference != 'mild' or code in BEACH_RESORTS:
+        body += f'<p class="wk-hint">{PROFILES[profile][0]}, {modes[preference].lower()}</p>'
     places = data['places']
     leisure = f'В справочнике {len(places)} мест. Уточните часы работы перед поездкой.'
     if places:
@@ -224,7 +239,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 <p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Без оценки безопасности её вес 12% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
 <p>Для досуга учитываем выбор мест, признание и оценки посетителей. Популярность рассчитана отдельно. Чем больше мест одной категории, тем меньше вклад каждого следующего. Если данных карты нет, оставляем примеры без балла. Афиша отдельно.</p>
 <p>Для России сравниваем две ночи, четыре обеда и четыре поездки с медианой. За рубежом используем ориентир расходов за день с проживанием по данным путешественников. Сопоставление приблизительное. Без цен итог скрыт.</p>
-<p>Комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C. При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
+<p>{"Для пляжа максимальный балл за температуру воздуха даём при 28–32 °C. Температуру воды не учитываем." if beach else "Для прогулок комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C."} При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>
 <p>55% дают маршруты из двух отелей, 45% — остановки автобуса, трамвая и метро по карте. Если данных о сети нет, учитываем только маршруты. При отсутствии актуального расписания используем пешее время.</p></details>
 <a class="btn-inline" href="{back}">К другим месяцам и источникам</a></div>'''
     return season.layout(title, 'Выходные с учётом интересов и погоды', path,

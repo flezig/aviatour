@@ -10,8 +10,9 @@ LABELS = ('Достопримечательности и развлечения'
 ACTIONS = base.load_snapshot('weekend_actions.json')
 
 # Factual features for matching. A missing tag means no recommendation, not an exclusion.
+BEACH_RESORTS = ('AYT', 'BJV', 'GZP')
 THEMES = {
-    'beach': 'AER DXB KUF',
+    'beach': ' '.join(('AER', 'DXB', 'KUF', *BEACH_RESORTS)),
     'history': 'AER BEG BKK DXB EVN GOJ IST KGD KLF KUF KZN LED MAD MOW PAR PKV SVX TBS TLL ВЛМ',
     'food': 'BKK EVN IST KZN MOW LED PAR MAD TBS AER',
     'mountains': 'AER EVN TBS SVX',

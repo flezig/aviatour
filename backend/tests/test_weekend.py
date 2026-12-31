@@ -262,3 +262,35 @@ def test_forests_protected_land_and_waterfalls():
     assert w.dims.LANDSCAPES['AER']['falls_km'] < 10
     value, note = w.dims.landscape_score(w.dims.LANDSCAPES['FTA'])
     assert value == 6 and 'равнинная' not in note
+
+
+@pytest.mark.parametrize('code', ['AYT', 'BJV', 'GZP'])
+def test_resort_calendar_matches_catalogue(code):
+    report = w.base.report(code, 7, 2026, TODAY)
+    overview = w.overview(report, TODAY)
+    months = overview['months']
+    assert overview['weatherMode'] == 'beach' and 'beach' in overview['themes']
+    assert min(months[5:8]) > months[3] > months[0]
+    assert overview['components'][2]['score'] == months[6]
+    assert w.weather_preference(code, 'walk', 'beach') == 'mild'
+    assert w.weather_preference('IST', 'balanced', 'beach') == 'mild'
+
+
+def test_antalya_weather_modes(monkeypatch):
+    async def safety(guide):
+        return {}
+
+    with TestClient(create_app(now=lambda: datetime(2026, 7, 1, tzinfo=UTC))) as client:
+        monkeypatch.setattr(client.app.state.city_insights, 'safety', safety)
+        url = '/weekend/AYT?month=7&year=2026'
+        beach = client.get(url).text
+        assert 'Лучший месяц для пляжа — июнь' in beach
+        assert 'Температура воды не учитывается' in beach
+        assert 'Июл<b>8,9</b>' in beach
+        assert 'temperature=mild' in beach
+        for query in ('&temperature=mild', '&profile=walk'):
+            walks = client.get(url + query).text
+            assert 'Лучший месяц для прогулок — апрель' in walks
+            assert 'Июл<b>5,8</b>' in walks
+        explicit = client.get(url + '&temperature=beach').text
+        assert 'month=8&amp;year=2026&amp;profile=balanced&amp;temperature=beach' in explicit

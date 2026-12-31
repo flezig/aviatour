@@ -550,7 +550,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     async def personal_weekend(code: str, month: int | None = Query(None, ge=1, le=12),
                                year: int | None = Query(None, ge=2000, le=2100),
                                profile: str = Query('balanced', pattern='^(balanced|budget|culture|walk)$'),
-                               temperature: str = Query('mild', pattern='^(cool|mild|warm)$')):
+                               temperature: str | None = Query(None, pattern='^(cool|mild|warm|beach)$')):
         city = season_pages.CITIES.get(code)
         if not city:
             return not_found()
