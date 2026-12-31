@@ -97,6 +97,12 @@ function card(c) {
     const [year,month] = period.split('-');
     links.push(`<a href="/weekend/${c.code}?year=${year}&amp;month=${+month}">Как рассчитан рейтинг</a>`);
   }
+  if (!country && c.score == null && Number.isFinite(c.outdoor)) {
+    const value = c.outdoor.toFixed(1).replace('.', ',');
+    const [year,month] = period.split('-');
+    rating = `<span class="destination-score outdoor-score">Климат и природа ${value}<span class="sr-only"> из 10</span></span>`;
+    links.push(`<a href="/weekend/${c.code}?year=${year}&amp;month=${+month}#outdoor">Как рассчитана оценка</a>`);
+  }
   if (!country && c.fare && airports.get(c.code)) {
     const args = new URLSearchParams({from:origin.iata,to:airports.get(c.code),tc:c.code,month:period,weekend:'0'});
     if (origin.all) args.set('fc',origin.code);
@@ -108,9 +114,7 @@ function card(c) {
     const [year,month] = period.split('-');
     const value = c.nature.toFixed(1).replace('.', ',');
     links.unshift(`<a href="/weekend/${c.code}?year=${year}&amp;month=${+month}#nature">Природа ${value}/10</a>`);
-    if (c.score == null) {
-      links.push(c.rub || c.usd ? 'Пока нет общей оценки' : 'Для общего балла нужны свежие цены');
-    } else if (c.coverage < 60) {
+    if (c.score != null && c.coverage < 60) {
       links.push('Предварительная оценка города');
     }
   }
@@ -228,8 +232,13 @@ function render(limit = 24) {
   const all = cityRows();
   const matches = all.filter(c => accept(c,pick));
   const direction = ['fare','cost'].includes(sort) ? 1 : -1;
-  matches.sort((a,b) => sort && (a[sort] != null || b[sort] != null) ?
-    (a[sort] == null ? 1 : b[sort] == null ? -1 : direction*(a[sort]-b[sort]) || recommend(a,b)) : recommend(a,b));
+  matches.sort((a,b) => {
+    const key = sort === 'score' && a.score == null && b.score == null ? 'outdoor' : sort;
+    if (!key || a[key] == null && b[key] == null) return recommend(a,b);
+    if (a[key] == null) return 1;
+    if (b[key] == null) return -1;
+    return direction * (a[key] - b[key]) || recommend(a,b);
+  });
   const browsing = !cc && !query.value && !pick && !sort && !interests.length && !field.guide.checked && params.get('region') !== 'ru';
   const tourist = matches.filter(c => c.tourist);
   const limited = !query.value && !params.has('all') && !field.sort.value && !field.direct.checked && !field.budget.value && tourist.length;
