@@ -5,10 +5,9 @@ from datetime import date
 from statistics import median
 
 from . import city_rating as base, season_pages as season
-from .city_insights import ISO3
+from . import safety_db
 from . import weekend_factors as factors, weekend_dimensions as dims
 
-SAFETY = base.load_snapshot('weekend_safety.json')
 PROFILES = {
     'balanced': ('Универсальный', (20, 12, 15, 5, 15, 8, 8, 5, 12)),
     'budget': ('Сэкономить', (15, 35, 10, 5, 8, 6, 6, 3, 12)),
@@ -34,8 +33,8 @@ def safety_context(code, advice, today=None):
     if note:
         state = 'outside'
     score, criteria = factors.safety_index(code, cc, today)
-    return dict(state=state, region=note, score=score, criteria=criteria, city=SAFETY['cities'].get(code),
-                country=SAFETY['countries'].get(ISO3.get(cc)), updated=advice.get('updated_at'))
+    return dict(state=state, region=note, score=score, criteria=criteria, updated=advice.get('updated_at'),
+                **safety_db.record(code))
 
 
 LEISURE_METHOD = ('70% базовой оценки даёт количество мест, 30% — разнообразие. '

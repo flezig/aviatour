@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from . import safety_db
 from .catalog import AIRPORTS, BY_IATA
 from .errors import SearchError
 from .models import SearchRequest, SearchResponse, BatchSearchRequest, BatchSearchItem, BatchSearchResponse
@@ -47,6 +48,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
                     maps_transport as maps_client):
             app.state.stay_maps = StayMaps(data_file('stay-catalog.json', {}).get('hotels', []), settings,
                                            maps_client, now)
+            app.state.safety_updates = safety_db.Updates(client)
             app.state.upstream = Travelpayouts(client, settings, now)
             app.state.hotel_source = AmadeusHotels(client, settings.amadeus_client_id, settings.amadeus_client_secret)
             app.state.rating_sources = RatingSources(client, settings.gpm_key)
@@ -546,6 +548,17 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
 
     weekend_hotels = data_file('stay-catalog.json', {})
 
+    async def refresh_safety():
+        if os.getenv('VERCEL') or os.getenv('AVIATOR_SAFETY_UPDATES') == '1':
+            await app.state.safety_updates.refresh()
+
+    @app.get('/api/v1/safety/{code}')
+    async def safety_record(code: str):
+        if code not in safety_db.REGISTRY:
+            raise SearchError('validation', 'Такого города в справочнике пока нет.', 404)
+        await refresh_safety()
+        return JSONResponse(safety_db.record(code), headers={'Cache-Control': page_cache})
+
     @app.get('/weekend/{code}', response_class=HTMLResponse)
     async def personal_weekend(code: str, month: int | None = Query(None, ge=1, le=12),
                                year: int | None = Query(None, ge=2000, le=2100),
@@ -554,6 +567,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         city = season_pages.CITIES.get(code)
         if not city:
             return not_found()
+        await refresh_safety()
         today = now().astimezone(ZoneInfo(city['timezone'] or 'UTC')).date()
         month = month or today.month
         year = city_rating.target_year(month, year, today)
@@ -585,6 +599,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
                             headers={'Cache-Control': page_cache})
 
     async def monthly_city_rating(code, month, year):
+        await refresh_safety()
         today = now().date()
         data = city_rating.report(code, month, year, today)
         cc = season_pages.CITIES[code]['country_code']
