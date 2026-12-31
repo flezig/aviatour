@@ -3,7 +3,7 @@ import calendar
 from datetime import date
 from urllib.parse import urlencode
 
-from . import city_rating as base, season_pages as season, weekend
+from . import city_rating as base, season_pages as season, safety_db, weekend
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
 from .weekend_dimensions import BEACH_RESORTS, KEYS, LABELS, landscape_for
@@ -21,10 +21,6 @@ MESSAGES = {
 
 
 def safety_html(info, cc):
-    def observation(key):
-        row = info[key]
-        return f'{number(row["rate"])} за {row["year"]} год' if row else 'нет данных'
-
     links = season.ADVICE.get(cc, {})
     if cc == 'RU':
         source = f'<a href="{season.MCHS}">МЧС России</a>'
@@ -35,18 +31,12 @@ def safety_html(info, cc):
             source += f', <a href="https://www.gov.uk/foreign-travel-advice/{esc(links["fcdo"])}">FCDO для британских граждан</a>'
             if info['updated']:
                 source += f' (обновлено {esc(info["updated"][:10])})'
-    criteria = ''.join(f'<li>{row["label"]} ({row["weight"]}%) — ' +
-                       (number(row['score']) if row['score'] is not None else 'нет оценки') + '</li>'
-                       for row in info['criteria'])
-    status = 'Нет оценки' if info['score'] is None else number(round(info['score'], 1))
+    status = 'Данные и источники' if info['score'] is None else number(round(info['score'], 1))
     if info['state'] in ('blocked', 'regional', 'outside'):
         status = 'Есть предупреждение'
     return f'''<details class="wk-safety"><summary>Безопасность<span>{status}</span></summary>
-<p>{esc(info["region"] or MESSAGES[info["state"]])} {source}</p><ul>{criteria}</ul>
-<p>Архивная статистика жертв умышленных убийств на 100 тысяч жителей за год.</p>
-<p><a href="https://data.unodc.org/api/dataset/reports/hom-victim-city">Город, UNODC</a> — {observation("city")}.
-<a href="https://data.worldbank.org/indicator/VC.IHR.PSRC.P5">Страна, Всемирный банк</a> — {observation("country")}.</p>
-<p>Эти данные не измеряют риск для туриста. Для балла нужны все пять показателей.</p></details>'''
+<p>{esc(info["region"] or MESSAGES[info["state"]])} {source}</p>
+{safety_db.statistics(info)}</details>'''
 
 
 def page(code, month, year, today, profile, preference, advice, catalog, photo=False):
