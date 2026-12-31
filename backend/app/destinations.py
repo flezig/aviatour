@@ -41,7 +41,11 @@ def directory(catalog, photos, tags, today, period):
                 elif 'lon' in normal:
                     row['point'] = [normal['lon'], normal['lat']]
             if terrain := dimensions.landscape_for(code, today):
-                row['nature'] = round(dimensions.landscape_score(terrain)[0], 1)
+                nature = dimensions.landscape_score(terrain)[0]
+                row['nature'] = round(nature, 1)
+                weather, _ = weekend.climate(code, month, year, 'mild')
+                if weather is not None:
+                    row['outdoor'] = weekend.outdoor_score(weather, nature)
                 row.setdefault('point', [terrain['lon'], terrain['lat']])
             if popularity is not None:
                 row['pop'] = round(popularity, 2)

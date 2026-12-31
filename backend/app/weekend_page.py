@@ -7,7 +7,7 @@ from . import city_rating as base, season_pages as season
 from .city_pages import MONTH_NAMES, esc
 from .city_rating import number
 from .weekend_dimensions import BEACH_RESORTS, KEYS, LABELS, landscape_for
-from .weekend import LEISURE_METHOD, PROFILES, assess, weather_preference
+from .weekend import LEISURE_METHOD, PROFILES, assess, outdoor_score, weather_preference
 
 TEMPERATURES = {'cool': 'Прохладно', 'mild': 'Умеренно', 'warm': 'Тепло'}
 MESSAGES = {
@@ -96,6 +96,12 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
         summary = 'Для итога нужны цены на месте'
     if state in ('blocked', 'regional'):
         summary = 'Проверьте предупреждение'
+    outdoor = outdoor_score(data['scores'][KEYS.index('climate')], data['scores'][KEYS.index('nature')], profile)
+    outdoor_html = ''
+    if outdoor is not None:
+        outdoor_html = (f'<p id="outdoor"><strong>Климат и природа — {outdoor:.1f}/10</strong>'.replace('.', ',')
+                        + ' Это отдельная оценка по двум показателям с учётом их весов в выбранном профиле. '
+                        'Расходы и безопасность в неё не входят.</p>')
     calendar_html = ''
     if scores := data['months']:
         best = scores.index(max(scores))
@@ -130,6 +136,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 <strong class="wk-total"{base.score_tone(total)}>{result}</strong>{'<span> / 10</span>' if total is not None else ''}
 {f'<p class="wk-hint">{summary}</p>' if summary else ''}
 <div data-interests="{' '.join(data['themes'])}"></div>
+{outdoor_html}
 {calendar_html}
 '''
     if profile != 'balanced' or preference != 'mild' or code in BEACH_RESORTS:
@@ -236,7 +243,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
 {f'<p class="wk-note">{esc(note)}</p>' if note else ''}</section>
 <details class="wk-method"><summary>Как рассчитан рейтинг?</summary>
 <p>{esc(data["explanation"])}</p>
-<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Без оценки безопасности её вес 12% исключён из расчёта. Когда известно меньше 40%, показываем только отдельные показатели.</p>
+<p>Умножаем каждый известный балл на его вес, складываем и делим на сумму учтённых весов. Без оценки безопасности её вес 12% исключён из расчёта. Когда известно меньше 40%, общий балл не рассчитываем.</p>
 <p>Для досуга учитываем выбор мест, признание и оценки посетителей. Популярность рассчитана отдельно. Чем больше мест одной категории, тем меньше вклад каждого следующего. Если данных карты нет, оставляем примеры без балла. Афиша отдельно.</p>
 <p>Для России сравниваем две ночи, четыре обеда и четыре поездки с медианой. За рубежом используем ориентир расходов за день с проживанием по данным путешественников. Сопоставление приблизительное. Без цен итог скрыт.</p>
 <p>{"Для пляжа максимальный балл за температуру воздуха даём при 28–32 °C. Температуру воды не учитываем." if beach else "Для прогулок комфортные интервалы по порядку — 10–19, 16–25 и 20–29 °C."} При известной широте 10% оценки даёт длина дня, максимум при 12 часах. Остальное — температура и осадки.</p>

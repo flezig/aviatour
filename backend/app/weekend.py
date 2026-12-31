@@ -119,6 +119,17 @@ def climate(code, month, year, preference):
     return .9 * result + min(1, hours / 12), hours
 
 
+def outdoor_score(weather, nature, profile='balanced'):
+    """Independent of trip costs and travel advisories. Never a trip recommendation."""
+    if weather is None or nature is None:
+        return None
+    weights = PROFILES[profile][1]
+    climate_weight = weights[dims.KEYS.index('climate')]
+    nature_weight = weights[dims.KEYS.index('nature')]
+    value = (weather * climate_weight + nature * nature_weight) / (climate_weight + nature_weight)
+    return math.floor(value * 10 + 0.5) / 10
+
+
 def lodging(catalog, code, today):
     if not catalog.get('observed'):
         return None
