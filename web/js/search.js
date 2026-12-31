@@ -2355,14 +2355,12 @@ function initWinter(winter) {
     const effects = winterSettings();
     try { localStorage.setItem(winterKey, JSON.stringify(effects)); } catch { /* Только в этой вкладке. */ }
   });
-  document.addEventListener('pointerdown', e => {
-    if (winter.open && !winter.contains(e.target)) winter.open = false;
-  });
-  winter.addEventListener('focusout', e => {
-    if (e.relatedTarget && !winter.contains(e.relatedTarget)) winter.open = false;
+  winter.querySelector('button').addEventListener('click', () => {
+    document.querySelector('.site-header .brand').focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && winter.open) {
+    if (e.key === 'Escape' && winter.open && winter.contains(e.target)) {
       winter.open = false;
       winter.querySelector('summary').focus();
     }

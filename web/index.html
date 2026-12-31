@@ -103,19 +103,6 @@
 
   <main class="wrap">
     <div class="service-nav">
-      <details class="winter" id="winter">
-        <summary aria-label="Зимнее оформление">
-          <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path id="frost-arm" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/>
-            <use href="#frost-arm" transform="rotate(60 12 12)"/><use href="#frost-arm" transform="rotate(120 12 12)"/>
-          </svg>
-          Зима
-        </summary>
-        <div>
-          <label>Снег<input type="checkbox" name="snow"></label>
-          <label>Гирлянда<input type="checkbox" name="lights"></label>
-        </div>
-      </details>
       <div class="service-tabs" role="tablist" aria-label="Что ищем">
         <button id="tab-flights" role="tab" aria-label="Авиабилеты" aria-selected="true" aria-controls="flight-service" tabindex="0" type="button" data-service="flights"><svg class="icon" aria-hidden="true"><use href="#ui-plane"></use></svg><span>Авиа<span class="flight-label-end">билеты</span></span></button>
         <button id="tab-stays" role="tab" aria-selected="false" aria-controls="panel-stays" tabindex="-1" type="button" data-service="stays"><svg class="icon" aria-hidden="true"><use href="#ui-bed"></use></svg><span>Жильё</span></button>
@@ -340,6 +327,14 @@
           <details>
             <summary>Рейтинги и погода</summary>
             <div class="footer-answer"><p>Рейтинг на карточке показывает, насколько город подходит для поездки в выбранном месяце. В оценке учитываются доступные данные о погоде и других условиях.</p></div>
+          </details>
+          <details class="winter" id="winter">
+            <summary>Оформление</summary>
+            <div class="footer-answer">
+              <label><input type="checkbox" name="snow">Снег</label>
+              <label><input type="checkbox" name="lights">Гирлянда</label>
+              <button type="button">Наверх</button>
+            </div>
           </details>
         </div>
         <div class="footer-column">

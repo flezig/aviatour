@@ -688,10 +688,13 @@ test('Снег и гирлянда включаются отдельно, выб
   await snow.check();
   assert.deepEqual(await effects(), [true, false]);
   await lights.check();
-  await page.keyboard.press('Escape');
-  assert.equal(await menu.evaluate(el => el.open), false);
+  await menu.getByRole('button', { name: 'Наверх' }).click();
+  await page.waitForFunction(() => window.scrollY === 0);
+  assert.equal(await page.locator('.service-nav #winter').count(), 0);
   await page.reload();
   assert.deepEqual(await effects(), [true, true]);
+  // WebKit может восстановить позицию прокрутки после выбора оформления в подвале.
+  await page.locator('.site-header .brand').scrollIntoViewIfNeeded();
   await page.locator('.hero-photo.sky-visible').waitFor({ state: 'attached' });
   const animation = () => page.locator('.hero-photo picture').evaluate(el => getComputedStyle(el, '::after').animationName);
   assert.equal(await animation(), 'none');
@@ -702,4 +705,6 @@ test('Снег и гирлянда включаются отдельно, выб
   assert.deepEqual(await effects(), [false, true]);
   await lights.uncheck();
   assert.deepEqual(await effects(), [false, false]);
+  await summary.press('Escape');
+  assert.equal(await menu.evaluate(el => el.open), false);
 });

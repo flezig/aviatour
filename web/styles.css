@@ -1687,13 +1687,10 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 }
 
 /* Зимнее оформление главной */
-.service-nav { position:relative; }
-.winter { position:absolute; right:0; top:calc(var(--sky-gap) - 48px); z-index:5; }
-.flight-results .winter { display:none; }
-.winter summary { color:white; font:600 14px var(--f-text); text-shadow:0 1px 5px #1225388c; gap:6px; justify-content:end; }
-.winter[open] > div { position:absolute; top:100%; right:0; background:var(--card); padding:4px 14px; border-radius:14px; box-shadow:0 6px 24px #17263826; }
-.winter label { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:44px; cursor:pointer; font-size:15px; }
-.winter input { width:19px; height:19px; accent-color:var(--brand); cursor:pointer; }
+.winter .footer-answer { display:flex; flex-wrap:wrap; align-items:center; gap:0 20px; }
+.winter label { display:flex; align-items:center; gap:8px; min-height:var(--tap); cursor:pointer; }
+.winter input { width:18px; height:18px; accent-color:var(--brand); cursor:pointer; }
+.winter button { min-height:var(--tap); text-decoration:underline; text-decoration-color:var(--line-strong); text-underline-offset:4px; }
 .winter-lights .hero-photo::before { content:""; position:absolute; top:0; left:0; right:0; height:56px; z-index:1; background:url(/winter-lights.svg) center top repeat-x; }
 .winter-snow .hero-photo picture::after {
   content:""; position:absolute; inset:-182px -36px 0 0; z-index:1;
