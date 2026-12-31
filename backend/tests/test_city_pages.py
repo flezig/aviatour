@@ -184,3 +184,16 @@ def test_go_accepts_only_listed_ostrovok_pages():
         for url in [listed + '?utm=1', listed.replace('https', 'http'), listed + '#x', 'https://ostrovok.ru/hotel/russia/nowhere/',
                     'https://ostrovok.ru.example.com/hotel/russia/kazan/', 'https://ostrovok.ru/']:
             assert client.get('/go', params={'u': url}).status_code == 422, url
+
+
+def test_season_led_lax_keeps_other_months_and_search_links():
+    trip = row(origin='LED', origin_airport='LED', destination='LAX', destination_airport='LAX',
+               departure_at='2027-01-02T09:00:00+03:00', return_at='2027-01-08T17:00:00-08:00',
+               duration_to=1200, duration_back=1200, link='/search/LED0201LAX08011')
+    app, calls = app_with([trip])
+    with TestClient(app) as client:
+        data = client.get('/api/v1/season/LAX/fares?from=LED').json()
+    assert data['complete'] and len(data['search_urls']) == 6
+    assert list(data['month_fares']) == ['2027-01']
+    assert 'from=LED&to=LAX&tc=LAX&month=2027-01' in data['month_fares']['2027-01']['url']
+    assert 'month=2026-12&weekend=0&budget=500000' in data['search_urls']['2026-12']

@@ -1,6 +1,6 @@
 import './site.js';
 import { tripScores } from './lib/season-scores.js';
-import { moneyHtml, fmtDay, localZone } from './lib/format.js';
+import { moneyHtml, fmtDay, localZone, monthLabel } from './lib/format.js';
 import { storedOrigin } from './lib/origin.js';
 import { initOriginSheet } from './lib/origin-sheet.js';
 
@@ -44,10 +44,43 @@ async function fares() {
   if (fc) query.set('fc',fc);
   try {
     const result = await get('/api/v1/season/'+code+'/fares?'+query);
-    const offers = Object.entries(result.month_fares || {});
-    const found = offers.find(([m]) => Number(m.slice(5)) === Number(month));
+    const offers = Object.entries(result.month_fares || {}).sort(([a],[b]) => a.localeCompare(b));
+    const selected = key => Number(key.slice(5)) === Number(month);
+    const found = offers.find(([key]) => selected(key));
+    const links = document.getElementById('seasonFareLink');
     if (!found) {
-      fareNote.textContent = 'На выбранный месяц цены из '+result.origin.from+' пока нет. Ищем поездки на ближайшие шесть месяцев.';
+      links.classList.add('season-alternatives');
+      const search = Object.entries(result.search_urls || {});
+      const current = search.find(([key]) => selected(key));
+      const origin = 'Из ' + result.origin.from;
+      if (result.unsupported) {
+        fareNote.textContent = origin + ' по этому направлению поиск цен недоступен.';
+        return offers;
+      }
+      if (offers.length) {
+        const [key, best] = offers.reduce((a,b) => a[1].minor <= b[1].minor ? a : b);
+        document.getElementById('seasonPrice').innerHTML = monthLabel(key) + ' от ' + moneyHtml(best.minor);
+        fareNote.textContent = origin + ' на выбранный месяц цены нет. Цены на другие месяцы указаны за одного, на 1–7 ночей.';
+        for (const [period, offer] of offers) {
+          const a = document.createElement('a');
+          a.href = offer.url;
+          a.innerHTML = monthLabel(period) + ' — ' + moneyHtml(offer.minor);
+          links.append(a);
+        }
+        links.append('Aviasales, ' + fmtDay(new Date(best.received),localZone));
+      } else {
+        fareNote.textContent = origin + ' за ближайшие шесть месяцев в подборке Aviasales нет цен на 1–7 ночей. Проверьте другие даты или длительность поездки.';
+      }
+      if (result.complete === false) {
+        fareNote.textContent = origin + ' не удалось получить полные данные за шесть месяцев. Попробуйте ещё раз позже.';
+      }
+      const target = current || search[0];
+      if (target) {
+        const a = document.createElement('a');
+        a.href = target[1];
+        a.textContent = 'Поиск без ограничения в неделю — ' + monthLabel(target[0]);
+        links.append(a);
+      }
       return offers;
     }
     const [key, offer] = found;

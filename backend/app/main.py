@@ -537,11 +537,12 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         received = [result.received_at for result in results.values() if result]
         cheapest = city_pages.cheapest_by_month(found, moment)
         # Не все месяцы ответили — короткий кеш, чтобы недостающее появилось быстро.
-        cache = page_cache if not pending and len(found) == len(results) == len(months) else 'public, max-age=30, s-maxage=60'
-        return cheapest, min(received) if received else moment, cache
+        complete = len(found) == len(months) and not any(r.incomplete for r in results.values())
+        cache = page_cache if complete else 'public, max-age=30, s-maxage=60'
+        return cheapest, min(received) if received else moment, cache, complete, months
 
     async def city_fares(city, origin, fixed=False):
-        cheapest, received, cache = await city_quotes(city, origin)
+        cheapest, received, cache, _, _ = await city_quotes(city, origin)
         return city_pages.fares(catalog, city, origin, cheapest, received, fixed), cache
 
     weekend_hotels = data_file('stay-catalog.json', {})
@@ -636,13 +637,18 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         airport, chosen = season_pages.CITIES.get(code), origin_for(origin, fc)
         if not airport or not chosen or code == chosen['code']:
             raise SearchError('validation', 'Выберите два разных города.', 422)
-        city = catalog.by_code.get(code) or {'code': code, 'airport': airport['iata']}
+        # The last airport in the directory can be a secondary one (VNY for LAX).
+        iata = code if BY_IATA.get(code, {}).get('city_code') == code else airport['iata']
+        city = catalog.by_code.get(code) or {'code': code, 'airport': iata}
         if not all(re.fullmatch('[A-Z]{3}', value) for value in (city['airport'], code, chosen['iata'], chosen['code'])):
-            return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': {}}, headers={'Cache-Control': page_cache})
-        cheapest, _, cache = await city_quotes(city, chosen)
+            return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': {}, 'unsupported': True}, headers={'Cache-Control': page_cache})
+        cheapest, _, cache, complete, months = await city_quotes(city, chosen)
         rows = {month: {'minor': o.price_minor, 'url': city_pages.search_link(chosen, city, month, o.price_minor),
                         'received': o.received_at.isoformat()} for month, o in cheapest.items()}
-        return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': rows}, headers={'Cache-Control': cache})
+        return JSONResponse({'origin': city_pages.origin_public(chosen), 'month_fares': rows,
+                             'complete': complete, 'search_urls': {
+                                 m: city_pages.search_link(chosen, city, m) for m in months
+                             }}, headers={'Cache-Control': cache})
 
     @app.get('/api/v1/season-scores')
     async def season_scores():
