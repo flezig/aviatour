@@ -649,7 +649,8 @@ test('Подборка по рейтингу показывает пару, от
   });
   await page.reload();
   const box = page.locator('#showcase .rated-collections');
-  await box.scrollIntoViewIfNeeded();
+  // A late home update may replace the section. Hover re-resolves the title while scrolling.
+  await box.locator('.rated-title').hover();
   const cards = box.locator('.rated-card');
   await cards.first().waitFor();
   assert.equal(await cards.count(), 2);
