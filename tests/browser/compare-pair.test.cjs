@@ -112,3 +112,84 @@ for (const [engine, viewport] of [[chromium, { width: 1280, height: 800 }], [web
     assert.equal(await compare.isVisible(), false);
   });
 }
+
+test('Избранное на телефоне отличает недавние просмотры от сохранённых билетов', async t => {
+  const browser = await webkit.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 700 }, hasTouch: true });
+  await page.addInitScript(offers => {
+    localStorage.setItem('aviator.recent', JSON.stringify(offers.map(offer => ({ offer, price: offer.price_minor }))));
+  }, [pskov, murmansk]);
+  await page.goto(base + '/#fav');
+  const recent = page.locator('.favorite-recent');
+  const heart = page.locator('#results [data-fav="psk1"]');
+  await recent.waitFor();
+  assert.equal(await recent.locator('[aria-pressed=false]').count(), 2);
+  await heart.tap();
+  assert.equal(await heart.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await heart.evaluate(el => [getComputedStyle(el).backgroundColor, el.offsetWidth, el.offsetHeight]),
+    ['rgba(0, 0, 0, 0)', 44, 44]);
+  await recent.locator('[data-fav="mur"]').tap();
+  assert.equal(await recent.count(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.locator('.favorite-switch a[href="#fav/compare"]').tap();
+  await page.locator('.favorite-switch a[href="#fav/compare"][aria-current]').waitFor();
+  await page.locator('.favorite-switch a[href="#fav"]').tap();
+  await heart.tap();
+  assert.equal(await recent.locator('[data-fav="psk1"]').count(), 0);
+  await page.locator('#undoFavorite').tap();
+  assert.equal(await page.locator('#results [aria-pressed=true]').count(), 2);
+});
+
+test('Единый календарь сравнивает местные даты, выбор до четырёх билетов сохраняется', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1360, height: 768 } });
+  await page.addInitScript(list => {
+    if (!localStorage.getItem('aviator.favorites')) localStorage.setItem('aviator.favorites', JSON.stringify(list));
+  }, [pskov, murmansk, later, ufa]);
+  await page.goto(base + '/#fav');
+  const board = page.locator('.favorite-board');
+  const select = board.locator('[data-choose-favorites]');
+  await select.click();
+  const inputs = page.locator('#favoriteOptions input');
+  await inputs.nth(2).check();
+  await inputs.nth(3).check();
+  await page.locator('#applyFavoriteChoice').click();
+  assert.equal(await board.locator('.favorite-ticket').count(), 4);
+  assert.equal(await board.locator('.schedule-row').count(), 4);
+  assert.equal(await board.locator('time').count(), 0);
+  await select.click();
+  await inputs.nth(2).uncheck();
+  await inputs.nth(3).uncheck();
+  await page.locator('#applyFavoriteChoice').click();
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('aviator.favorites'));
+    list[2].departure_at = '2027-01-21T22:30:00Z';
+    list[2].return_at = '2027-01-24T11:00:00Z';
+    list[3].departure_at = '2027-01-24T10:00:00Z';
+    list[3].return_at = '2027-01-28T11:00:00Z';
+    localStorage.setItem('aviator.favorites', JSON.stringify(list));
+  });
+  await page.reload();
+  await board.locator('time').first().waitFor();
+  const periods = board.locator('.trip-period');
+  assert.equal(await periods.count(), 2);
+  for (const row of await periods.all()) {
+    const ticket = await row.locator('.favorite-ticket').boundingBox();
+    const dates = await row.locator('.schedule-row').boundingBox();
+    assert.ok(dates.x >= ticket.x + ticket.width - 1);
+    assert.equal(await row.locator('time').count(), 7);
+    assert.equal(await row.locator('time.weekend').count(), 2);
+  }
+  assert.deepEqual(await board.locator('.schedule-length').allTextContents(), ['4 ночи', '2 ночи']);
+  assert.equal(await board.locator('time').first().getAttribute('datetime'), '2027-01-22');
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const row of await periods.all()) {
+    const ticket = await row.locator('.favorite-ticket').boundingBox();
+    const dates = await row.locator('.schedule-row').boundingBox();
+    assert.ok(dates.y >= ticket.y + ticket.height - 1);
+    assert.ok(dates.x + dates.width <= 320);
+  }
+  assert.equal(await board.locator('.favorite-ticket').count(), 2);
+});

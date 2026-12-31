@@ -186,10 +186,9 @@ body.other-service #homeIdeas {
   opacity: 0;
   font: 400 16px var(--f-text);
 }
-#part-climate .month-word:has(select:focus-visible) {
-  outline: 2px solid #7990a7;
-  outline-offset: 3px;
-  border-radius: 4px;
+:root:not([data-pointer]) #part-climate .month-word:has(select:focus-visible) {
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
 }
 #homeIdeas #part-climate .ih {
   margin-bottom: 10px;
@@ -1260,7 +1259,7 @@ body.other-service #homeIdeas {
   opacity: 0;
   cursor: pointer;
 }
-:where(#homeIdeas, #ideaPlan) .intent-dates .local-date:has(:focus-visible) {
+:root:not([data-pointer]) :where(#homeIdeas, #ideaPlan) .intent-dates .local-date:has(:focus-visible) {
   outline: 2px solid #7990a7;
   outline-offset: 1px;
 }

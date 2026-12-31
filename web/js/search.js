@@ -15,7 +15,7 @@ import { goal } from './lib/measure.js';
 import { saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
 import { sticker, rowSticker } from './lib/stickers.js';
-import { favoriteList, favoriteComparison, favoriteOptions, hoursMinutes } from './lib/favorites.js';
+import { favoriteList, favoriteOptions, hoursMinutes } from './lib/favorites.js';
 import { DESTINATION_SCOPES } from './lib/destination-scopes.js';
 
 const SCOPE_TERMS = {
@@ -109,11 +109,12 @@ mobileResults.addEventListener('change', () => {
 flightTools.append(flightBudget, resultMenus, searchShortcuts, periods);
 let request = null;
 let budgetPool = null;
-// «Продолжить планирование»: последние открытые поездки — только в этом браузере, до восьми.
+// «Недавно смотрели»: последние открытые поездки — только в этом браузере, до восьми.
 function readRecent() {
   try {
     const list = JSON.parse(localStorage.getItem('aviator.recent') ?? '[]');
-    return (Array.isArray(list) ? list : []).filter((item) => item?.offer?.id && item.offer.departure_at && item.offer.return_at && item.offer.origin_timezone
+    return (Array.isArray(list) ? list : []).filter((item) => item?.offer?.id && Number.isFinite(Date.parse(item.offer.departure_at))
+      && Number.isFinite(Date.parse(item.offer.return_at)) && item.offer.origin_timezone
       && item.offer.destination_timezone && Number.isFinite(item.offer.price_minor) && Number.isFinite(item.price)).slice(0, 8);
   } catch { return []; }
 }
@@ -466,15 +467,20 @@ function syncComparison() {
 }
 function renderFavorites() {
   const section = $('results'), offers = [...state.favs.values()].reverse(), chosen = selectedFavorites(offers);
-  state.shown = state.favs;
+  // Only actual recent views can be offered alongside the first saved ticket.
+  const recent = offers.length < 2 ? state.recent.map(item => item.offer).filter(offer =>
+    !state.favs.has(offer.id) && removedFavorite?.offer.id !== offer.id && facts(offer).dep > Date.now()
+  ).slice(0, 2 - offers.length) : [];
+  state.shown = new Map(state.favs);
+  for (const offer of recent) state.shown.set(offer.id, offer);
   if (chosen.length < 2 && state.favoriteDetails) {
     state.favoriteDetails = false;
     if (location.hash === '#fav/compare') history.replaceState(null, '', '#fav');
   }
   section.hidden = false;
-  section.innerHTML = state.favoriteDetails
-    ? favoriteComparison(chosen, offers.length > 2, compareTable(chosen, true), removedFavorite?.offer)
-    : favoriteList(offers, chosen, removedFavorite?.offer, facts);
+  section.innerHTML = favoriteList(offers, chosen, removedFavorite?.offer, recent, {
+    detailed: state.favoriteDetails, airlineLabel, transferLabel, hourCost,
+  });
   document.title = $('favoriteTitle').textContent + ' — Aviator';
   if ($('favoritePicker').open && offers.length < 3) $('favoritePicker').close();
 }
@@ -877,7 +883,7 @@ function rowSection(key, title, hint, tiles, pass = false, mark = null, controls
   return `<section class="row" data-feed="${esc(key)}" aria-labelledby="row-${key}">
     <div class="row-head">${pass || !mark ? '' : `<span class="row-mark">${sticker(mark)}</span>`}<h2 id="row-${key}">${heading}</h2>${hint ? `<p class="row-hint">${esc(hint)}</p>` : ''}</div>
     ${controls}<div class="row-rail">
-      <div id="strip-${key}" class="strip ${pass ? 'strip--pass' : 'strip--stamps'}">${tiles}</div>
+      <div id="strip-${key}" class="strip ${pass ? 'strip--pass' : key === 'recent' ? 'strip--recent' : 'strip--stamps'}">${tiles}</div>
       <button type="button" class="row-step" data-step="-1" aria-controls="strip-${key}" aria-label="Предыдущие варианты" hidden>${icon('arrow-left')}</button>
       <button type="button" class="row-step" data-step="1" aria-controls="strip-${key}" aria-label="Следующие варианты" hidden>${icon('arrow-right')}</button>
     </div>
@@ -887,7 +893,7 @@ function rowSection(key, title, hint, tiles, pass = false, mark = null, controls
     </div>
   </section>`;
 }
-// «Продолжить планирование»: изменение цены — только если сегодня найден тот же самый вариант (тот же рейс и даты).
+// «Недавно смотрели»: изменение цены — только если сегодня найден тот же самый вариант (тот же рейс и даты).
 function recentPriceNote(item, latest) {
   const change = latest ? priceChange(item.price, latest.price_minor) : null;
   return !change ? `цена на ${esc(fmtDay(new Date(item.offer.received_at), localZone))}`
@@ -902,9 +908,16 @@ function recentRow(photos = portraitGroup()) {
     const now = state.recentPrices[item.offer.id];
     const offer = now ? { ...item.offer, price_minor: now.price_minor, received_at: now.received_at } : item.offer;
     state.recentOffers.set(offer.id, offer);
-    return stampTile(offer, 'recent', recentPriceNote(item, now), photos);
+    const { dep, ret } = facts(offer);
+    const dates = fmtRange(dep, ret, offer.origin_timezone, offer.destination_timezone);
+    const route = [offer.origin_city || offer.origin_airport, offer.city].filter(Boolean).join(' → ');
+    return `<button type="button" class="recent-flight" data-open="${esc(offer.id)}" data-row="recent">
+      ${photos(offer)}
+      <span><strong>${esc(route)}</strong><small>${esc(dates)}, ${esc(fmtTime(dep, offer.origin_timezone))}</small></span>
+      <span><b>${moneyHtml(offer.price_minor)}</b><small>${recentPriceNote(item, now)}</small></span>
+    </button>`;
   }).join('');
-  return rowSection('recent', 'Продолжить планирование', '', tiles);
+  return rowSection('recent', 'Недавно смотрели', '', tiles);
 }
 function showcaseRow(row, weekends, shown, photos) {
   const offers = rowOffers(row);
@@ -1644,10 +1657,15 @@ function choose(iata, cityCode) {
 }
 function showFavorites(focusTitle = true) {
   const detailed = location.hash === '#fav/compare';
-  if (state.view === 'fav' && detailed === state.favoriteDetails) return;
+  const switching = state.view === 'fav';
+  if (switching && detailed === state.favoriteDetails) return;
   state.favoriteDetails = detailed;
   setView('fav');
   renderFavorites();
+  if (switching) {
+    $('results').querySelector('.favorite-switch [aria-current]')?.focus({ preventScroll: true });
+    return;
+  }
   window.scrollTo({ top: 0 });
   if (focusTitle) $('favoriteTitle').focus({ preventScroll: true });
 }
@@ -2038,8 +2056,8 @@ $('applyFavoriteChoice').addEventListener('click', () => {
   saveChoice(ids);
   removedFavorite = null;
   $('favoritePicker').close();
-  if (location.hash !== '#fav/compare') location.hash = 'fav/compare';
-  else { renderFavorites(); $('favoriteTitle').focus({ preventScroll: true }); }
+  renderFavorites();
+  $('results').querySelector('[data-choose-favorites]')?.focus({ preventScroll: true });
 });
 $('searchSummary').addEventListener('click', () => { collapseForm(false); $('originPick').focus(); });
 $('detailBody').addEventListener('click', (event) => {
@@ -2315,3 +2333,41 @@ document.fonts?.ready.then(fitHero);
     else if (history.state?.catalog) loadHomeThen(restoreCatalog);
   }
 })();
+
+// Украшения выключены по умолчанию. Изображения запрашиваются только через активные CSS-правила.
+function initWinter(winter) {
+  if (!winter) return;
+  const winterKey = 'aviator.winter';
+  function winterSettings() {
+    const effects = [];
+    for (const input of winter.querySelectorAll('input')) {
+      document.body.classList.toggle('winter-' + input.name, input.checked);
+      if (input.checked) effects.push(input.name);
+    }
+    return effects;
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(winterKey));
+    for (const input of winter.querySelectorAll('input')) input.checked = Array.isArray(saved) && saved.includes(input.name);
+  } catch { /* Работает и без хранилища. */ }
+  winterSettings();
+  winter.addEventListener('change', () => {
+    const effects = winterSettings();
+    try { localStorage.setItem(winterKey, JSON.stringify(effects)); } catch { /* Только в этой вкладке. */ }
+  });
+  winter.querySelector('button').addEventListener('click', () => {
+    document.querySelector('.site-header .brand').focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && winter.open && winter.contains(e.target)) {
+      winter.open = false;
+      winter.querySelector('summary').focus();
+    }
+  });
+  const sky = document.querySelector('.hero-photo');
+  if (sky && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => sky.classList.toggle('sky-visible', entry.isIntersecting)).observe(sky);
+  }
+}
+initWinter($('winter'));

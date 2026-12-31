@@ -5,7 +5,7 @@
 .bag-tools,.bag-status,.bag-group header,.bag-search,.bag-row button { display:flex; align-items:center; gap:12px; }
 .bag-search { background:var(--card); padding:0 16px; height:52px; border-radius:12px; flex:1; min-width:0; }
 .bag-search input { font:inherit; border:0; background:none; color:inherit; min-width:0; flex:1; }
-.bag-search:focus-within { outline:2px solid var(--ink); }
+:root:not([data-pointer]) .bag-search:focus-within { outline:2px solid var(--focus-ring); }
 .bag-search input:focus { outline:none; }
 .bag-status { min-height:54px; justify-content:space-between; font-size:14px; }
 .bag-status button { color:var(--brand); min-height:44px; }

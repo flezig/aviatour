@@ -692,7 +692,7 @@ test('Сортировка после клавиатурного выбора с
     const style = getComputedStyle(el);
     return [style.outlineStyle, style.outlineColor, style.outlineOffset];
   });
-  assert.deepEqual(outline, ['solid', 'rgb(101, 107, 116)', '-3px']);
+  assert.deepEqual(outline, ['solid', 'rgb(80, 130, 174)', '-3px']);
   await sort.press('Tab');
   await page.locator('#length:focus-visible').waitFor();
 });
