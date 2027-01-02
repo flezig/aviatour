@@ -82,7 +82,9 @@ def test_catalog_is_consistent_across_search_ratings_and_pages():
     inactive = set('AB EH FK GI KX NY PS TW UA XK YT'.split())
     assert not any(row['country_code'] in inactive for row in AIRPORTS)
     codes = set(season_pages.CITIES)
-    assert city_pages.load().by_code.keys() <= codes
+    catalog = city_pages.load()
+    assert catalog.by_code.keys() <= codes
+    assert {p.stem for p in (root / 'web/og').glob('*.jpg')} == catalog.by_slug.keys()
     assert {a['iata'] for a in AIRPORTS}.isdisjoint({'SIP', 'KBP', 'PRN', 'SUI', 'ECN', 'VIL', 'SXR'})
     with TestClient(create_app()) as client:
         for code in ('SIP', 'IEV', 'PRN', 'SUI', 'ECN', 'VIL', 'SXR'):
