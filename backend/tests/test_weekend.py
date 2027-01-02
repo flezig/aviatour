@@ -369,3 +369,23 @@ def test_shortlist_matches_sources_and_catalogue():
     builder = runpy.run_path(str(root / 'scripts/build_discovery.py'))
     assert builder['render']() == (root / 'web/js/lib/discovery-data.js').read_text()
     assert set(builder['shortlist']()).isdisjoint(w.season.SEARCH_ONLY)
+
+
+def test_daily_estimates_use_matching_baskets_and_expire():
+    f = w.factors
+    costs = {'score': None, 'fact': 'нет данных'}
+    cities = f.estimates.USD | f.estimates.RUB
+    assert len(cities) == 15
+    for code in cities:
+        amount, anchor, note, url = f.estimates.estimate(code)
+        assert amount > 0 and anchor > 0 and url.startswith('https://')
+        assert f.affordability(code, costs, date(2027, 1, 2), 2027, 1) == (
+            f.spending_score(amount, anchor), note, url)
+        assert not f.daily_available(code, date(2027, 1, 1), 2027, 1)
+        assert not f.daily_available(code, date(2027, 3, 30), 2027, 3)
+        assert not f.daily_available(code, date(2027, 1, 2), 2027, 4)
+    assert f.estimates.estimate('TGK')[:2] == (4450, 9845)
+    assert f.estimates.estimate('ALA')[:2] == (46, 62)
+    assert f.price_source('KSN') == 'Hostelz'
+    assert f.affordability('MRV', {'score': 5, 'fact': 'обследование'}, date(2027, 1, 2), 2027, 1) == (
+        6.5, 'обследование', None)

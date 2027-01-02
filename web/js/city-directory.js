@@ -127,6 +127,7 @@ function card(c) {
     c.rangeUsd && c.rangeUsd[0] !== c.rangeUsd[1]
       ? c.rangeUsd.map(amount).join('–') + ' $ за 2 дня'
       : c.usd && 'Около ' + amount(c.usd) + ' $ за 2 дня',
+    c.estimateSource === 'Hostelz' ? 'С ночёвкой в хостеле' : c.estimateSource,
     c.pop != null && params.get('sort') === 'pop' && 'Популярность ' + c.pop + '/10',
     c.fit && 'Вам подходит на ' + c.fit + '%',
     c.hits?.map(id => labels[id]).join(', '),
@@ -178,7 +179,7 @@ function cityRows() {
     const rank = !term || city.terms.includes(term) ? 0 : city.terms.some(t=>t.startsWith(term)) ? 1 :
       city.terms.some(t=>t.includes(term)) ? 2 : 3;
     return {...city, photo:city.photo && city.code, fit:percent, hits, rank,
-      cost:city.rub ? city.rub / moscow : city.usd ? city.usd / (city.referenceUsd || data.moscowUsd) : null,
+      cost:city.rub ? city.rub / (city.referenceRub || moscow) : city.usd ? city.usd / (city.referenceUsd || data.moscowUsd) : null,
       fare:prices.get(city.code), tourist:city.main || city.photo || city.tags.length || city.score != null};
   });
 }
@@ -269,8 +270,8 @@ function render(limit = 24) {
     ${sort === 'fit' && !interests.length ? '<p>Выберите интересы в фильтрах, чтобы увидеть совпадения.</p>' : ''}
     ${!browsing ? `<details class="dest-help"><summary>Как сравниваем направления</summary>
     Цены ориентировочные, на человека без перелёта. По России берём 2 ночи, 4 обеда и 4 поездки на автобусе по данным Росстата за ${esc(data.observed)}.
-    За рубежом — расходы за 2 дня с жильём по <a href="https://www.budgetyourtrip.com/">Budget Your Trip</a> или оценка среднего бюджета по <a href="https://opentravelguide.com/">Open Travel Guide</a>. Данные за декабрь 2026 и январь 2027.
-    Сравниваем доли от расходов в Москве в каждом источнике. Популярность учитывает сезонный турпоток и интерес к путеводителям.
+    За рубежом — расходы за 2 дня с жильём по <a href="https://www.budgetyourtrip.com/">Budget Your Trip</a> или оценка среднего бюджета по <a href="https://opentravelguide.com/">Open Travel Guide</a>. Также используем оценки HikersBay, Hostelz (с хостелом) и Things to Do in Asmara. Для двух городов России берём недорогой номер по Яндекс Путешествиям и дневные расходы по Voykit. Данные за декабрь 2026 и январь 2027.
+    Сравниваем доли от расходов в Москве в каждом источнике. Для Hostelz ориентир рассчитан по шести общим городам с HikersBay. Популярность учитывает сезонный турпоток и интерес к путеводителям.
     Общий балл требует актуальных цен, достаточного объёма данных и проверки предупреждений о поездках.
     Если данных мало, оценку помечаем как предварительную. Природу оцениваем отдельно в радиусе 40 км.
     Города без значения идут в конце. Температура — климатическая норма месяца.</details>` : ''}

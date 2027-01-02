@@ -3,7 +3,7 @@ from datetime import date
 from math import isfinite, log1p, log2
 from statistics import mean
 
-from . import city_rating as base
+from . import city_rating as base, travel_estimates as estimates
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
 GEO = base.load_snapshot('weekend_geo_reviews.json')
@@ -166,14 +166,19 @@ GUIDE_RANGES = {
 DAILY.update({code: (path, (low + high) // 2) for code, (path, low, high) in GUIDE_RANGES.items()})
 
 
+DAILY.update(estimates.USD)
+
+
 def price_source(code):
+    if source := estimates.source(code):
+        return source
     return 'Open Travel Guide' if code in GUIDE_RANGES else 'Budget Your Trip'
 
 
 
 def daily_available(code, today, year, month):
-    checked = date(2027, 1, 2) if code in JANUARY_DAILY or code in GUIDE_RANGES else date(2026, 12, 29)
-    return (code in DAILY and code != 'MOW' and checked <= today <= date(2027, 3, 29)
+    checked = date(2027, 1, 2) if code in JANUARY_DAILY or code in GUIDE_RANGES or code in estimates.USD or code in estimates.RUB else date(2026, 12, 29)
+    return ((code in DAILY or code in estimates.RUB) and code != 'MOW' and checked <= today <= date(2027, 3, 29)
             and (checked.year, checked.month) <= (year, month) <= (2027, 3))
 
 
@@ -326,16 +331,23 @@ def transport(times, data):
     return .55 * walk + .45 * stops
 
 
+def spending_score(amount, anchor):
+    reference = anchor * 7286.28 / 11658.90
+    return max(0, min(10, 6.5 + 2 * log2(reference / amount)))
+
+
 def affordability(code, cost, today, year, month):
     # Median of the Russian survey maps to 6.5. Doubling a basket costs two points.
     if cost['score'] is not None:
         return 6.5 + .4 * (cost['score'] - 5), cost['fact'], None
     if daily_available(code, today, year, month):
+        if estimates.source(code):
+            amount, anchor, note, url = estimates.estimate(code)
+            return spending_score(amount, anchor), note, url
         path, amount = DAILY[code]
         # Moscow is present in both surveys. Calibrate relative spending, not exchange rates.
         anchor = GUIDE_MOSCOW_USD if code in GUIDE_RANGES else DAILY['MOW'][1]
-        reference = anchor * 7286.28 / 11658.90
-        score = max(0, min(10, 6.5 + 2 * log2(reference / amount)))
+        score = spending_score(amount, anchor)
         if code in GUIDE_RANGES:
             _, low, high = GUIDE_RANGES[code]
             bounds = f'{low}–{high}' if low != high else str(low)

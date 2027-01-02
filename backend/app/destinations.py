@@ -52,7 +52,7 @@ def directory(catalog, photos, tags, today, period):
             if popularity is not None:
                 row['pop'] = round(popularity, 2)
             interests = dimensions.themes(code, None, today)
-            if code in city_rating.SURVEY_CITIES or code in city_rating.EVIDENCE or code in weekend.factors.DAILY:
+            if code in city_rating.SURVEY_CITIES or code in city_rating.EVIDENCE or code in weekend.factors.DAILY or code in weekend.factors.estimates.RUB:
                 overview = weekend.overview(city_rating.report(code, month, year, today), today)
                 interests = overview['themes']
                 if overview['score'] is not None:
@@ -61,6 +61,13 @@ def directory(catalog, photos, tags, today, period):
                 if budget and budget['current']:
                     rates = budget['rates']
                     row['rub'] = round(2*rates['hotel'] + 4*rates['meal'] + 4*rates['bus'])
+                elif weekend.factors.estimates.source(code) and weekend.factors.daily_available(code, today, year, month):
+                    amount, anchor, _, _ = weekend.factors.estimates.estimate(code)
+                    if cc == 'RU':
+                        row.update(rub=2 * amount, referenceRub=2 * anchor)
+                    else:
+                        row.update(usd=2 * amount, referenceUsd=2 * anchor)
+                    row['estimateSource'] = weekend.factors.price_source(code)
                 elif weekend.factors.daily_available(code, today, year, month) and cc != 'RU':
                     row['usd'] = weekend.factors.DAILY[code][1] * 2
                     if code in weekend.factors.GUIDE_RANGES:

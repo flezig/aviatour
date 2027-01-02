@@ -108,3 +108,20 @@ test('Схожая погода даёт небольшой бонус толь�
   assert.equal(once(warm), once(cold));
   assert.equal(score({...warm,origin_city_code:'LED'}),0);
 });
+
+test('Две прошлые тройки уступают место новым городам, все рейсы остаются', () => {
+  const cities = ['LED','LED','KUF','KZN','AER','IST','HKT','HRG','UFA','PEE'];
+  let value = '[]';
+  const storage = () => ({ getItem: () => value, setItem: (_, v) => { value = v; } });
+  const show = () => discovery([], [], storage)('hot', cities, c => c);
+  const trios = Array.from({length: 3}, () => {
+    const row = show();
+    assert.deepEqual([...row].sort(), [...cities].sort());
+    return row.slice(0, 3);
+  });
+  assert.equal(new Set(trios.flat()).size, 9);
+  value = JSON.stringify(trios[0]);
+  assert.ok(show().slice(0, 3).every(c => !trios[0].includes(c)));
+  value = '{"last":3,"older":null}';
+  assert.doesNotThrow(show);
+});

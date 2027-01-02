@@ -388,9 +388,10 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if code not in season.CITIES:
         return ""
     today = today or date.today()
+    from .travel_estimates import RUB
     if checked_report and "weekend" in checked_report:
         view = checked_report["weekend"]
-    elif season.CITIES[code]["country_code"] == "RU" and (code in EVIDENCE or code in SURVEY_CITIES):
+    elif season.CITIES[code]["country_code"] == "RU" and (code in EVIDENCE or code in SURVEY_CITIES or code in RUB):
         from .weekend import overview
         view = overview(report(code, month, year, today), today)
     else:

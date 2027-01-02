@@ -33,12 +33,13 @@ export function affinity(favorites, recent) {
 
 // Веса задают вероятность выбора без повторной выборки. Первые три города
 // уступают место другим до следующей загрузки документа.
-export function rotate(items, code, weight, previous, random = Math.random) {
+export function rotate(items, code, weight, previous, random = Math.random, older = []) {
   const seen = new Set(previous);
+  const earlier = new Set(older);
   return items.map((item, i) => {
     const city = code(item);
     const priority = weight(city, item) / (1 + i / 6);
-    return { item, group: city === previous[0] ? 2 : Number(seen.has(city)),
+    return { item, group: city === previous[0] ? 3 : seen.has(city) ? 2 : Number(earlier.has(city)),
       key: -Math.log(1 - random()) / priority };
   }).sort((a, b) => a.group - b.group || a.key - b.key).map(row => row.item);
 }
@@ -117,9 +118,10 @@ export function discovery(favorites, recent, storage, travel = () => 0) {
     if (!memory.has(name)) {
       let last;
       try { last = JSON.parse(storage()?.getItem(name)); } catch { /* Хранилище отключено. */ }
-      memory.set(name, { last: Array.isArray(last) ? last : [], random: [] });
+      const trio = value => Array.isArray(value) ? value.filter(c => typeof c === 'string').slice(0, 3) : [];
+      memory.set(name, { last: trio(last?.last ?? last), older: trio(last?.older), random: [] });
     }
-    const { last, random } = memory.get(name);
+    const { last, older, random } = memory.get(name);
     let i = 0;
     // При наличии личных примеров уменьшаем вклад общего спроса для всего ряда.
     const scores = new Map(items.map(item => [item, travel(item)]));
@@ -129,9 +131,18 @@ export function discovery(favorites, recent, storage, travel = () => 0) {
       ? rotate(items, code, weight, last, () => {
           if (i === random.length) random.push(Math.random());
           return random[i++];
-        })
+        }, older)
       : items;
-    try { storage()?.setItem(name, JSON.stringify(ordered.slice(0, 3).map(code))); } catch { /* Частный режим. */ }
-    return ordered;
+    // Повторные рейсы в тот же город остаются доступны за первой тройкой.
+    const first = new Set(), front = [], rest = [];
+    for (const item of ordered) {
+      const city = code(item);
+      if (first.size < 3 && !first.has(city)) {
+        first.add(city);
+        front.push(item);
+      } else rest.push(item);
+    }
+    try { storage()?.setItem(name, JSON.stringify({ last: [...first], older: last })); } catch { /* Частный режим. */ }
+    return front.concat(rest);
   };
 }
