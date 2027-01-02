@@ -81,3 +81,30 @@ test('Прямой поиск доступен независимо от пок�
   assert.deepEqual(new Set(order('mix', [...direct,'SUI','PRN'], x => x)), new Set(['SUI','PRN']));
   assert.ok(['SIP', 'SUI', 'PRN'].every(cityOnly));
 });
+
+test('Спрос и интерес к путеводителю влияют на показ с разным весом', async () => {
+  const { destinations } = await import('../../web/js/lib/discovery-data.js');
+  const { recommendable } = await import('../../web/js/lib/catalog.js');
+  const entries = Object.entries(destinations);
+  assert.equal(entries.length, 150);
+  for (const [code, [booked,views,temperatures]] of entries) {
+    assert.ok(recommendable(code));
+    assert.ok(booked || views > 0);
+    assert.equal(temperatures.length, 12);
+    assert.ok(temperatures.every(Number.isFinite));
+  }
+  const score = affinity([], []);
+  assert.ok(score('HKT') > score('IAR') && score('IAR') > score('XXX'));
+});
+
+test('Схожая погода даёт небольшой бонус только после сохранения или нескольких просмотров', () => {
+  const beach = {...offer, city_code:'HKT'};
+  const warm = {...offer, city_code:'BKK'};
+  const cold = {...offer, city_code:'LED'};
+  const score = travelAffinity([beach], [], now);
+  assert.ok(score(warm) > score(cold) && score(warm) - score(cold) < .1);
+  assert.equal(score(cold), score(offer));
+  const once = travelAffinity([], [{offer:beach, at:now}], now);
+  assert.equal(once(warm), once(cold));
+  assert.equal(score({...warm,origin_city_code:'LED'}),0);
+});

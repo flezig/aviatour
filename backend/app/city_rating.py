@@ -550,7 +550,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
                  if total is not None else "Нет итога")
         note = view["note"]
         if view.get('price_url'):
-            attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным Budget Your Trip</a></p>'
+            attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным {esc(view["price_source"])}</a></p>'
         personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
     return ('<section class="season-method city-rating-report" id="city-rating">'
             f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'

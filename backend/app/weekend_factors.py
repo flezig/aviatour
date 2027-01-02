@@ -69,12 +69,110 @@ JANUARY_DAILY = {
     'CMN': ('morocco/casablanca/', 83),
     'DOH': ('qatar/doha', 244),
     'BOM': ('india/mumbai', 78),
+    'AGP': ('spain/malaga', 176),
+    'AKL': ('new-zealand/auckland/', 155),
+    'ANR': ('belgium/antwerp', 170),
+    'BLQ': ('italy/bologna', 201),
+    'BOD': ('france/bordeaux', 174),
+    'BRE': ('germany/bremen', 185),
+    'BRU': ('belgium/brussels/', 180),
+    'BTS': ('slovakia/bratislava', 166),
+    'BUE': ('argentina/buenos-aires', 51),
+    'BUH': ('romania/bucharest', 168),
+    'CGN': ('germany/cologne', 213),
+    'CHI': ('united-states-of-america/chicago', 323),
+    'CMB': ('sri-lanka/colombo', 79),
+    'CPT': ('south-africa/cape-town', 176),
+    'CTA': ('italy/catania', 160),
+    'CUN': ('mexico/cancun', 142),
+    'DBV': ('croatia/dubrovnik', 173),
+    'DLC': ('china/dalian', 133),
+    'DRS': ('germany/dresden', 169),
+    'DUB': ('ireland/dublin', 191),
+    'DUS': ('germany/dusseldorf', 257),
+    'EDI': ('united-kingdom/edinburgh', 226),
+    'FEZ': ('morocco/fez/', 84),
+    'FLR': ('italy/florence', 192),
+    'FNC': ('portugal/funchal', 127),
+    'FRA': ('germany/frankfurt', 162),
+    'GLA': ('united-kingdom/Glasgow', 230),
+    'GRX': ('Spain/Granada', 164),
+    'GVA': ('switzerland/geneva', 263),
+    'HAM': ('germany/hamburg', 155),
+    'HAV': ('cuba/havana', 82),
+    'HER': ('greece/heraklion', 213),
+    'HFA': ('israel/haifa/', 177),
+    'HKG': ('hong-kong/', 194),
+    'JAI': ('india/jaipur', 21),
+    'KBV': ('thailand/krabi', 69),
+    'LAX': ('united-states-of-america/los-angeles/', 299),
+    'LJU': ('slovenia/ljubljana', 105),
+    'LON': ('united-kingdom/london', 278),
+    'LYS': ('france/lyon', 166),
+    'MAN': ('united-kingdom/manchester', 287),
+    'MEL': ('australia/melbourne', 199),
+    'MEX': ('mexico/mexico-city', 197),
+    'MFM': ('macao/', 159),
+    'MIA': ('United-States-of-America/miami', 256),
+    'MRS': ('france/marseille', 196),
+    'MSQ': ('belarus/minsk/', 88),
+    'NAP': ('italy/naples', 169),
+    'NBO': ('kenya/nairobi', 67),
+    'NUE': ('germany/nuremberg', 137),
+    'NYC': ('united-states-of-america/new-york-city', 363),
+    'OPO': ('portugal/porto', 171),
+    'PQC': ('vietnam/phu-quoc', 55),
+    'PSA': ('italy/pisa', 267),
+    'PUJ': ('dominican-republic/punta-cana/', 174),
+    'RGN': ('myanmar/yangon', 70),
+    'RIO': ('brazil/rio-de-janeiro', 109),
+    'RIX': ('latvia/riga', 130),
+    'SBZ': ('romania/sibiu', 84),
+    'SEL': ('south-korea/seoul', 136),
+    'SFO': ('United-States-of-America/san-francisco', 251),
+    'SJJ': ('bosnia-and-herzegowina/sarajevo', 93),
+    'SKG': ('greece/thessaloniki/', 180),
+    'SOF': ('bulgaria/sofia', 78),
+    'SPU': ('croatia/split', 209),
+    'STR': ('germany/stuttgart', 209),
+    'SXB': ('france/strasbourg/', 182),
+    'SYD': ('australia/sydney', 205),
+    'SZG': ('austria/salzburg', 198),
+    'SZX': ('china/shenzhen', 149),
+    'TGD': ('montenegro/podgorica', 146),
+    'TKU': ('finland/turku', 170),
+    'TRN': ('italy/turin-torino', 205),
+    'UIO': ('ecuador/quito', 66),
+    'VAR': ('bulgaria/varna', 83),
+    'VNO': ('lithuania/vilnius/', 128),
+    'YMQ': ('canada/montreal', 226),
+    'YTO': ('canada/toronto', 241),
+    'YVR': ('canada/vancouver', 158),
+    'ZAG': ('croatia/zagreb', 95),
+    'ZRH': ('Switzerland/Zurich', 332),
 }
 DAILY.update(JANUARY_DAILY)
 
+# Open Travel Guide, daily mid-range budgets per person. Compare against
+# the same basket at https://opentravelguide.com/russia/moscow/budget/
+GUIDE_MOSCOW_USD = 120
+GUIDE_RANGES = {
+    'BAK': ('azerbaijan/baku', 147, 265),
+    'DYU': ('tajikistan/dushanbe', 53, 95),
+    'EVN': ('armenia/yerevan', 96, 192),
+    'SKD': ('uzbekistan/samarkand', 90, 90),
+    'TAS': ('uzbekistan/tashkent-city', 110, 110),
+}
+DAILY.update({code: (path, (low + high) // 2) for code, (path, low, high) in GUIDE_RANGES.items()})
+
+
+def price_source(code):
+    return 'Open Travel Guide' if code in GUIDE_RANGES else 'Budget Your Trip'
+
+
 
 def daily_available(code, today, year, month):
-    checked = date(2027, 1, 2) if code in JANUARY_DAILY else date(2026, 12, 29)
+    checked = date(2027, 1, 2) if code in JANUARY_DAILY or code in GUIDE_RANGES else date(2026, 12, 29)
     return (code in DAILY and code != 'MOW' and checked <= today <= date(2027, 3, 29)
             and (checked.year, checked.month) <= (year, month) <= (2027, 3))
 
@@ -235,8 +333,16 @@ def affordability(code, cost, today, year, month):
     if daily_available(code, today, year, month):
         path, amount = DAILY[code]
         # Moscow is present in both surveys. Calibrate relative spending, not exchange rates.
-        reference = DAILY['MOW'][1] * 7286.28 / 11658.90
+        anchor = GUIDE_MOSCOW_USD if code in GUIDE_RANGES else DAILY['MOW'][1]
+        reference = anchor * 7286.28 / 11658.90
         score = max(0, min(10, 6.5 + 2 * log2(reference / amount)))
+        if code in GUIDE_RANGES:
+            _, low, high = GUIDE_RANGES[code]
+            bounds = f'{low}–{high}' if low != high else str(low)
+            note = f'Оценка среднего бюджета с жильём — {bounds} $ на человека в день.'
+            if low != high:
+                note += f' Для расчёта берём середину диапазона, {amount} $.'
+            return score, note, f'https://opentravelguide.com/{path}/budget/'
         return (score, f'Ориентир — {amount} $ на человека в день с проживанием. Среднее по поездкам, без привязки к датам.',
                 'https://www.budgetyourtrip.com/' + path)
     return None, cost['fact'], None

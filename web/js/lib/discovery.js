@@ -1,7 +1,15 @@
 import { recommendable } from './catalog.js';
 
-// Слабый приоритет спроса. Источники и ограничения — docs/discovery.md.
-const demand = new Set(['MOW', 'LED', 'AER', 'IST', 'AYT', 'DXB', 'EVN', 'TAS']);
+import { destinations } from './discovery-data.js';
+
+// Небольшой приоритет спроса. Просмотры путеводителя слабее данных о рейсах.
+function demand(city) {
+  const entry = destinations[city];
+  if (!entry) return 0;
+  const [booked, views] = entry;
+  return booked ? .4 : .18 * Math.min(1, Math.log1p(views) / Math.log1p(10000));
+}
+
 const themes = [
   'AER AYT AAQ HKT DPS HRG UTP DXB MLE BJV DLM',
   'MOW LED KZN KGD GOJ MSQ IST TBS EVN TAS ROM AMS PRG PKV',
@@ -20,7 +28,7 @@ export function affinity(favorites, recent) {
   }
   for (const city of new Set(favorites)) add(city, .65);
   [...new Set(recent)].forEach((city, i) => add(city, .32 / (i + 1)));
-  return code => 1 + (demand.has(code) ? .4 : 0) + (interest.get(code) || 0);
+  return code => 1 + demand(code) + (interest.get(code) || 0);
 }
 
 // Веса задают вероятность выбора без повторной выборки. Первые три города
@@ -42,10 +50,13 @@ function flight(offer) {
   const back = Date.parse(offer?.return_at);
   if (!origin || !(back > depart)) return null;
   const minutes = offer.duration_to;
+  // Месяц в локальной дате билета, независимо от часового пояса браузера.
+  const month = Number(String(offer.departure_at).slice(5, 7));
+  const temperature = destinations[offer.city_code]?.[2]?.[month - 1];
   const hours = (back - depart) / 3600000 - minutes / 60;
   const known = [offer.transfers, offer.return_transfers].every(n => Number.isInteger(n) && n >= 0);
   return {
-    origin, depart,
+    origin, depart, temperature,
     price: Number.isFinite(offer.price_minor) && offer.price_minor > 0 ? offer.price_minor : null,
     hours: Number.isFinite(minutes) && minutes > 0 && hours > 0 ? hours : null,
     direct: known && !offer.transfers && !offer.return_transfers,
@@ -75,7 +86,7 @@ export function travelAffinity(saved, recent, now = Date.now()) {
     if (!group) return 0;
     const trip = flight(offer);
     if (!trip || trip.depart <= now) return 0;
-    let sum = 0, evidence = 0;
+    let sum = 0, evidence = 0, climate = 0, climateEvidence = 0;
     for (const sample of group) {
       // Более дешёвый билет не теряет вес. Вдвое дороже — без прибавки за цену.
       const price = trip.price && sample.price ? Math.max(0, 2 - Math.max(1, trip.price / sample.price)) : 0;
@@ -83,14 +94,21 @@ export function travelAffinity(saved, recent, now = Date.now()) {
       const direct = trip.direct && sample.direct ? 1 : 0;
       sum += sample.strength * (.45 * price + .35 * duration + .2 * direct);
       evidence += sample.strength;
+      if (Number.isFinite(trip.temperature) && Number.isFinite(sample.temperature)) {
+        const distance = Math.abs(trip.temperature - sample.temperature);
+        climate += sample.strength * Math.max(0, 1 - distance / 12);
+        climateEvidence += sample.strength;
+      }
     }
     // Один случайный просмотр слабее нескольких сохранённых вариантов.
-    return sum / (1 + evidence);
+    const fit = sum / (1 + evidence);
+    // Один просмотр не означает предпочтения погоды. Бонус ограничен 0,10.
+    return climateEvidence < 2 ? fit : Math.min(.999, fit + .1 * climate / (1 + climateEvidence));
   };
 }
 
 export function discovery(favorites, recent, storage, travel = () => 0) {
-  const theme = affinity(favorites, recent);
+  const theme = affinity(favorites.filter(recommendable), recent.filter(recommendable));
   const weight = (city, item) => theme(city) + travel(item);
   const memory = new Map();
   return (key, items, code, immediate = false) => {

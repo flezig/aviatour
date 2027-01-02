@@ -343,3 +343,29 @@ def test_january_budgets_are_dated_and_need_advice():
 def test_reviews_balance_busy_and_little_reviewed_places():
     group = [{'count': 1, 'total': 10}, {'count': 100, 'total': 500}]
     assert 510 / 101 < w.dims.review_mean(group) < 7.5
+
+
+def test_guide_budgets_are_dated_and_attributed():
+    today = date(2027, 1, 2)
+    for code, (path, low, high) in w.factors.GUIDE_RANGES.items():
+        assert 0 < low <= high
+        assert code in w.season.CITIES
+        assert code not in w.factors.JANUARY_DAILY
+        assert not w.factors.daily_available(code, date(2027, 1, 1), 2027, 1)
+        assert not w.factors.daily_available(code, today, 2027, 4)
+        report = w.base.report(code, 1, 2027, today)
+        assert w.overview(report, today)['score'] is None
+        result = w.overview(report, today, {'status': 'published'})
+        assert result['price_source'] == 'Open Travel Guide'
+        assert result['price_url'] == f'https://opentravelguide.com/{path}/budget/'
+        assert str(low) in result['components'][1]['fact']
+        assert str(high) in result['components'][1]['fact']
+
+
+def test_shortlist_matches_sources_and_catalogue():
+    import runpy
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    builder = runpy.run_path(str(root / 'scripts/build_discovery.py'))
+    assert builder['render']() == (root / 'web/js/lib/discovery-data.js').read_text()
+    assert set(builder['shortlist']()).isdisjoint(w.season.SEARCH_ONLY)
