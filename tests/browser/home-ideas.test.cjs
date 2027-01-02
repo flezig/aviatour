@@ -54,7 +54,11 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     await page.selectOption('#weatherMonth', '2');
     const hot = page.getByRole('radio', { name: 'Жарко' });
     assert.ok(await hot.isChecked());
-    await page.getByRole('radio', { name: 'Тепло' }).check();
+    const warm = page.getByRole('radio', { name: 'Тепло' });
+    const bounds = await warm.boundingBox();
+    await warm.click({ position: { x: bounds.width / 2, y: bounds.height - 8 } });
+    assert.ok(await warm.isChecked());
+    assert.equal(await warm.evaluate(el => getComputedStyle(el.nextElementSibling, '::after').width), '11px');
     await page.locator('[data-season-place="HRG"]').waitFor();
     assert.equal(await hot.isChecked(), false);
     assert.equal(await page.locator('.month-word span').textContent(), 'марте');
