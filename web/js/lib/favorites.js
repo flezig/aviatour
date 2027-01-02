@@ -40,13 +40,12 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }, t
     if (calendar) {
       const first = day(x.out) - start;
       const span = x.days + 1;
-      const narrow = span * 4 < count;
       return `<div class="trip-period">
         ${ticket(offer, true)}
-        <div class="schedule-row" style="--days:${count}">
+        <div class="schedule-row" data-first="${first}" data-span="${span}">
           ${header}
-          <span class="schedule-trip" style="grid-column:${first + 1}/span ${span}"></span>
-          <span class="schedule-length" style="--at:${100 * (first + span / 2) / count}%;grid-row:${narrow ? 3 : 2}">${label}</span>
+          <span class="schedule-trip"></span>
+          <span class="schedule-length">${label}</span>
         </div>
       </div>`;
     }
@@ -62,7 +61,7 @@ function schedule(chosen, { detailed, airlineLabel, transferLabel, hourCost }, t
     return `<div class="schedule-row">${name}<div class="schedule-values">${values}</div></div>`;
   }).join('');
   if (calendar) return items;
-  return chosen.map(o => ticket(o, true)).join('') + `<div class="favorite-schedule" style="--rows:${chosen.length + 1}">
+  return chosen.map(o => ticket(o, true)).join('') + `<div class="favorite-schedule">
     <div class="schedule-header">${header}</div>${items}</div>`;
 }
 
@@ -70,7 +69,7 @@ const chooseButton = label => `<button class="favorite-link" type="button" data-
 function removalNotice(removed) {
   return removed ? `<div class="favorite-undo"><span>Убрали билет — ${esc(removed.city)}, ${esc(dateTime(removed))}</span><button type="button" class="favorite-link" id="undoFavorite">Вернуть</button></div>` : '';
 }
-export function favoriteList(offers, chosen, removed, recent, view) {
+export function renderFavoriteList(section, offers, chosen, removed, recent, view) {
   const photos = portraitGroup();
   const header = `<header class="favorite-heading"><h1 id="favoriteTitle" tabindex="-1">Избранное</h1>
     <a class="favorite-link" href="/">${offers.length ? 'Найти ещё билеты' : 'Найти билеты'}</a></header>`;
@@ -122,7 +121,20 @@ export function favoriteList(offers, chosen, removed, recent, view) {
       <p>Нажмите на сердце у рейса, чтобы вернуться к нему позже или сравнить с другим.</p></div>
       <div aria-hidden="true">${photos({ city: 'Будапешт', city_code: 'BUD' })}${photos({ city: 'Стамбул', city_code: 'IST' })}</div></section>`;
   }
-  return content;
+  section.innerHTML = content;
+  // CSP сайта блокирует атрибуты style в HTML. Задаём свойства сетки через CSSOM.
+  const table = section.querySelector('.favorite-schedule');
+  if (table) table.style.setProperty('--rows', chosen.length + 1);
+  for (const row of section.querySelectorAll('.trip-period .schedule-row')) {
+    const count = row.querySelectorAll('time').length;
+    const first = Number(row.dataset.first);
+    const span = Number(row.dataset.span);
+    row.style.setProperty('--days', count);
+    row.querySelector('.schedule-trip').style.gridColumn = `${first + 1} / span ${span}`;
+    const length = row.querySelector('.schedule-length');
+    length.style.setProperty('--at', 100 * (first + span / 2) / count + '%');
+    length.style.gridRow = span * 4 < count ? '3' : '2';
+  }
 }
 
 export function favoriteOptions(offers, ids) {
