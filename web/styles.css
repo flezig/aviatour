@@ -528,7 +528,7 @@ select:not([multiple]) {
   background: var(--accent-soft); color: var(--accent); text-align: center; }
 .portrait.departure-mark::after { display: none; }
 .departure-info { display: grid; justify-items: center; gap: var(--s-1); width: 100%; }
-.departure-info:has(+ .city-rating:not([hidden])) { padding-bottom: 26px; }
+.departure-info:has(+ .city-rating:not([hidden])) { padding-top: 26px; }
 .tile--pass .departure-info:has(+ .city-rating:not([hidden])) > span { display: none; }
 .departure-info b { font: 800 10cqw/1.12 var(--f-head); width: 90%; overflow-wrap: anywhere; }
 .departure-info span { font-size: clamp(12px, 12cqw, 18px); }
@@ -941,10 +941,13 @@ a.month:hover .month-bar rect { fill: var(--accent); }
 .trip-grid b { font: 800 18px/1.3 var(--f-head); }
 .trip-grid small { display: block; font-size: 15px; color: var(--ink-2); margin-top: 4px; }
 .trip-grid .plan-list-item:hover b { color: var(--ink-2); }
-.trip-index .city-rating { position: absolute; top: 6px; left: 6px; margin: 0; min-height: 28px; padding: 4px 7px; }
-.trip-index .city-rating[data-score] { background: var(--rating-color); }
-.trip-index .city-rating[data-score] .city-rating-value { color: white; }
-.trip-cover .city-rating { left: auto; right: 12px; top: 12px; }
+.trip-index .trip-cover .city-rating--photo { border-top-right-radius: 16px; }
+.trip-index .trip-grid .city-rating--photo { border-top-right-radius: 12px; }
+@media (min-width: 761px) {
+  .trip-grid .plan-list-item { align-items: start; }
+  .trip-grid .plan-list-item > :last-child { align-self: center; }
+  .trip-index .trip-grid .city-rating--photo { right: calc(100% - 144px); }
+}
 @media (max-width: 760px) {
   .trip-index { margin-top: 24px; }
   .trip-index h1 { font-size: 26px; margin-bottom: 16px; }
@@ -987,19 +990,17 @@ a.month:hover .month-bar rect { fill: var(--accent); }
 .city-rating-label { font: 600 13px/1.2 var(--f-text); }
 .city-rating-value { white-space: nowrap; font: 500 12px/1.3 var(--f-mono); letter-spacing: -.05em; }
 .city-rating-value small { display: inline; font: inherit; color: inherit; }
-.portrait > .city-rating--photo {
-  position: absolute; inset: auto 0 0 auto;
-  margin: 0; min-height: 27px; gap: 4px; padding: 4px 8px;
-  border: 0; border-radius: 10px 0 0;
-  background: var(--paper); color: var(--ink);
+.city-rating.city-rating--photo {
+  position: absolute; inset: 0 0 auto auto;
+  margin: 0; min-height: 28px; padding: 5px 9px;
+  border: 0; border-radius: 0 0 0 10px;
+  background: var(--rating-color); color: white;
 }
-.city-rating--photo::after { content: ''; position: absolute; inset: -17px 0 0; }
+.city-rating--photo .city-rating-value { color: white; font: 700 13px/1.25 var(--f-text); letter-spacing: -.02em; }
+.city-rating--photo::after { content: ''; position: absolute; inset: 0 0 -16px; }
 .city-rating--photo:focus-visible { outline-offset: -2px; }
-/* Цвет подложки совпадает с карточкой, а край фото проходит над оценкой. */
-:is(.offer, .tile--pass) .portrait:has(> .city-rating--photo:not([hidden])) { border-bottom-right-radius: 0; }
-.portrait:has(> .city-rating--photo:not([hidden])) > .portrait-country { bottom: 32px; }
-.tile--pass .portrait > .city-rating--photo { min-height: 24px; padding: 4px 5px; background: var(--card); }
-.tile--pass .city-rating--photo::after { top: -20px; }
+.tile--pass .portrait > .city-rating--photo { min-height: 24px; padding: 4px 5px; }
+.tile--pass .city-rating--photo::after { bottom: -20px; }
 .tile--pass .city-rating--photo .city-rating-value { font-size: 10px; }
 .tile--pass .portrait:has(> .city-rating--photo:not([hidden])) > .portrait-name { display: none; }
 .scenario-item > .city-rating { margin: 4px 12px 12px; }
@@ -1422,7 +1423,6 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .pass-cover .cities span:first-child { font: 500 14px/1.3 var(--f-text); letter-spacing: 0; }
 .pass-cover .cities span:last-child { color: inherit; text-align: left; font-weight: inherit; }
 .pass-cover .portrait--long + .cities { font-size: 22px; }
-.pass-cover .portrait:has(> .city-rating--photo:not([hidden])) + .cities { padding-right: 36px; }
 .tile--pass .pass-details, .tile--pass .pass-stub {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px var(--pass-inset);
 }
@@ -1609,7 +1609,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .rated-card:only-child, .rated-more { grid-column:1/-1; }
 .rated-card img, .rated-card::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1; }
 .rated-card::after { content:''; background:linear-gradient(0deg,#060e1ce6,transparent 74%); }
-.rated-grade { position:absolute; top:15px; right:15px; background:var(--rating-color); padding:5px 9px; font:700 14px/1.25 var(--f-text); border-radius:7px; }
+.rated-grade { position:absolute; top:0; right:0; background:var(--rating-color); padding:6px 11px; font:700 14px/1.25 var(--f-text); border-radius:0 0 0 10px; }
 .rated-card strong, .rated-card b { font:800 clamp(20px,2.4cqw,28px)/1.15 var(--f-head); letter-spacing:-.03em; }
 .rated-card b { font-size:clamp(17px,2.1cqw,23px); white-space:nowrap; }
 .rated-card small { grid-column:1/-1; font-size:15px; }
@@ -1622,7 +1622,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
   .rated-output:has(.rated-card) { grid-template-columns:minmax(0,1fr); gap:12px; }
   .rated-card { min-height:clamp(175px,45cqw,240px); padding:16px; }
   .rated-card strong { font-size:clamp(17px,5.8cqw,23px); }
-  .rated-grade { top:12px; right:12px; font-size:13px; padding:4px 7px; }
+  .rated-grade { font-size:13px; padding:5px 9px; }
 }
 .wk-row > summary, .city-rating-criteria th { overflow-wrap:anywhere; }
 @media(max-width:540px) {
@@ -1658,7 +1658,7 @@ body:has(.rating-sheet[open]) { overflow: hidden; }
 .city-rating[data-score]:not(.city-rating--photo) .city-rating-value {
   border-radius:7px; background:var(--rating-color); color:white; padding:5px 8px; font-weight:700;
 }
-.city-rating--photo[data-score] .city-rating-value, .rating-lead strong[data-score],
+.rating-lead strong[data-score],
 .wk-total[data-score] { color:var(--rating-color); }
 
 /* Недавние просмотры */

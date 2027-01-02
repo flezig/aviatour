@@ -364,29 +364,16 @@ function popular() {
     '</div></div></div>'
   );
 }
-const ratingShape =
-  '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.4c-4.1 0-7.3 2.8-7.3 6.4 0 1.5.6 2.9 1.6 4L1.1 15l4-1.3c.9.4 1.9.5 2.9.5 4 0 7.3-2.8 7.3-6.4S12.1 1.4 8 1.4Z"/></svg>';
 function guestMark(h) {
-  const v = new Intl.NumberFormat('en', {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-      roundingMode: 'halfEven',
-    }).format(h.score / 2),
-    n = h.reviews;
-  return (
-    '<span class="guest-mark"><b aria-label="Оценка ' +
-    v +
-    ' из 5" class="' +
-    (h.score >= 9 ? 'excellent' : '') +
-    '">' +
-    v +
-    '</b><span>' +
-    ratingShape +
-    n.toLocaleString('ru-RU') +
-    ' ' +
-    { one: 'отзыв', few: 'отзыва', many: 'отзывов' }[nightNames.select(n)] +
-    '</span></span>'
-  );
+  const v = new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    roundingMode: 'halfEven',
+  }).format(h.score / 2);
+  return `<span class="guest-mark" data-score="${Math.floor(h.score * 2)}" aria-label="Оценка гостей ${v} из 5">${v}/5</span>`;
+}
+function guestReviews(n) {
+  return n.toLocaleString('ru-RU') + ' ' + { one: 'отзыв', few: 'отзыва', many: 'отзывов' }[nightNames.select(n)];
 }
 const observationText = () =>
   new Date(observationDay)
@@ -416,7 +403,7 @@ function hotelDeals() {
           '<span class="foreign-name">' +
           display +
           '</span><span class="foreign-city">' +
-          placeName(h.city) +
+          placeName(h.city) + ', ' + guestReviews(h.reviews) +
           '</span></button>'
         );
       })
@@ -494,7 +481,7 @@ function intent({ code, img, hotel = null, source = 'popular', dates = null }) {
   const d = dates || proposeDays(month),
     city = placeName(code);
   const title = hotel ? hotel.name : city;
-  const lead = hotel ? '<p>' + city + ', ' + escText(hotel.address) + '</p>' : '<p class="intent-weather"></p>';
+  const lead = hotel ? '<p>' + city + ', ' + escText(hotel.address) + '</p><p>' + guestReviews(hotel.reviews) + '</p>' : '<p class="intent-weather"></p>';
   const comparison =
     hotel && currentRates()
       ? '<p class="rate-basis"><b>' +

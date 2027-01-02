@@ -205,7 +205,7 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
     });
     assert.deepEqual(layout, { columns: width < 700 ? 1 : 3, photoThenPrice: true, priceThenTitle: true });
     assert.equal(await rating.locator('b').getAttribute('title'), 'Оценка гостей 4,55 из 5');
-    assert.equal(await rating.locator('b [aria-hidden=true]').textContent(), '4.6');
+    assert.equal(await rating.locator('b [aria-hidden=true]').textContent(), '4,6/5');
     assert.equal((await rating.locator('.stay-reviews').innerText()).replace(/\s+/g,' '), '1 346 отзывов');
     assert.equal(await rating.locator('b svg').count(), 0);
     assert.ok(await rating.locator('.stay-reviews svg[aria-hidden=true]').isVisible());
@@ -213,8 +213,8 @@ for (const [engine, width] of [[webkit, 390], [chromium, 1280]]) {
       const photo = el.closest('.stay-gallery').getBoundingClientRect();
       const score = el.getBoundingClientRect();
       const green = getComputedStyle(el.querySelector('b'));
-      return Math.abs(score.left - photo.left - 8) < 1 && Math.abs(photo.bottom - score.bottom - 8) < 1 &&
-        green.backgroundColor === 'rgb(0, 196, 81)' && green.color === 'rgb(255, 255, 255)' &&
+      return Math.abs(score.right - photo.right) < 1 && Math.abs(photo.top - score.top) < 1 &&
+        green.backgroundColor === 'rgb(0, 103, 68)' && green.color === 'rgb(255, 255, 255)' &&
         getComputedStyle(el.querySelector('.stay-reviews')).backgroundColor === 'rgb(255, 255, 255)';
     }));
     assert.doesNotMatch(await rating.innerText(), /[★☆⭐]/);
@@ -441,7 +441,7 @@ test('цвет оценки гостей соответствует пятиба
     colors.set(level, fill);
   }
   assert.equal(new Set(colors.values()).size, 4);
-  assert.equal(await page.locator(`[data-hotel="${hotels[2].id}"] .stay-score b [aria-hidden=true]`).innerText(), '4.4');
+  assert.equal(await page.locator(`[data-hotel="${hotels[2].id}"] .stay-score b [aria-hidden=true]`).innerText(), '4,4/5');
   await filter(page,'rating').click();
   assert.deepEqual((await ids(page)).sort(), hotels.slice(0, 2).map(h => h.id).sort());
 });

@@ -966,34 +966,13 @@ body.other-service #homeIdeas {
 }
 :where(#homeIdeas, #ideaPlan) .guest-mark {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  letter-spacing: -0.01em;
-}
-:where(#homeIdeas, #ideaPlan) .guest-mark b,
-:where(#homeIdeas, #ideaPlan) .guest-mark > span {
-  display: flex;
-  align-items: center;
-  font: 600 12px/15px var(--f-text);
-  background: white;
-  color: #687789;
-  padding: 3px 6px;
-  border-radius: 6px;
-  gap: 4px;
-}
-:where(#homeIdeas, #ideaPlan) .guest-mark b {
-  color: #fff;
-  background: #11995a;
-  font-weight: 700;
-}
-:where(#homeIdeas, #ideaPlan) .guest-mark .excellent {
-  background: #00bb52;
-}
-:where(#homeIdeas, #ideaPlan) .guest-mark svg {
-  color: #99a5b1;
+  top: 0;
+  right: 0;
+  border-radius: 0 0 0 10px;
+  padding: 6px 11px;
+  background: var(--rating-color);
+  color: white;
+  font: 700 14px/1.25 var(--f-text);
 }
 :where(#homeIdeas, #ideaPlan) .foreign-price {
   display: flex;

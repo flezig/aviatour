@@ -109,7 +109,14 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     await page.locator('[data-break="0"]').click();
     assert.equal(await page.inputValue('#ideaPlan [name="start"]'), '2027-01-16');
     await close();
-    await page.locator('[data-deal="0"]').click();
+    const deal = page.locator('[data-deal="0"]');
+    assert.match(await deal.locator('.foreign-city').innerText(), /отзыв/);
+    assert.ok(await deal.locator('.guest-mark').evaluate(el => {
+      const photo = el.parentElement.getBoundingClientRect();
+      const mark = el.getBoundingClientRect();
+      return el.textContent.endsWith('/5') && Math.abs(mark.top - photo.top) < 1 && Math.abs(mark.right - photo.right) < 1;
+    }));
+    await deal.click();
     await page.locator('#ideaPlan .go-price').click();
     const hotel = new URL(await page.evaluate(() => window.lastLink));
     assert.equal(hotel.hostname, '101hotels.com');
