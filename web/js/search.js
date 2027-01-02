@@ -1,3 +1,4 @@
+import { listed, listedOffer } from './lib/catalog.js';
 import { discovery, travelAffinity } from './lib/discovery.js';
 import { showTripRating, addCollections } from './lib/rated-offers.js';
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
@@ -117,16 +118,16 @@ let budgetPool = null;
 function readRecent() {
   try {
     const list = JSON.parse(localStorage.getItem('aviator.recent') ?? '[]');
-    return (Array.isArray(list) ? list : []).filter((item) => item?.offer?.id && Number.isFinite(Date.parse(item.offer.departure_at))
+    return (Array.isArray(list) ? list : []).filter((item) => item?.offer?.id && listedOffer(item.offer) && Number.isFinite(Date.parse(item.offer.departure_at))
       && Number.isFinite(Date.parse(item.offer.return_at)) && item.offer.origin_timezone
       && item.offer.destination_timezone && Number.isFinite(item.offer.price_minor) && Number.isFinite(item.price)).slice(0, 8);
   } catch { return []; }
 }
 // Избранное прежних версий читается как есть; битая запись не ломает страницу.
-function readFavs() {
+function readFavs(visible = true) {
   try {
     const list = JSON.parse(localStorage.getItem('aviator.favorites') ?? '[]');
-    return new Map((Array.isArray(list) ? list : []).filter((offer) => offer?.id && Number.isFinite(Date.parse(offer.departure_at)) && Number.isFinite(Date.parse(offer.return_at)) && Number.isFinite(offer.price_minor)).map((offer) => [offer.id, offer]));
+    return new Map((Array.isArray(list) ? list : []).filter((offer) => offer?.id && (!visible || listedOffer(offer)) && Number.isFinite(Date.parse(offer.departure_at)) && Number.isFinite(Date.parse(offer.return_at)) && Number.isFinite(offer.price_minor)).map((offer) => [offer.id, offer]));
   } catch { return new Map(); }
 }
 const choiceKey = 'aviator.favoriteComparison';
@@ -368,7 +369,12 @@ function offerCard(offer, holiday, photos) {
 }
 
 // Избранное хранится только в этом браузере: целые варианты, новые в конце, не больше 30.
-function saveFavs() { try { localStorage.setItem('aviator.favorites', JSON.stringify([...state.favs.values()])); } catch { /* частный режим: до конца визита */ } }
+function saveFavs() {
+  try {
+    const hidden = [...readFavs(false).values()].filter(o => !listedOffer(o));
+    localStorage.setItem('aviator.favorites', JSON.stringify([...hidden, ...state.favs.values()].slice(-30)));
+  } catch { /* частный режим: до конца визита */ }
+}
 function toggleFav(id, rowKey) {
   const visibleOffer = rowKey ? feedOffer(rowKey, id) : state.shown.get(id);
   const offer = state.favs.get(id) ?? visibleOffer ?? (state.detail?.id === id ? state.detail : null) ?? homeOffer(id) ?? state.recentOffers.get(id);
@@ -540,7 +546,7 @@ async function updateBudgetHint() {
       if (!response.ok) return;
       const data = await response.json();
       if (signal.aborted || !Array.isArray(data?.offers)) return;
-      budgetPool = { offers: data.offers, incomplete: data.incomplete };
+      budgetPool = { offers: data.offers.filter(listedOffer), incomplete: data.incomplete };
     } catch { return; }
   }
   // Render against the current filters even if they changed during the fetch.
@@ -1116,7 +1122,7 @@ async function requestRows(url, signal) {
     if (row.key.startsWith('budget') && row.hint?.startsWith('От ')) return { ...row, hint: '' };
     return row;
   });
-  return { ...data, rows, offers: new Map(Object.entries(data.offers)) };
+  return { ...data, rows, offers: new Map(Object.entries(data.offers).filter(([, offer]) => listedOffer(offer))) };
 }
 async function loadHome() {
   const q = state.query, params = new URLSearchParams();
@@ -1453,7 +1459,7 @@ async function search({ scroll = true, auto = false } = {}) {
     if (!response.ok || !Array.isArray(data?.offers)) {
       Object.assign(state, { status: auto ? 'idle' : 'error', error: data?.error?.message || 'Сервер вернул неожиданный ответ. Попробуйте позже.' });
     } else {
-      Object.assign(state, { status: 'done', result: data });
+      Object.assign(state, { status: 'done', result: { ...data, offers: data.offers.filter(listedOffer) } });
     }
   } catch (error) {
     if (error.name === 'AbortError') return;
@@ -1475,7 +1481,7 @@ async function fetchAirports() {
   const response = await fetch('/api/v1/airports');
   if (!response.ok) throw new Error('airports');
   // Поиск принимает только трёхбуквенные латинские коды; в справочнике есть и местные кириллические.
-  state.airports = (await response.json()).filter((airport) => airport.timezone && /^[A-Z]{3}$/.test(airport.iata) && /^[A-Z]{3}$/.test(airport.city_code));
+  state.airports = (await response.json()).filter((airport) => listed(airport.iata) && listed(airport.city_code) && airport.timezone && /^[A-Z]{3}$/.test(airport.iata) && /^[A-Z]{3}$/.test(airport.city_code));
   state.cities = new Map();
   for (const airport of state.airports) {
     state.byIata.set(airport.iata, airport);

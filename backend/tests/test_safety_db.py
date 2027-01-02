@@ -18,7 +18,7 @@ def test_all_destinations_and_separate_geographies():
         assert row['earthquakes']['count'] >= 0
         assert row['city'] == db.DATA['cities'].get(code)
         assert row['country'] == db.DATA['countries'].get(db.ISO.get(city['country_code']))
-    assert len(db.DATA['cities']) >= 148
+    assert len(db.DATA['cities']) >= 147
     assert len(db.DATA['night']) >= 74
     assert db.record('LAX')['city']['year'] >= 2022
     assert db.record('LON')['night']['percent'] == 58.5

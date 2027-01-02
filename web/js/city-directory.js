@@ -1,3 +1,4 @@
+import { listed } from './lib/catalog.js';
 import './lib/measure.js';
 import { $, esc } from './lib/ui.js';
 import { originChoices, originPicker } from './lib/directory-origin.js';
@@ -382,11 +383,11 @@ async function init() {
     get('/data/origins.json'),
     get('/api/v1/airports').catch(() => []),
   ]);
-  data = directory;
+  data = { ...directory, cities: directory.cities.filter(c => listed(c.code)) };
   origins = defaults.cities;
   const preferred = storedOrigin();
   defaultOrigin = preferred || origins[0];
-  const choices = originChoices(airportsList, origins, data.cities);
+  const choices = originChoices(airportsList.filter(a => listed(a.iata) && listed(a.city_code)), origins, data.cities);
   origins = choices.length ? choices : origins.map(o=>({...o,keys:[o.name,o.code,o.iata].map(normalize),short:o.code}));
   controls();
   setDeparture = originPicker(form.querySelector('.directory-controls'), origins, o => {

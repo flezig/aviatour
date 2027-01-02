@@ -35,7 +35,8 @@ def test_nature_without_prices_and_expired_budgets():
         rows = destinations.directory(catalog, set(), {}, day, period)['cities']
         assert all(0 <= c['nature'] <= 10 for c in rows)
         ru = {c['code']: c for c in rows if c['cc'] == 'RU'}
-        assert len(ru) >= 243
+        assert set(ru) == {code for code, city in season_pages.CITIES.items() if city['country_code'] == 'RU'}
+        assert len(ru) >= 241
         assert all('forest_pct' in destinations.dimensions.LANDSCAPES[k] for k in ru)
         assert ru['AER']['nature'] == 10
         assert 'mountains' in ru['KJA']['tags']
@@ -67,3 +68,26 @@ def test_outdoor_scores_without_trip_rating():
     assert weekend.outdoor_score(10, 0) == 6.5
     assert weekend.outdoor_score(None, 5) is None
     assert weekend.outdoor_score(5, None) is None
+
+
+def test_catalog_is_consistent_across_search_ratings_and_pages():
+    import json
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from app.catalog import AIRPORTS
+    from app.main import create_app
+
+    root = Path(__file__).resolve().parents[2]
+    assert AIRPORTS == json.loads((root / 'Aviator/Resources/airports.json').read_text())
+    inactive = set('AB EH FK GI KX NY PS TW UA XK YT'.split())
+    assert not any(row['country_code'] in inactive for row in AIRPORTS)
+    codes = set(season_pages.CITIES)
+    assert city_pages.load().by_code.keys() <= codes
+    assert {a['iata'] for a in AIRPORTS}.isdisjoint({'SIP', 'KBP', 'PRN', 'SUI', 'ECN', 'VIL', 'SXR'})
+    with TestClient(create_app()) as client:
+        for code in ('SIP', 'IEV', 'PRN', 'SUI', 'ECN', 'VIL', 'SXR'):
+            assert client.get(f'/season/{code}').status_code == 404
+            assert client.get(f'/api/v1/city-rating/{code}?month=1').status_code == 404
+            for origin, target in [('SVO', code), (code, 'SVO')]:
+                response = client.get('/api/v1/search/web', params={'from': origin, 'to': target, 'month': date.today().strftime('%Y-%m')})
+                assert response.status_code == 422

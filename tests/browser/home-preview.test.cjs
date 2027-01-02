@@ -758,3 +758,22 @@ for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
     assert.equal(await best.getAttribute('data-open'), 'KUF');
   });
 }
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('Старые записи не возвращают недоступный город, ' + width, async t => {
+    const data = home(moscow);
+    const stale = { ...data.offers.UFA, city_code: 'SIP', city: 'Архивный город', destination_airport: 'SIP' };
+    data.offers.UFA = stale;
+    const page = await openPage(t, engine, width, moscow, () => data);
+    await page.evaluate(ticket => {
+      localStorage.setItem('aviator.favorites', JSON.stringify([ticket]));
+      localStorage.setItem('aviator.recent', JSON.stringify([{offer: ticket, price: ticket.price_minor, at: Date.now()}]));
+    }, stale);
+    await page.reload();
+    await page.locator('[data-feed="hot"] [data-open]').first().waitFor({timeout: 8000});
+    assert.equal(await page.locator('[data-open="UFA"]').count(), 0);
+    await page.goto(base + '/#fav');
+    await page.locator('#results').waitFor();
+    assert.doesNotMatch(await page.locator('body').innerText(), /Архивный город/);
+  });
+}

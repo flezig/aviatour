@@ -20,7 +20,6 @@ const views = new Map([
   ['PKV', ['river', 'hill']],
   ['RTW', ['bridge']],
   ['SKX', ['square', 'winter', 'theatre']],
-  ['SUI', ['quay']],
   ['SVX', ['church']],
   ['UFA', ['tulip']],
   ['ULY', ['cathedral']],

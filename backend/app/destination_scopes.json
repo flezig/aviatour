@@ -30,7 +30,7 @@
       "AL", "AD", "AT", "BE", "BA", "BG", "HR", "CY", "CZ", "DK", "EE", "FI",
       "FR", "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU", "MT",
       "MD", "MC", "ME", "NL", "MK", "NO", "PL", "PT", "RO", "SM", "RS", "SK",
-      "SI", "ES", "SE", "CH", "TR", "UA", "GB", "VA", "XK"
+      "SI", "ES", "SE", "CH", "TR", "GB", "VA"
     ],
     "cities": [
       "PAR", "LON", "ROM", "MIL", "BER", "FRA", "MUC", "MAD", "BCN", "LIS",
@@ -44,7 +44,7 @@
       "AE", "AF", "AM", "AZ", "BD", "BH", "BN", "BT", "CN", "CY", "GE", "HK",
       "ID", "IL", "IN", "IQ", "IR", "JO", "JP", "KG", "KH", "KP", "KR", "KW",
       "KZ", "LA", "LB", "LK", "MM", "MN", "MO", "MV", "MY", "NP", "OM", "PH",
-      "PK", "PS", "QA", "SA", "SG", "SY", "TH", "TJ", "TL", "TM", "TR", "TW",
+      "PK", "QA", "SA", "SG", "SY", "TH", "TJ", "TL", "TM", "TR",
       "UZ", "VN", "YE"
     ],
     "cities": [

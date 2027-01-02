@@ -62,6 +62,8 @@ def validate(data, previous, today):
         if not rows or rows.keys() - allowed or any(row['year'] > checked.year for row in rows.values()):
             raise ValueError(f'Некорректная выборка {key}')
         for code, old in previous.get(key, {}).items():
+            if key in ('cities', 'night') and code not in REGISTRY:
+                continue  # Архивная запись за пределами текущего каталога.
             if code not in rows or rows[code]['year'] < old['year']:
                 raise ValueError(f'Потеря наблюдения {key} {code}')
 

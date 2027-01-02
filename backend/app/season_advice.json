@@ -1,8 +1,4 @@
 {
- "AB": {
-  "mid": "abkhazia",
-  "fcdo": null
- },
  "AU": {
   "mid": "australia",
   "fcdo": "australia"
@@ -483,10 +479,6 @@
   "mid": "palau",
   "fcdo": "palau"
  },
- "PS": {
-  "mid": "palestine",
-  "fcdo": "palestine"
- },
  "PA": {
   "mid": "panama",
   "fcdo": "panama"
@@ -615,10 +607,6 @@
   "mid": "thailand",
   "fcdo": "thailand"
  },
- "TW": {
-  "mid": "taiwan",
-  "fcdo": "taiwan"
- },
  "TZ": {
   "mid": "tanzania",
   "fcdo": "tanzania"
@@ -658,10 +646,6 @@
  "UZ": {
   "mid": "uzbekistan",
   "fcdo": "uzbekistan"
- },
- "UA": {
-  "mid": "ukraine",
-  "fcdo": "ukraine"
  },
  "UY": {
   "mid": "uruguay",
