@@ -28,7 +28,7 @@ export function affinity(favorites, recent) {
   }
   for (const city of new Set(favorites)) add(city, .65);
   [...new Set(recent)].forEach((city, i) => add(city, .32 / (i + 1)));
-  return code => 1 + demand(code) + (interest.get(code) || 0);
+  return (code, demandWeight = 1) => 1 + demandWeight * demand(code) + (interest.get(code) || 0);
 }
 
 // Веса задают вероятность выбора без повторной выборки. Первые три города
@@ -109,7 +109,6 @@ export function travelAffinity(saved, recent, now = Date.now()) {
 
 export function discovery(favorites, recent, storage, travel = () => 0) {
   const theme = affinity(favorites.filter(recommendable), recent.filter(recommendable));
-  const weight = (city, item) => theme(city) + travel(item);
   const memory = new Map();
   return (key, items, code, immediate = false) => {
     items = items.filter(item => recommendable(code(item)));
@@ -122,7 +121,11 @@ export function discovery(favorites, recent, storage, travel = () => 0) {
     }
     const { last, random } = memory.get(name);
     let i = 0;
-    const ordered = immediate || last.length || items.some(item => travel(item) > 0)
+    // При наличии личных примеров уменьшаем вклад общего спроса для всего ряда.
+    const scores = new Map(items.map(item => [item, travel(item)]));
+    const personalized = items.some(item => scores.get(item) > 0);
+    const weight = (city, item) => theme(city, personalized ? .2 : 1) + scores.get(item);
+    const ordered = immediate || last.length || personalized
       ? rotate(items, code, weight, last, () => {
           if (i === random.length) random.push(Math.random());
           return random[i++];
