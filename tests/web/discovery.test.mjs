@@ -10,6 +10,8 @@ test('Веса спроса, просмотров и избранного раз
   assert.ok(liked('HRG') > viewed('HRG') && viewed('HRG') > neutral('HRG'));
   assert.equal(affinity(['HKT','HKT'], [])('HRG'), liked('HRG'));
   assert.equal(liked('KUF'), neutral('KUF'));
+  assert.equal(liked('CRIMEA'), neutral('CRIMEA'));
+  assert.equal(affinity(['CRIMEA'], [])('HKT'), neutral('HKT'));
 });
 
 test('Карточки стабильны до перезагрузки, новая тройка без повторов при достаточном выборе', () => {

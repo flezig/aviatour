@@ -1,7 +1,7 @@
 // Слабый приоритет спроса. Источники и ограничения — docs/discovery.md.
 const demand = new Set(['MOW', 'LED', 'AER', 'IST', 'AYT', 'DXB', 'EVN', 'TAS']);
 const themes = [
-  'AER AYT AAQ HKT DPS HRG UTP DXB MLE CRIMEA BJV DLM',
+  'AER AYT AAQ HKT DPS HRG UTP DXB MLE BJV DLM',
   'MOW LED KZN KGD GOJ MSQ IST TBS EVN TAS ROM AMS PRG PKV',
   'AER TBS EVN MRV GRV MCX',
   'KZN TBS EVN IST TAS BKK UFA',

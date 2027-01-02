@@ -29,7 +29,9 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     const title = await page.locator('.month-word').boundingBox();
     const picker = await page.locator('#weatherMonth').boundingBox();
     assert.ok(picker.height >= 44 && picker.x <= title.x && picker.width >= title.width);
-    assert.equal(await page.locator('[data-explore]').count(), 16);
+    const popular = page.locator('[data-explore]');
+    assert.equal(await popular.count(), 15);
+    assert.ok(!(await popular.allTextContents()).some(label => label.trim() === 'Крым'));
     await page.locator('#homeIdeas img').evaluateAll(nodes => Promise.all(nodes.map(img => {
       img.loading = 'eager';
       return img.decode();
