@@ -68,6 +68,7 @@ const testVariant = (config.experiments?.home ? homeVariant.toLowerCase() : '')
 if (config.experiments?.afterTicket) goal('trip_variant', { variant: afterTicket });
 
 // --- состояние ---
+let savedTickets = readFavs();
 const state = {
   query: { passengers: oneAdult(), origin: null, originCity: null, destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
   labels: { origin: '', destination: null },
@@ -76,7 +77,7 @@ const state = {
   length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
   home: null, homeStatus: 'idle', weekendReservedCities: new Set(),
   recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
-  airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
+  airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: visibleFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
 };
 const suggest = discovery([...state.favs.values()].map(o => o.city_code),
   state.recent.map(item => item.offer.city_code), () => sessionStorage,
@@ -124,10 +125,14 @@ function readRecent() {
   } catch { return []; }
 }
 // Избранное прежних версий читается как есть; битая запись не ломает страницу.
-function readFavs(visible = true) {
+// Фильтр каталога влияет только на отображение, порядок хранения общий.
+function visibleFavs() {
+  return new Map([...savedTickets].filter(([, offer]) => listedOffer(offer)));
+}
+function readFavs() {
   try {
     const list = JSON.parse(localStorage.getItem('aviator.favorites') ?? '[]');
-    return new Map((Array.isArray(list) ? list : []).filter((offer) => offer?.id && (!visible || listedOffer(offer)) && Number.isFinite(Date.parse(offer.departure_at)) && Number.isFinite(Date.parse(offer.return_at)) && Number.isFinite(offer.price_minor)).map((offer) => [offer.id, offer]));
+    return new Map((Array.isArray(list) ? list : []).filter((offer) => offer?.id && Number.isFinite(Date.parse(offer.departure_at)) && Number.isFinite(Date.parse(offer.return_at)) && Number.isFinite(offer.price_minor)).map((offer) => [offer.id, offer]));
   } catch { return new Map(); }
 }
 const choiceKey = 'aviator.favoriteComparison';
@@ -370,9 +375,10 @@ function offerCard(offer, holiday, photos) {
 
 // Избранное хранится только в этом браузере: целые варианты, новые в конце, не больше 30.
 function saveFavs() {
+  while (savedTickets.size > 30) savedTickets.delete(savedTickets.keys().next().value);
+  state.favs = visibleFavs();
   try {
-    const hidden = [...readFavs(false).values()].filter(o => !listedOffer(o));
-    localStorage.setItem('aviator.favorites', JSON.stringify([...hidden, ...state.favs.values()].slice(-30)));
+    localStorage.setItem('aviator.favorites', JSON.stringify([...savedTickets.values()]));
   } catch { /* частный режим: до конца визита */ }
 }
 function toggleFav(id, rowKey) {
@@ -381,13 +387,12 @@ function toggleFav(id, rowKey) {
   if (!offer) return;
   if (state.favs.has(id)) {
     if (state.view === 'fav') {
-      removedFavorite = { offer, index: [...state.favs.keys()].indexOf(id), choice: favoriteChoice };
+      removedFavorite = { offer, index: [...savedTickets.keys()].indexOf(id), choice: favoriteChoice };
     }
-    state.favs.delete(id);
+    savedTickets.delete(id);
   } else {
     removedFavorite = null;
-    state.favs.set(id, offer);
-    if (state.favs.size > 30) state.favs.delete(state.favs.keys().next().value);
+    savedTickets.set(id, offer);
     if (rowKey) rowPicks.set(rowKey, [...(rowPicks.get(rowKey) ?? []), id].slice(-2));
     goal('save_trip', { city: offer.city_code, nights: facts(offer).days, people: 1 });
   }
@@ -399,9 +404,9 @@ function toggleFav(id, rowKey) {
 function undoFavorite() {
   if (!removedFavorite) return;
   const { offer, index, choice } = removedFavorite;
-  const entries = [...state.favs.entries()];
+  const entries = [...savedTickets.entries()];
   entries.splice(index, 0, [offer.id, offer]);
-  state.favs = new Map(entries);
+  savedTickets = new Map(entries);
   removedFavorite = null;
   saveFavs();
   saveChoice(choice.filter(id => state.favs.has(id)));
@@ -2051,7 +2056,8 @@ $('pairComparison').addEventListener('close', () => {
 });
 window.addEventListener('storage', (event) => {
   if (event.storageArea !== localStorage || ![null, 'aviator.favorites', choiceKey].includes(event.key)) return;
-  state.favs = readFavs();
+  savedTickets = readFavs();
+  state.favs = visibleFavs();
   favoriteChoice = readChoice();
   removedFavorite = null;
   if ($('favoritePicker').open) $('favoritePicker').close();

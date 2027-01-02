@@ -777,3 +777,22 @@ for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
     assert.doesNotMatch(await page.locator('body').innerText(), /Архивный город/);
   });
 }
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('Лимит избранного учитывает порядок скрытых билетов, ' + width, async t => {
+    const data = home(moscow);
+    const page = await openPage(t, engine, width, moscow, () => data);
+    const tickets = Array.from({length: 30}, (_, i) => ({
+      ...data.offers.UFA, id: 'old' + i,
+      ...(i === 29 ? {city_code: 'IEV', destination_airport: 'IEV'} : {}),
+    }));
+    await page.evaluate(rows => localStorage.setItem('aviator.favorites', JSON.stringify(rows)), tickets);
+    await page.reload();
+    await page.locator('[data-feed="hot"] [data-open]').first().click({timeout: 8000});
+    const save = page.locator('#detail[open] [data-fav]');
+    const id = await save.getAttribute('data-fav');
+    await save.click();
+    const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('aviator.favorites')).map(o => o.id));
+    assert.deepEqual(ids, [...tickets.slice(1).map(o => o.id), id]);
+  });
+}
