@@ -59,7 +59,7 @@ def directory(catalog, photos, tags, today, period):
                 if budget and budget['current']:
                     rates = budget['rates']
                     row['rub'] = round(2*rates['hotel'] + 4*rates['meal'] + 4*rates['bus'])
-                elif code in weekend.factors.DAILY and cc != 'RU':
+                elif weekend.factors.daily_available(code, today, year, month) and cc != 'RU':
                     row['usd'] = weekend.factors.DAILY[code][1] * 2
             for key, theme in [('sea', 'beach'), ('mountains', 'mountains'), ('food', 'food')]:
                 if code in tags.get(key, []) and theme not in interests:

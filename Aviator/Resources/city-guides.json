@@ -695,5 +695,331 @@
     "editorial_updated": "2026-10-08",
     "hdi_value": 0.798,
     "hdi_year": 2023
+  },
+  "GOJ": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 56.32347,
+    "longitude": 43.99692,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "Пройдите от кремля по Верхне-Волжской набережной, а на закате спуститесь к Волге.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Нижегородский кремль",
+      "Чкаловская лестница",
+      "Большая Покровская улица"
+    ],
+    "areas": [
+      "Верхняя часть города — виды с откоса",
+      "Рождественская улица — купеческие дома"
+    ],
+    "tourism_url": "https://travel.yandex.ru/journal/nizhny-novgorod/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "KGD": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 54.70616,
+    "longitude": 20.5112,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "На острове Канта удобно начать прогулку вдоль Преголи. На виллы Амалиенау стоит оставить отдельное утро.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Кафедральный собор",
+      "Музей янтаря",
+      "Рыбная деревня"
+    ],
+    "areas": [
+      "Остров Канта — парк и собор",
+      "Амалиенау — старые виллы"
+    ],
+    "tourism_url": "https://travel.yandex.ru/journal/amp/kaliningrad/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "SVX": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 56.83796,
+    "longitude": 60.60139,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "От Плотинки можно пройти по берегу городского пруда и рассмотреть старые особняки.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Исторический сквер",
+      "Дом Севастьянова",
+      "Улица Вайнера"
+    ],
+    "areas": [
+      "Городской пруд — прогулка у воды",
+      "Центр — пешеходные улицы и музеи"
+    ],
+    "tourism_url": "https://t-j.ru/ekaterinburg-one-day/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "KUF": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 53.19142,
+    "longitude": 50.09552,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "Начните с пешеходной Ленинградской улицы и выйдите к Волге. Вдоль берега можно гулять несколько часов.",
+    "tags": [
+      "nature",
+      "architecture"
+    ],
+    "places": [
+      "Струковский сад",
+      "Площадь Куйбышева",
+      "Волжская набережная"
+    ],
+    "areas": [
+      "Старый город — купеческая архитектура",
+      "Набережная — пляжи и велодорожки"
+    ],
+    "tourism_url": "https://travel.yandex.ru/journal/dostoprimechatelnosti-samary/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "UFA": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 54.739,
+    "longitude": 55.972,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "В центре можно совместить знакомство с историей Башкирии и прогулку над рекой Белой.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Национальный музей Республики Башкортостан",
+      "Гостиный двор",
+      "Сад Салавата Юлаева"
+    ],
+    "areas": [
+      "Старая Уфа — деревянная застройка",
+      "Набережная Белой — прогулка у воды"
+    ],
+    "tourism_url": "https://travel.yandex.ru/journal/dostoprimechatelnosti-ufy/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "ULY": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 54.322,
+    "longitude": 48.386,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "С бульвара Новый Венец открывается вид на Волгу. За деревянными домами старого Симбирска отправляйтесь на улицу Ленина.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Дом Гончарова",
+      "Бульвар Новый Венец",
+      "Музей-заповедник «Родина В. И. Ленина»"
+    ],
+    "areas": [
+      "Центр — музеи и усадьбы",
+      "Венец — панорама Волги"
+    ],
+    "tourism_url": "https://travel.yandex.ru/journal/odin-den-v-ulyanovske-chto-posmotret/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "PKV": {
+    "country": "RU",
+    "iso3": "RUS",
+    "latitude": 57.81649,
+    "longitude": 28.3346,
+    "currency": "RUB",
+    "advice_slug": "russia",
+    "summary": "У слияния Псковы и Великой стоит Кром. Отсюда хорошо видны крепостные стены и берега старого города.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Псковский Кром",
+      "Троицкий собор",
+      "Мирожский монастырь"
+    ],
+    "areas": [
+      "Запсковье — старинные храмы",
+      "Завеличье — вид на крепость"
+    ],
+    "tourism_url": "https://t-j.ru/pskov-one-day/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.832,
+    "hdi_year": 2023
+  },
+  "MSQ": {
+    "country": "BY",
+    "iso3": "BLR",
+    "latitude": 53.9,
+    "longitude": 27.567,
+    "currency": "BYN",
+    "advice_slug": "belarus",
+    "summary": "От площади Свободы спуститесь к Свислочи и перейдите на другой берег к Троицкому предместью.",
+    "tags": [
+      "culture",
+      "architecture"
+    ],
+    "places": [
+      "Минская ратуша",
+      "Площадь Свободы",
+      "Остров слёз"
+    ],
+    "areas": [
+      "Верхний город — площади и храмы",
+      "Троицкое предместье — узкие улицы у реки"
+    ],
+    "tourism_url": "https://www.tourister.ru/world/europe/belarus/city/minsk/tips/7193",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.824,
+    "hdi_year": 2023
+  },
+  "TAS": {
+    "country": "UZ",
+    "iso3": "UZB",
+    "latitude": 41.3,
+    "longitude": 69.24,
+    "currency": "UZS",
+    "advice_slug": "uzbekistan",
+    "summary": "Поездку в старый город удобно начать с рынка Чорсу. Во второй половине дня стоит заглянуть на станции метро в центре.",
+    "tags": [
+      "culture",
+      "food",
+      "architecture"
+    ],
+    "places": [
+      "Базар Чорсу",
+      "Комплекс Хаст-Имам",
+      "Сквер Амира Темура"
+    ],
+    "areas": [
+      "Старый город — базар и медресе",
+      "Центр — скверы и музеи"
+    ],
+    "tourism_url": "https://t-j.ru/tashkent-one-day/",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.74,
+    "hdi_year": 2023
+  },
+  "HKT": {
+    "country": "TH",
+    "iso3": "THA",
+    "latitude": 7.952,
+    "longitude": 98.338,
+    "currency": "THB",
+    "advice_slug": "thailand",
+    "summary": "Выделите день на старый Пхукет с цветными фасадами. Для пляжного отдыха удобнее остановиться на западном берегу.",
+    "tags": [
+      "sea",
+      "food",
+      "architecture"
+    ],
+    "places": [
+      "Улица Таланг",
+      "Храм Ват Чалонг",
+      "Пляж Карон"
+    ],
+    "areas": [
+      "Пхукет-таун — старые кварталы и кафе",
+      "Ката — песчаный пляж"
+    ],
+    "tourism_url": "https://t-j.ru/dostoprimechatelnosti-phuket/",
+    "days": "4–6 дней для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.798,
+    "hdi_year": 2023
+  },
+  "UTP": {
+    "country": "TH",
+    "iso3": "THA",
+    "latitude": 12.923,
+    "longitude": 100.883,
+    "currency": "THB",
+    "advice_slug": "thailand",
+    "summary": "С холма Пратамнак видна дуга городского пляжа. На резные деревянные залы Храма Истины стоит выделить отдельное утро.",
+    "tags": [
+      "sea",
+      "architecture"
+    ],
+    "places": [
+      "Храм Истины",
+      "Холм Пратамнак",
+      "Пляж Джомтьен"
+    ],
+    "areas": [
+      "Наклыа — северная часть побережья",
+      "Джомтьен — пляж и прогулки у моря"
+    ],
+    "tourism_url": "https://samokatus.ru/pattaya",
+    "days": "2–3 дня для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.798,
+    "hdi_year": 2023
+  },
+  "HRG": {
+    "country": "EG",
+    "iso3": "EGY",
+    "latitude": 27.258,
+    "longitude": 33.812,
+    "currency": "EGP",
+    "advice_slug": "egypt",
+    "summary": "Чтобы увидеть город за пределами отеля, совместите прогулку вдоль яхтенной гавани с поездкой на рынок в старый центр.",
+    "tags": [
+      "sea",
+      "food"
+    ],
+    "places": [
+      "Марина Хургады",
+      "Мечеть Эль-Мина",
+      "Рынок Эль-Дахара"
+    ],
+    "areas": [
+      "Эль-Дахар — старые улицы и рынки",
+      "Саккала — гавань и кафе"
+    ],
+    "tourism_url": "https://weekendoor.com/ru/egypt/hurghada/",
+    "days": "3–5 дней для первого знакомства",
+    "editorial_updated": "2027-01-02",
+    "hdi_value": 0.754,
+    "hdi_year": 2023
   }
 }

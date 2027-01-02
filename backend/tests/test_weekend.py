@@ -318,3 +318,25 @@ def test_beach_calendar_uses_local_seasons():
     assert score('AER', 8) > score('AER', 1)
     assert score('DXB', 3) > score('DXB', 8)
     assert score('HKT', 1) > score('HKT', 7)
+
+
+def test_january_budgets_are_dated_and_need_advice():
+    today = date(2027, 1, 2)
+    for code in w.factors.JANUARY_DAILY:
+        assert not w.factors.daily_available(code, date(2027, 1, 1), 2027, 1)
+        assert not w.factors.daily_available(code, today, 2027, 4)
+        assert not w.factors.daily_available(code, date(2027, 3, 30), 2027, 3)
+        report = w.base.report(code, 1, 2027, today)
+        assert w.overview(report, today)['score'] is None
+        assert w.overview(report, today, {'status': 'warning', 'alerts': ['avoid']})['score'] is None
+        full = w.overview(report, today, {'status': 'published'})
+        assert full['score'] is not None and full['price_url'].startswith('https://www.budgetyourtrip.com/')
+    with TestClient(create_app(now=lambda: datetime(2027, 1, 2, tzinfo=UTC))) as client:
+        url = '/api/v1/city-rating-index?year=2027'
+        assert client.get(url + '&badges=true').json()['ROM'][:4] == '2221'
+        assert client.get(url).json()['ROM'][:4] == '1111'
+
+
+def test_reviews_balance_busy_and_little_reviewed_places():
+    group = [{'count': 1, 'total': 10}, {'count': 100, 'total': 500}]
+    assert 510 / 101 < w.dims.review_mean(group) < 7.5
