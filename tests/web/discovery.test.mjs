@@ -69,3 +69,15 @@ test('В новой вкладке предпочтения влияют уже 
   assert.equal(first(travelAffinity([], [], now)), 'b');
   assert.equal(first(travelAffinity([offer], [], now)), 'c');
 });
+
+test('Прямой поиск доступен независимо от показа в подборках', async () => {
+  const { listedOffer, cityOnly } = await import('../../web/js/lib/catalog.js');
+  const direct = ['EGO', 'URS', 'СОЛ', 'SIP'];
+  const order = discovery(direct, direct, () => null);
+  for (const city_code of direct) {
+    assert.ok(listedOffer({city_code}));
+    assert.deepEqual(order('solo', [city_code], x => x), []);
+  }
+  assert.deepEqual(new Set(order('mix', [...direct,'SUI','PRN'], x => x)), new Set(['SUI','PRN']));
+  assert.ok(['SIP', 'SUI', 'PRN'].every(cityOnly));
+});

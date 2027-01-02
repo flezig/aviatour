@@ -33,6 +33,8 @@ def directory(catalog, photos, tags, today, period):
             row = dict(code=code, name=city.name, cc=cc, terms=sorted(city.terms),
                        path=f'/city/{city.slug}' if city.slug else f'/season/{code}?month={month}',
                        guide=city.guide, photo=code in photos, main=bool(city.slug))
+            if code in season.SEARCH_ONLY:
+                row['searchOnly'] = True
             if climate:
                 row.update(temp=normal['temperature'][month-1], climate=climate[month-1],
                            best=climate.index(max(climate)))
@@ -66,5 +68,8 @@ def directory(catalog, photos, tags, today, period):
                     interests.append(theme)
             row['tags'] = interests
             cities.append(row)
-    return dict(period=period, cities=cities, countries=countries, months=city_pages.month_keys(today),
+    towns = [dict(code=c.code, name=c.name, terms=sorted(c.terms), tags=[], local=True,
+                  walk=city_pages.WALKS.get(c.name), searchOnly=c.name in city_pages.SEARCH_TOWNS)
+             for c in city_pages.local_towns()]
+    return dict(period=period, towns=towns, cities=cities, countries=countries, months=city_pages.month_keys(today),
                 observed=snapshot and snapshot['observed'], mfa=MFA, moscowUsd=2 * weekend.factors.DAILY['MOW'][1])

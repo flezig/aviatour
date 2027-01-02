@@ -3,11 +3,11 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COUNTRIES = frozenset('AB EH FK GI KX NY PS TW UA XK YT'.split())
+COUNTRIES = frozenset('EH FK GI NY PS TW UA YT'.split())
 # Keep retired codes even when the provider stops returning them.
 CITIES = frozenset((
     'BBO CWC CYI DEE DNK DZA ECN EUN FZL GIB GIL HGA HRK HUN IEV IFO ITU IXJ IXL JRS KBP KDU '
-    'KHH KNH KWG LWO LZN MFK MPN MZG NLV ODS PLV PRN RMQ SIP SUI SXR TNN TPE TSA TTT TXG UDJ VIL VIN'
+    'KHH KNH KWG LWO LZN MFK MPN MZG NLV ODS PLV RMQ SXR TNN TPE TSA TTT TXG UDJ VIL VIN'
 ).split())
 
 
@@ -17,7 +17,8 @@ def available(row):
 
 
 def write_catalog(rows):
-    items = [row for row in rows if available(row)]
+    items = [dict(row, country='') if row.get('country_code') in {'AB', 'KX', 'XK'} else row
+             for row in rows if available(row)]
     raw = json.dumps(items, ensure_ascii=False, indent=2) + '\n'
     for path in ['Aviator/Resources/airports.json', 'backend/app/airports.json']:
         (ROOT / path).write_text(raw)

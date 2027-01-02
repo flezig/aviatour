@@ -20970,6 +20970,15 @@
     "timezone": "Africa/Sao_Tome"
   },
   {
+    "iata": "PRN",
+    "city_code": "PRN",
+    "city": "Приштина",
+    "name": "Приштина",
+    "country_code": "XK",
+    "country": "",
+    "timezone": "Europe/Belgrade"
+  },
+  {
     "iata": "PVD",
     "city_code": "PVD",
     "city": "Провиденс",
@@ -24480,6 +24489,15 @@
     "timezone": "Asia/Tokyo"
   },
   {
+    "iata": "SIP",
+    "city_code": "SIP",
+    "city": "Симферополь",
+    "name": "Симферополь",
+    "country_code": "KX",
+    "country": "",
+    "timezone": "Europe/Kyiv"
+  },
+  {
     "iata": "SIN",
     "city_code": "SIN",
     "city": "Сингапур",
@@ -25396,6 +25414,15 @@
     "country_code": "OM",
     "country": "Оман",
     "timezone": "Asia/Muscat"
+  },
+  {
+    "iata": "SUI",
+    "city_code": "SUI",
+    "city": "Сухум",
+    "name": "Сухум",
+    "country_code": "AB",
+    "country": "",
+    "timezone": "Asia/Tbilisi"
   },
   {
     "iata": "SCV",

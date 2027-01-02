@@ -36,7 +36,7 @@ test('подсказка однократная, сохранённый план
 });
 
 test('Старые ссылки вне текущего каталога не открывают план', () => {
-  for (const patch of [{cityCode: 'SIP'}, {fromCode: 'KBP'}, {toCode: 'PRN'}]) {
+  for (const patch of [{cityCode: 'IEV'}, {fromCode: 'KBP'}, {toCode: 'ECN'}]) {
     const path = tripPath({ ...snapshot(offer), ...patch });
     assert.equal(decodeTrip(path.slice(path.indexOf('#'))), null);
   }

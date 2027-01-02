@@ -469,7 +469,7 @@ def comparison_directory(query, page, today, region="all"):
                     label = "Проверить оценку"
             href = season.link(code, month, year=2026) + "#city-rating"
             cells.append(f'<td><a href="{esc(href)}">{esc(label)}</a></td>')
-        rows.append(f'<tr><th scope="row">{esc(city["city"])} <small>({esc(city["country"])}, {esc(code)})</small></th>{"".join(cells)}</tr>')
+        rows.append(f'<tr><th scope="row">{esc(city["city"])} <small>({esc(season.city_label(code))})</small></th>{"".join(cells)}</tr>')
     navigation = []
     for target, label in ((page - 1, "Назад"), (page + 1, "Дальше")):
         if 0 < target and (target - 1) * page_size < len(codes):

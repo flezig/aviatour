@@ -1,3 +1,5 @@
+import { recommendable } from './catalog.js';
+
 // Слабый приоритет спроса. Источники и ограничения — docs/discovery.md.
 const demand = new Set(['MOW', 'LED', 'AER', 'IST', 'AYT', 'DXB', 'EVN', 'TAS']);
 const themes = [
@@ -92,6 +94,7 @@ export function discovery(favorites, recent, storage, travel = () => 0) {
   const weight = (city, item) => theme(city) + travel(item);
   const memory = new Map();
   return (key, items, code, immediate = false) => {
+    items = items.filter(item => recommendable(code(item)));
     if (items.length < 2) return items;
     const name = 'aviator.rotation.' + key;
     if (!memory.has(name)) {

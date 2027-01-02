@@ -710,6 +710,7 @@
   "PQQ": {"room": {"date": "2026-11-22", "price": 247, "slug": "port-macquarie"}},
   "PRG": {"meal": {"date": "2026-12-30", "price": 11.41, "slug": "prague"}, "ride": {"date": "2026-12-28", "price": 1.7, "slug": "prague"}, "room": {"date": "2026-09-19", "price": 52, "slug": "prague"}},
   "PRM": {"room": {"date": "2026-09-20", "price": 49.5, "slug": "portimao"}},
+  "PRN": {"room": {"date": "2026-11-23", "price": 44, "slug": "pristina"}},
   "PRY": {"room": {"date": "2026-11-22", "price": 41, "slug": "pretoria"}},
   "PSA": {"room": {"date": "2026-09-19", "price": 81, "slug": "pisa"}},
   "PSO": {"room": {"date": "2026-11-22", "price": 22, "slug": "pasto"}},

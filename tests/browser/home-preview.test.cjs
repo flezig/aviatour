@@ -762,7 +762,7 @@ for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
 for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
   test('Старые записи не возвращают недоступный город, ' + width, async t => {
     const data = home(moscow);
-    const stale = { ...data.offers.UFA, city_code: 'SIP', city: 'Архивный город', destination_airport: 'SIP' };
+    const stale = { ...data.offers.UFA, city_code: 'IEV', city: 'Архивный город', destination_airport: 'IEV' };
     data.offers.UFA = stale;
     const page = await openPage(t, engine, width, moscow, () => data);
     await page.evaluate(ticket => {

@@ -1,3 +1,4 @@
+import { cityOnly, recommendable } from './catalog.js';
 import { esc } from './ui.js';
 
 const term = text => text.toLowerCase().replaceAll('ё','е').replace(/[-\s]+/g,' ').trim();
@@ -19,9 +20,10 @@ export function originChoices(airports, defaults, cities) {
     const name = first.city;
     const specific = new Set(list.flatMap(a=>[term(a.iata),term(a.name || '')]));
     const names = (aliases.get(code) || []).filter(key=>!specific.has(key));
-    const city = [name,first.country || '',code,first.country_code || '',...names].map(term);
+    const country = cityOnly(code) ? '' : first.country;
+    const city = [name,country || '',code,first.country_code || '',...names].map(term);
     const all = list.length > 1;
-    const common = {code,name,country:first.country,priority:saved?.index ?? defaults.length};
+    const common = {code,name,country,priority:saved?.index ?? defaults.length};
     options.push({...common,all,iata:first.iata,keys:city,short:all ? code : first.iata,
       detail:all ? 'Все аэропорты' : first.name});
     if (all) for (const a of list) {
@@ -36,7 +38,7 @@ function matches(options, value) {
   const q = term(value);
   const buckets = [[],[],[],[]];
   for (const o of options) {
-    if (!q && o.individual) continue;
+    if (!q && (o.individual || !recommendable(o.code))) continue;
     const rank = !q || term(o.short) === q ? 0 : o.keys.includes(q) ? 1 :
       o.keys.some(k=>k.startsWith(q)) ? 2 : o.keys.some(k=>k.includes(q)) ? 3 : -1;
     if (rank !== -1) buckets[rank].push(o);
