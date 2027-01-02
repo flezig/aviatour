@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { discovery, affinity, rotate } from '../../web/js/lib/discovery.js';
+import { discovery, affinity, rotate, travelAffinity } from '../../web/js/lib/discovery.js';
 
 test('Веса спроса, просмотров и избранного разделены, дубли не накручивают вес', () => {
   const neutral = affinity([], []);
@@ -27,4 +27,45 @@ test('Карточки стабильны до перезагрузки, нов�
   }
   assert.deepEqual(rotate(['A','B'], c => c, () => 1, ['A','B']), ['B','A']);
   assert.doesNotThrow(() => show(discovery([], [], () => { throw Error(); })));
+});
+
+const now = Date.parse('2027-01-02T00:00:00Z');
+const offer = {
+  id: 'a', origin_city_code: 'MOW', origin_airport: 'SVO', price_minor: 1000000,
+  departure_at: '2027-01-10T09:00:00+03:00', return_at: '2027-01-12T11:00:00+03:00',
+  duration_to: 120, transfers: 0, return_transfers: 0,
+};
+
+test('Бюджет, время на месте и прямые рейсы сопоставляем в пределах города вылета', () => {
+  const score = travelAffinity([offer], [], now);
+  const best = score(offer);
+  assert.ok(best > 0 && best < 1);
+  assert.equal(score({ ...offer, origin_airport: 'VKO', price_minor: 500000 }), best);
+  assert.equal(score({ ...offer, return_at: '2027-01-12T13:00:00+05:00' }), best);
+  assert.equal(score({ ...offer, origin_city_code: 'LED' }), 0);
+  for (const change of [{ price_minor: 2000000 }, { duration_to: 750 }, { transfers: 1 },
+    { return_transfers: null }, { price_minor: null }, { duration_to: null }]) {
+    assert.ok(score({ ...offer, ...change }) < best);
+  }
+  assert.equal(score({ ...offer, return_at: 'invalid' }), 0);
+  assert.equal(score('LED'), 0);
+});
+
+test('Сохранение сильнее просмотра, интерес затухает, дубли не дают прибавки', () => {
+  const viewed = days => ({ offer, at: now - days * 86400000 });
+  const score = (saved, recent) => travelAffinity(saved, recent, now)(offer);
+  assert.ok(score([offer], []) > score([], [viewed(0)]));
+  assert.ok(score([], [viewed(0)]) > score([], [viewed(7)]));
+  assert.equal(score([offer, offer], [viewed(0)]), score([offer], []));
+  assert.equal(score([], [viewed(31), viewed(-1), { offer }]), 0);
+  assert.equal(score([{ ...offer, departure_at: '2026-12-01T10:00:00Z' }], []), 0);
+});
+
+test('В новой вкладке предпочтения влияют уже на первый ряд билетов', t => {
+  t.mock.method(Math, 'random', () => .5);
+  const expensive = { ...offer, id: 'b', price_minor: 3000000, transfers: 1 };
+  const tickets = [expensive, { ...offer, id: 'c' }];
+  const first = travel => discovery([], [], () => null, travel)('row', tickets, o => o.id)[0].id;
+  assert.equal(first(travelAffinity([], [], now)), 'b');
+  assert.equal(first(travelAffinity([offer], [], now)), 'c');
 });

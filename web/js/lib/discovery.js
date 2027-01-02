@@ -27,14 +27,69 @@ export function rotate(items, code, weight, previous, random = Math.random) {
   const seen = new Set(previous);
   return items.map((item, i) => {
     const city = code(item);
-    const priority = weight(city) / (1 + i / 6);
+    const priority = weight(city, item) / (1 + i / 6);
     return { item, group: city === previous[0] ? 2 : Number(seen.has(city)),
       key: -Math.log(1 - random()) / priority };
   }).sort((a, b) => a.group - b.group || a.key - b.key).map(row => row.item);
 }
 
-export function discovery(favorites, recent, storage) {
-  const weight = affinity(favorites, recent);
+// Время на месте — разница моментов с учётом часовых поясов, без пути туда.
+function flight(offer) {
+  const origin = offer?.origin_city_code || offer?.origin_airport;
+  const depart = Date.parse(offer?.departure_at);
+  const back = Date.parse(offer?.return_at);
+  if (!origin || !(back > depart)) return null;
+  const minutes = offer.duration_to;
+  const hours = (back - depart) / 3600000 - minutes / 60;
+  const known = [offer.transfers, offer.return_transfers].every(n => Number.isInteger(n) && n >= 0);
+  return {
+    origin, depart,
+    price: Number.isFinite(offer.price_minor) && offer.price_minor > 0 ? offer.price_minor : null,
+    hours: Number.isFinite(minutes) && minutes > 0 && hours > 0 ? hours : null,
+    direct: known && !offer.transfers && !offer.return_transfers,
+  };
+}
+
+export function travelAffinity(saved, recent, now = Date.now()) {
+  const seen = new Set(), examples = new Map();
+  function add(offer, strength) {
+    if (!offer?.id || seen.has(offer.id)) return;
+    const trip = flight(offer);
+    if (!trip || trip.depart <= now) return;
+    const group = examples.get(trip.origin) || [];
+    if (group.length >= 12) return;
+    group.push({ ...trip, strength });
+    seen.add(offer.id);
+    examples.set(trip.origin, group);
+  }
+  for (const offer of saved.slice(-12).reverse()) add(offer, 2);
+  for (const {offer, at} of recent.slice(0, 8)) {
+    const age = (now - at) / 86400000;
+    if (age >= 0 && age <= 30) add(offer, 1 / (1 + age / 7));
+  }
+
+  return offer => {
+    const group = examples.get(offer?.origin_city_code || offer?.origin_airport);
+    if (!group) return 0;
+    const trip = flight(offer);
+    if (!trip || trip.depart <= now) return 0;
+    let sum = 0, evidence = 0;
+    for (const sample of group) {
+      // Более дешёвый билет не теряет вес. Вдвое дороже — без прибавки за цену.
+      const price = trip.price && sample.price ? Math.max(0, 2 - Math.max(1, trip.price / sample.price)) : 0;
+      const duration = trip.hours && sample.hours ? Math.min(trip.hours / sample.hours, sample.hours / trip.hours) : 0;
+      const direct = trip.direct && sample.direct ? 1 : 0;
+      sum += sample.strength * (.45 * price + .35 * duration + .2 * direct);
+      evidence += sample.strength;
+    }
+    // Один случайный просмотр слабее нескольких сохранённых вариантов.
+    return sum / (1 + evidence);
+  };
+}
+
+export function discovery(favorites, recent, storage, travel = () => 0) {
+  const theme = affinity(favorites, recent);
+  const weight = (city, item) => theme(city) + travel(item);
   const memory = new Map();
   return (key, items, code, immediate = false) => {
     if (items.length < 2) return items;
@@ -46,7 +101,7 @@ export function discovery(favorites, recent, storage) {
     }
     const { last, random } = memory.get(name);
     let i = 0;
-    const ordered = immediate || last.length
+    const ordered = immediate || last.length || items.some(item => travel(item) > 0)
       ? rotate(items, code, weight, last, () => {
           if (i === random.length) random.push(Math.random());
           return random[i++];

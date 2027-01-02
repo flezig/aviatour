@@ -1,4 +1,4 @@
-import { discovery } from './lib/discovery.js';
+import { discovery, travelAffinity } from './lib/discovery.js';
 import { showTripRating, addCollections } from './lib/rated-offers.js';
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
 import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
@@ -78,7 +78,8 @@ const state = {
   airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
 };
 const suggest = discovery([...state.favs.values()].map(o => o.city_code),
-  state.recent.map(item => item.offer.city_code), () => sessionStorage);
+  state.recent.map(item => item.offer.city_code), () => sessionStorage,
+  travelAffinity([...state.favs.values()], state.recent));
 const searchShortcuts = $('searchShortcuts') ?? document.createElement('div');
 searchShortcuts.id = 'searchShortcuts';
 searchShortcuts.className = 'search-shortcuts';

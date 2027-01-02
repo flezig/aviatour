@@ -322,7 +322,10 @@ def test_beach_calendar_uses_local_seasons():
 
 def test_january_budgets_are_dated_and_need_advice():
     today = date(2027, 1, 2)
-    for code in w.factors.JANUARY_DAILY:
+    daily = w.factors.JANUARY_DAILY
+    assert len({path.lower().strip('/') for path, _ in daily.values()}) == len(daily)
+    for code, (path, usd) in daily.items():
+        assert usd > 0 and path
         assert not w.factors.daily_available(code, date(2027, 1, 1), 2027, 1)
         assert not w.factors.daily_available(code, today, 2027, 4)
         assert not w.factors.daily_available(code, date(2027, 3, 30), 2027, 3)
@@ -330,7 +333,7 @@ def test_january_budgets_are_dated_and_need_advice():
         assert w.overview(report, today)['score'] is None
         assert w.overview(report, today, {'status': 'warning', 'alerts': ['avoid']})['score'] is None
         full = w.overview(report, today, {'status': 'published'})
-        assert full['score'] is not None and full['price_url'].startswith('https://www.budgetyourtrip.com/')
+        assert full['score'] is not None and full['price_url'] == 'https://www.budgetyourtrip.com/' + path
     with TestClient(create_app(now=lambda: datetime(2027, 1, 2, tzinfo=UTC))) as client:
         url = '/api/v1/city-rating-index?year=2027'
         assert client.get(url + '&badges=true').json()['ROM'][:4] == '2221'
