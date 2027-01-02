@@ -145,12 +145,38 @@ test('Единый календарь сравнивает местные дат
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1360, height: 768 } });
+  const csp = require('../../vercel.json').headers.flatMap(rule => rule.headers)
+    .find(header => header.key === 'Content-Security-Policy').value;
+  await page.route(base + '/', async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': csp } });
+  });
   await page.addInitScript(list => {
     if (!localStorage.getItem('aviator.favorites')) localStorage.setItem('aviator.favorites', JSON.stringify(list));
   }, [pskov, murmansk, later, ufa]);
   await page.goto(base + '/#fav');
   const board = page.locator('.favorite-board');
   const select = board.locator('[data-choose-favorites]');
+  async function checkRows() {
+    const tickets = await board.locator('.favorite-ticket').all();
+    const values = await board.locator('.schedule-values').all();
+    assert.equal(values.length, tickets.length);
+    const header = await board.locator('.schedule-header').boundingBox();
+    let bottom = header.y + header.height;
+    for (const [i, cell] of values.entries()) {
+      const row = await cell.boundingBox();
+      const ticket = await tickets[i].boundingBox();
+      assert.ok(row.y >= bottom - 1, 'Значения перекрывают заголовки или предыдущий билет');
+      assert.ok(row.y >= ticket.y - 1 && row.y + row.height <= ticket.y + ticket.height + 1);
+      bottom = row.y + row.height;
+    }
+  }
+  await checkRows();
+  await board.locator('a[href="#fav/compare"]').click();
+  await board.locator('a[href="#fav/compare"][aria-current]').waitFor();
+  await checkRows();
+  await board.locator('a[href="#fav"]').click();
+  await board.locator('a[href="#fav"][aria-current]').waitFor();
   await select.click();
   const inputs = page.locator('#favoriteOptions input');
   await inputs.nth(2).check();
@@ -158,6 +184,7 @@ test('Единый календарь сравнивает местные дат
   await page.locator('#applyFavoriteChoice').click();
   assert.equal(await board.locator('.favorite-ticket').count(), 4);
   assert.equal(await board.locator('.schedule-row').count(), 4);
+  await checkRows();
   assert.equal(await board.locator('time').count(), 0);
   await select.click();
   await inputs.nth(2).uncheck();
@@ -179,7 +206,12 @@ test('Единый календарь сравнивает местные дат
     const ticket = await row.locator('.favorite-ticket').boundingBox();
     const dates = await row.locator('.schedule-row').boundingBox();
     assert.ok(dates.x >= ticket.x + ticket.width - 1);
-    assert.equal(await row.locator('time').count(), 7);
+    const days = await row.locator('time').all();
+    assert.equal(days.length, 7);
+    const start = await days[(await row.locator('.schedule-length').innerText()) === '4 ночи' ? 2 : 0].boundingBox();
+    const bar = await row.locator('.schedule-trip').boundingBox();
+    assert.ok(Math.abs(bar.x - start.x) < 5);
+    assert.ok(bar.width > dates.width / 3);
     assert.equal(await row.locator('time.weekend').count(), 2);
   }
   assert.deepEqual(await board.locator('.schedule-length').allTextContents(), ['4 ночи', '2 ночи']);
