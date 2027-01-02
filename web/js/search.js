@@ -1,3 +1,4 @@
+import { discovery } from './lib/discovery.js';
 import { showTripRating, addCollections } from './lib/rated-offers.js';
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
 import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
@@ -76,6 +77,8 @@ const state = {
   recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
   airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
 };
+const suggest = discovery([...state.favs.values()].map(o => o.city_code),
+  state.recent.map(item => item.offer.city_code), () => sessionStorage);
 const searchShortcuts = $('searchShortcuts') ?? document.createElement('div');
 searchShortcuts.id = 'searchShortcuts';
 searchShortcuts.className = 'search-shortcuts';
@@ -922,7 +925,8 @@ function recentRow(photos = portraitGroup()) {
 function showcaseRow(row, weekends, shown, photos) {
   const offers = rowOffers(row);
   if (row.key === 'holidays') offers.sort((a, b) => compareOffers(a, b, 'leave'));
-  const tiles = previewOffers(offers, shown).map((offer) => {
+  const ranked = row.key === 'holidays' ? offers : suggest('row.' + row.key, offers, o => o.city_code);
+  const tiles = previewOffers(ranked, shown).map((offer) => {
     shown.add(offer.city_code);
     if (row.kind === 'pass') return passTile(offer, row.key, photos);
     const note = row.key === 'holidays' ? holidayLabel(offer) : '';
@@ -946,7 +950,7 @@ function directionList(catalog = false) {
   }
   if (!cheapest.size) return '';
   const sorted = Array.from(cheapest.values()).sort((a, b) => a.price_minor - b.price_minor);
-  const links = (catalog ? sorted : sorted.slice(0, 6)).map(offer => {
+  const links = (catalog ? sorted : suggest('directions', sorted, o => o.city_code).slice(0, 6)).map(offer => {
     const params = new URLSearchParams({ from: origin.iata, to: offer.destination_airport, tc: offer.city_code, month: facts(offer).out.key.slice(0, 7), weekend: '0' });
     if (origin.all) params.set('fc', origin.code);
     setPassengerParams(params, state.query.passengers);
@@ -1209,7 +1213,7 @@ let ideasRequest;
 function showShowcase() {
   setView('showcase');
   ideasRequest ??= import('./home-ideas.js')
-    .then(({ showIdeas }) => showIdeas(state.query))
+    .then(({ showIdeas }) => showIdeas(state.query, suggest))
     .catch(error => {
       ideasRequest = null;
       console.warn('Подборки для поездки недоступны', error);

@@ -50,7 +50,7 @@ import SwiftUI
                         Text("Районы для изучения").font(.headline)
                         ForEach(guide.areas, id: \.self) { Text("• " + $0) }
                         Text("Редакционные идеи от \(guide.editorialUpdated). Доступность мест и транспорт уточните перед поездкой.").font(.caption).foregroundStyle(.secondary)
-                        source("Официальный туристический портал", guide.tourismUrl)
+                        source("Путеводитель по городу", guide.tourismUrl)
                     }.padding(.top, 10)
                 }
             }
@@ -104,7 +104,7 @@ import SwiftUI
                     Text("Проживание: " + country(profile.preferences.residence)).font(.caption)
                     Text(evidence?.entry.note ?? "Персональные визовые требования не подтверждены. Проверьте паспорт, транзит и правила консульства.")
                     if let link = evidence?.entry.checkUrl { source("Проверить требования у Sherpa по выбранному паспорту", link) }
-                    if let guide { source("Туристический портал страны / города", guide.tourismUrl) }
+                    if let guide { source("Путеводитель по городу", guide.tourismUrl) }
                     Text("Это ссылка для дальнейшей проверки, не подтверждение безвизового въезда. Для автоматической проверки нужен подключённый визовый поставщик.").font(.caption).foregroundStyle(.secondary)
                 }.padding(.top, 10)
             }.accessibilityIdentifier("city.visa")

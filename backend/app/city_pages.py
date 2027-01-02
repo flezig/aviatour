@@ -278,7 +278,7 @@ def guide_block(guide):
 <h3>Идеи прогулок</h3><ul>{items(guide.get('places', []))}</ul>
 <h3>Районы</h3><ul>{items(guide.get('areas', []))}</ul>
 <p class="caption">{esc(guide.get('days'))}.{f' Заметки редакции от {updated}.' if updated else ''}</p>
-{f'<a class="btn-inline" href="{esc(portal)}" target="_blank" rel="noopener">Официальный туристический портал</a>' if portal.startswith('https://') else ''}
+{f'<a class="btn-inline" href="{esc(portal)}" target="_blank" rel="noopener">Путеводитель по городу</a>' if portal.startswith('https://') else ''}
 </section>'''
 
 

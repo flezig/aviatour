@@ -64,7 +64,7 @@ async function enhance(badge) {
 
   const { ratingCity, ratingMonth, ratingYear } = badge.dataset;
   try {
-    const index = await read('/api/v1/city-rating-index' + (ratingYear ? '?year=' + encodeURIComponent(ratingYear) : ''));
+    const index = await read('/api/v1/city-rating-index?badges=true' + (ratingYear ? '&year=' + encodeURIComponent(ratingYear) : ''));
     const count = index[ratingCity]?.[Number(ratingMonth) - 1];
     if (!/^[0-4]$/.test(count)) throw new Error();
     if (!badge.isConnected) return;

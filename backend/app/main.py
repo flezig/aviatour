@@ -593,7 +593,7 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
             year = city_rating.target_year(current, None, today)
             counts = city_rating.coverage_index(year, today)
             for code in season_pages.matching_codes(q):
-                if (counts[code][current - 1] == "4" or code in weekend.factors.DAILY) and season_pages.CITIES[code]["country_code"] != "RU":
+                if (counts[code][current - 1] == "4" or weekend.factors.daily_available(code, today, year, current)) and season_pages.CITIES[code]["country_code"] != "RU":
                     checked[code] = monthly_city_rating(code, current, year)
             if checked:
                 checked = dict(zip(checked, await asyncio.gather(*checked.values())))
@@ -607,15 +607,26 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
         cc = season_pages.CITIES[code]['country_code']
         slug = season_pages.ADVICE.get(cc, {}).get('fcdo')
         advice = {}
-        if cc != 'RU' and slug and (data['available'] >= 2 or code in city_rating.EVIDENCE):
+        if cc != 'RU' and slug and (data['available'] >= 2 or code in city_rating.EVIDENCE
+                                    or weekend.factors.daily_available(code, today, data['year'], month)):
             advice = await app.state.city_insights.safety({'advice_slug': slug})
         data['weekend'] = weekend.overview(data, today, advice)
         return await city_rating.check_advice(data, app.state.city_insights, advice)
 
     @app.get('/api/v1/city-rating-index')
-    async def rating_index(year: int | None = Query(None, ge=2000, le=2100)):
-        return JSONResponse(city_rating.coverage_index(year, now().date()),
-                            headers={'Cache-Control': page_cache})
+    async def rating_index(year: int | None = Query(None, ge=2000, le=2100), badges: bool = False):
+        today = now().date()
+        counts = city_rating.coverage_index(year, today)
+        # Card eligibility includes independently sourced daily costs. Keep the
+        # original four-component index and its cached object unchanged.
+        if badges:
+            counts = counts.copy()
+            for code in weekend.factors.DAILY.keys() & season_pages.NORMALS.keys():
+                counts[code] = ''.join(
+                    '2' if value == '1' and weekend.factors.daily_available(
+                        code, today, city_rating.target_year(month, year, today), month) else value
+                    for month, value in enumerate(counts[code], 1))
+        return JSONResponse(counts, headers={'Cache-Control': page_cache})
 
     @app.get('/api/v1/city-rating/{code}')
     async def city_rating_details(code: str, month: int = Query(ge=1, le=12),
@@ -690,7 +701,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     async def destination_ratings(month: str):
         months = city_pages.month_keys(now().astimezone(ZoneInfo('Europe/Moscow')).date())
         year, current = map(int, (month if month in months else months[0]).split('-'))
-        codes = sorted(weekend.factors.DAILY.keys() - {'MOW'})
+        today = now().date()
+        codes = sorted(c for c in weekend.factors.DAILY if weekend.factors.daily_available(c, today, year, current))
         reports = await asyncio.gather(*(monthly_city_rating(c, current, year) for c in codes), return_exceptions=True)
         return JSONResponse({c: {k: report['weekend'][k] for k in ('score', 'coverage')}
                              for c, report in zip(codes, reports)

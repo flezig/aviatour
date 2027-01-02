@@ -1,5 +1,6 @@
 """Additional city indicators. Missing evidence has no weight."""
 import json
+from datetime import date
 from statistics import mean
 
 from . import city_rating as base, season_pages as season, weekend_factors as factors
@@ -127,6 +128,13 @@ def landscape_score(terrain):
     return max(0, min(10, score)), ' '.join(notes)
 
 
+def review_mean(group):
+    # Weigh venues by sqrt(sample): one review carries less evidence than
+    # a hundred, but a single busy venue cannot count as a hundred venues.
+    weights = [p['count'] ** .5 for p in group]
+    return sum(w * p['total'] / p['count'] for w, p in zip(weights, group)) / sum(weights)
+
+
 def extra(code, month, today, inventory, safety):
     beauty = food = nature = None
     atmosphere = 'Нет сопоставимой выборки мест.'
@@ -149,8 +157,10 @@ def extra(code, month, today, inventory, safety):
             count = sum(p['count'] for p in group)
             if len(group) < 3 or count < 20:
                 continue
-            rating = mean(p['total'] / p['count'] for p in group)
+            rating = review_mean(group) if today >= date(2027, 1, 2) else mean(p['total'] / p['count'] for p in group)
             description = f'Яндекс Карты, 2023 год. Мест — {len(group)}, оценок — {count}.'
+            if today >= date(2027, 1, 2):
+                description += ' Вес места пропорционален квадратному корню из числа оценок.'
             if key == 'food':
                 food, cuisine = rating, 'Среднее по кафе и ресторанам. ' + description
             elif historical and nature is not None:

@@ -708,3 +708,25 @@ test('Снег и гирлянда включаются отдельно, выб
   await summary.press('Escape');
   assert.equal(await menu.evaluate(el => el.open), false);
 });
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('После обновления первые города меняются, дешёвый билет остаётся, ' + width, async t => {
+    const page = await openPage(t, engine, width);
+    const read = async () => {
+      const rail = page.locator('[data-explore]');
+      const tickets = page.locator('[data-feed="hot"] [data-open]');
+      await rail.first().waitFor();
+      await tickets.first().waitFor();
+      return [await rail.evaluateAll(els => els.map(el => el.dataset.explore)),
+        await tickets.evaluateAll(els => els.map(el => el.dataset.open))];
+    };
+    const [before, first] = await read();
+    await page.reload();
+    const [after, second] = await read();
+    assert.ok(after.slice(0, 3).every(code => !before.slice(0, 3).includes(code)));
+    assert.deepEqual(new Set(before), new Set(after));
+    assert.notEqual(first[0], second[0]);
+    assert.ok(second.includes('UFA'));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  });
+}

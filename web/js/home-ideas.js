@@ -11,9 +11,10 @@ let day = 0,
   month,
   originCode = '';
 const favourites = new Set();
-let discover, origins, cities, observationDay, flightQuery;
+let suggest, discover, origins, cities, observationDay, flightQuery;
 
-export async function showIdeas(query) {
+export async function showIdeas(query, order) {
+  suggest = order;
   const r = await fetch('/data/home-ideas.json');
   if (!r.ok) throw new Error('Не удалось получить подборки');
   discover = await r.json();
@@ -123,7 +124,9 @@ const modesByHeat = [
   { label: 'Тепло', max: 27, target: 24 },
   { label: 'Жарко', max: Infinity, target: 31 },
 ];
+const monthlyGroups = new Map();
 function climateGroups() {
+  if (monthlyGroups.has(month)) return monthlyGroups.get(month);
   const groups = modesByHeat.map(() => []);
   for (const code of discover.seasonal) {
     const value = discover.weather[code]?.t[month];
@@ -132,11 +135,14 @@ function climateGroups() {
     if (mode !== 0 && discover.winterPhotos.includes(code)) continue;
     groups[mode].push(code);
   }
-  return groups.map((codes, i) => {
+  const ranked = groups.map((codes, i) => {
     const distance = code => Math.abs(discover.weather[code].t[month] - modesByHeat[i].target);
     const winter = code => i === 0 && discover.winterPhotos.includes(code);
-    return codes.sort((a, b) => Number(winter(b)) - Number(winter(a)) || distance(a) - distance(b)).slice(0, 4);
+    codes.sort((a, b) => Number(winter(b)) - Number(winter(a)) || distance(a) - distance(b));
+    return suggest('weather.' + month + '.' + i, codes, code => code).slice(0, 4);
   });
+  monthlyGroups.set(month, ranked);
+  return ranked;
 }
 function weatherControl() {
   const groups = climateGroups();
@@ -349,7 +355,7 @@ const nightText = (n) => n + ' ' + { one: 'ночь', few: 'ночи', many: 'н
 function popular() {
   return (
     '<div class="city-band"><h2 id="popular-label">Популярные направления</h2><div class="city-window"><div class="city-rail" role="group" aria-labelledby="popular-label">' +
-    Object.entries(discover.names)
+    suggest('popular', Object.entries(discover.names), entry => entry[0], true)
       .map(
         ([id, title]) =>
           '<button data-explore="' +

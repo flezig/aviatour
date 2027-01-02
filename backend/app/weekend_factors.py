@@ -23,6 +23,22 @@ DAILY = {
     'BKK': ('thailand/bangkok', 98), 'HKT': ('thailand/phuket', 130),
     'AYT': ('turkey/antalya', 105),
 }
+# Separate observation date keeps past reports reproducible.
+JANUARY_DAILY = {
+    'ROM': ('italy/rome', 221), 'LIS': ('portugal/lisbon', 178),
+    'AMS': ('netherlands/amsterdam', 225), 'PRG': ('czech-republic/prague', 133),
+    'UTP': ('thailand/pattaya', 87), 'HRG': ('egypt/hurghada', 190),
+    'SGN': ('vietnam/ho-chi-minh-city', 88), 'TYO': ('japan/tokyo', 174),
+}
+DAILY.update(JANUARY_DAILY)
+
+
+def daily_available(code, today, year, month):
+    checked = date(2027, 1, 2) if code in JANUARY_DAILY else date(2026, 12, 29)
+    return (code in DAILY and code != 'MOW' and checked <= today <= date(2027, 3, 29)
+            and (checked.year, checked.month) <= (year, month) <= (2027, 3))
+
+
 # Explicitly reviewed cities outside the areas named in a specific FCDO revision.
 REVIEWS = {
     'TR': ('2026-11-18T16:36:28+00:00', {'IST', 'AYT'}, 'полоса 10 км вдоль границы с Сирией'),
@@ -176,8 +192,7 @@ def affordability(code, cost, today, year, month):
     # Median of the Russian survey maps to 6.5. Doubling a basket costs two points.
     if cost['score'] is not None:
         return 6.5 + .4 * (cost['score'] - 5), cost['fact'], None
-    if (code in DAILY and code != 'MOW' and date(2026, 12, 29) <= today <= date(2027, 3, 29)
-            and (2026, 12) <= (year, month) <= (2027, 3)):
+    if daily_available(code, today, year, month):
         path, amount = DAILY[code]
         # Moscow is present in both surveys. Calibrate relative spending, not exchange rates.
         reference = DAILY['MOW'][1] * 7286.28 / 11658.90
