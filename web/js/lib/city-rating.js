@@ -120,7 +120,7 @@ function evidence(report, pageUrl) {
       <a href="${esc(report.weekend.visitors.url)}">${esc(report.weekend.visitors.source)}</a>,
       <a href="${esc(report.weekend.visitors.license)}">${esc(report.weekend.visitors.licenseLabel || 'CC BY 4.0')}</a>.
       <a href="${esc(report.weekend.url)}">Оценки по местам</a></p>` : ''}
-    ${report.weekend?.price_url ? `<p><a href="${esc(report.weekend.price_url)}">Расходы по данным Budget Your Trip</a></p>` : ''}
+    ${report.weekend?.price_url ? `<p><a href="${esc(report.weekend.price_url)}">Расходы по данным ${esc(report.weekend.price_source || "Budget Your Trip")}</a></p>` : ''}
     ${report.weekend?.price_sources?.length ? sources(report.weekend.price_sources) + '<a href="/credits.html#trip-prices">Как рассчитан пример бюджета</a>' : ''}
     <h3>Исходные данные по четырём показателям</h3>
     <p>${hasScore(report) ? 'Прежний расчёт без безопасности. ' + formula : esc(verdict(report))}</p>`

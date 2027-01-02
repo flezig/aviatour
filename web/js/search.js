@@ -1,4 +1,5 @@
-import { discovery } from './lib/discovery.js';
+import { listed, listedOffer, recommendable, cityOnly } from './lib/catalog.js';
+import { discovery, travelAffinity } from './lib/discovery.js';
 import { showTripRating, addCollections } from './lib/rated-offers.js';
 import { openCalendar, shortDay } from './lib/flight-calendar.js';
 import { arrivalLabel, facts, fitsWeekend, PREVIEW_SIZE, previewOffers, shortRange, stayTime, visibleOffers, weekendDates } from './lib/flight-results.js';
@@ -67,6 +68,7 @@ const testVariant = (config.experiments?.home ? homeVariant.toLowerCase() : '')
 if (config.experiments?.afterTicket) goal('trip_variant', { variant: afterTicket });
 
 // --- состояние ---
+let savedTickets = readFavs();
 const state = {
   query: { passengers: oneAdult(), origin: null, originCity: null, destination: null, destinationCity: null, region: 'any', exact: false, month: defaultMonth(DEFAULT_ZONE), departure: null, returning: null, friday: null, budget: null, direct: false },
   labels: { origin: '', destination: null },
@@ -75,10 +77,11 @@ const state = {
   length: null, sort: 'price', holidaySort: 'leave', page: 1, allRows: false, weekendKey: null,
   home: null, homeStatus: 'idle', weekendReservedCities: new Set(),
   recent: readRecent(), recentPrices: {}, recentOffers: new Map(), collection: null,
-  airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: readFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
+  airports: null, cities: null, byIata: new Map(), fromNames: new Map([['MOW', 'Москвы']]), guides: {}, hotels: {}, view: 'results', favs: visibleFavs(), pickerTarget: 'origin', shown: new Map(), detail: null, backFrom: null, nudged: new Set(),
 };
 const suggest = discovery([...state.favs.values()].map(o => o.city_code),
-  state.recent.map(item => item.offer.city_code), () => sessionStorage);
+  state.recent.map(item => item.offer.city_code), () => sessionStorage,
+  travelAffinity([...state.favs.values()], state.recent));
 const searchShortcuts = $('searchShortcuts') ?? document.createElement('div');
 searchShortcuts.id = 'searchShortcuts';
 searchShortcuts.className = 'search-shortcuts';
@@ -116,12 +119,16 @@ let budgetPool = null;
 function readRecent() {
   try {
     const list = JSON.parse(localStorage.getItem('aviator.recent') ?? '[]');
-    return (Array.isArray(list) ? list : []).filter((item) => item?.offer?.id && Number.isFinite(Date.parse(item.offer.departure_at))
+    return (Array.isArray(list) ? list : []).filter((item) => item?.offer?.id && listedOffer(item.offer) && Number.isFinite(Date.parse(item.offer.departure_at))
       && Number.isFinite(Date.parse(item.offer.return_at)) && item.offer.origin_timezone
       && item.offer.destination_timezone && Number.isFinite(item.offer.price_minor) && Number.isFinite(item.price)).slice(0, 8);
   } catch { return []; }
 }
 // Избранное прежних версий читается как есть; битая запись не ломает страницу.
+// Фильтр каталога влияет только на отображение, порядок хранения общий.
+function visibleFavs() {
+  return new Map([...savedTickets].filter(([, offer]) => listedOffer(offer)));
+}
 function readFavs() {
   try {
     const list = JSON.parse(localStorage.getItem('aviator.favorites') ?? '[]');
@@ -285,7 +292,7 @@ function shifted(offer, rowKey) {
 // «За эти же деньги»: до трёх других городов, чей лучший видимый вариант в пределах 15 % от этой цены.
 function similar(offer, rowKey) {
   const seen = new Set([offer.city_code]);
-  return contextOffers(rowKey).filter(accepts)
+  return contextOffers(rowKey).filter(o => recommendable(o.city_code) && accepts(o))
     .filter((other) => Math.abs(other.price_minor - offer.price_minor) <= offer.price_minor * 0.15)
     .sort((a, b) => a.price_minor - b.price_minor)
     .filter((other) => !seen.has(other.city_code) && seen.add(other.city_code)).slice(0, 3);
@@ -367,20 +374,25 @@ function offerCard(offer, holiday, photos) {
 }
 
 // Избранное хранится только в этом браузере: целые варианты, новые в конце, не больше 30.
-function saveFavs() { try { localStorage.setItem('aviator.favorites', JSON.stringify([...state.favs.values()])); } catch { /* частный режим: до конца визита */ } }
+function saveFavs() {
+  while (savedTickets.size > 30) savedTickets.delete(savedTickets.keys().next().value);
+  state.favs = visibleFavs();
+  try {
+    localStorage.setItem('aviator.favorites', JSON.stringify([...savedTickets.values()]));
+  } catch { /* частный режим: до конца визита */ }
+}
 function toggleFav(id, rowKey) {
   const visibleOffer = rowKey ? feedOffer(rowKey, id) : state.shown.get(id);
   const offer = state.favs.get(id) ?? visibleOffer ?? (state.detail?.id === id ? state.detail : null) ?? homeOffer(id) ?? state.recentOffers.get(id);
   if (!offer) return;
   if (state.favs.has(id)) {
     if (state.view === 'fav') {
-      removedFavorite = { offer, index: [...state.favs.keys()].indexOf(id), choice: favoriteChoice };
+      removedFavorite = { offer, index: [...savedTickets.keys()].indexOf(id), choice: favoriteChoice };
     }
-    state.favs.delete(id);
+    savedTickets.delete(id);
   } else {
     removedFavorite = null;
-    state.favs.set(id, offer);
-    if (state.favs.size > 30) state.favs.delete(state.favs.keys().next().value);
+    savedTickets.set(id, offer);
     if (rowKey) rowPicks.set(rowKey, [...(rowPicks.get(rowKey) ?? []), id].slice(-2));
     goal('save_trip', { city: offer.city_code, nights: facts(offer).days, people: 1 });
   }
@@ -392,9 +404,9 @@ function toggleFav(id, rowKey) {
 function undoFavorite() {
   if (!removedFavorite) return;
   const { offer, index, choice } = removedFavorite;
-  const entries = [...state.favs.entries()];
+  const entries = [...savedTickets.entries()];
   entries.splice(index, 0, [offer.id, offer]);
-  state.favs = new Map(entries);
+  savedTickets = new Map(entries);
   removedFavorite = null;
   saveFavs();
   saveChoice(choice.filter(id => state.favs.has(id)));
@@ -472,7 +484,7 @@ function renderFavorites() {
   const section = $('results'), offers = [...state.favs.values()].reverse(), chosen = selectedFavorites(offers);
   // Only actual recent views can be offered alongside the first saved ticket.
   const recent = offers.length < 2 ? state.recent.map(item => item.offer).filter(offer =>
-    !state.favs.has(offer.id) && removedFavorite?.offer.id !== offer.id && facts(offer).dep > Date.now()
+    recommendable(offer.city_code) && !state.favs.has(offer.id) && removedFavorite?.offer.id !== offer.id && facts(offer).dep > Date.now()
   ).slice(0, 2 - offers.length) : [];
   state.shown = new Map(state.favs);
   for (const offer of recent) state.shown.set(offer.id, offer);
@@ -539,7 +551,7 @@ async function updateBudgetHint() {
       if (!response.ok) return;
       const data = await response.json();
       if (signal.aborted || !Array.isArray(data?.offers)) return;
-      budgetPool = { offers: data.offers, incomplete: data.incomplete };
+      budgetPool = { offers: data.offers.filter(o => listedOffer(o) && (q.destination || recommendable(o.city_code))), incomplete: data.incomplete };
     } catch { return; }
   }
   // Render against the current filters even if they changed during the fetch.
@@ -741,7 +753,7 @@ function openDetail(offer, tripRow = null) {
   $('detailTitle').textContent = 'Билет';
   $('detailBody').innerHTML = `<div class="detail">
     <header class="detail-hero">${portrait(offer.city_code, offer.city, { action: favButton(offer), eager: true })}
-      <div class="detail-head"><h2 id="detailCity">${esc(offer.city)}</h2><p class="caption">${esc(offer.country ?? '')}</p>${offerRating(offer)}</div></header>
+      <div class="detail-head"><h2 id="detailCity">${esc(offer.city)}</h2>${offer.country && !cityOnly(offer.city_code) ? `<p class="caption">${esc(offer.country)}</p>` : ''}${offerRating(offer)}</div></header>
     ${past ? '<p class="caption">Даты прошли. Выполните новый поиск.</p>' : ''}
     <article class="pass">
       <div class="pass-main">
@@ -904,7 +916,7 @@ function recentPriceNote(item, latest) {
       : change.kind === 'up' ? `подорожало на ${moneyHtml(change.amount)}` : 'цена та же';
 }
 function recentRow(photos = portraitGroup()) {
-  const trips = state.recent.filter((item) => facts(item.offer).dep > Date.now());
+  const trips = state.recent.filter((item) => recommendable(item.offer.city_code) && facts(item.offer).dep > Date.now());
   state.recentOffers = new Map();
   if (!trips.length) return '';
   const tiles = trips.map((item) => {
@@ -1115,7 +1127,7 @@ async function requestRows(url, signal) {
     if (row.key.startsWith('budget') && row.hint?.startsWith('От ')) return { ...row, hint: '' };
     return row;
   });
-  return { ...data, rows, offers: new Map(Object.entries(data.offers)) };
+  return { ...data, rows, offers: new Map(Object.entries(data.offers).filter(([, offer]) => listedOffer(offer) && recommendable(offer.city_code))) };
 }
 async function loadHome() {
   const q = state.query, params = new URLSearchParams();
@@ -1452,7 +1464,7 @@ async function search({ scroll = true, auto = false } = {}) {
     if (!response.ok || !Array.isArray(data?.offers)) {
       Object.assign(state, { status: auto ? 'idle' : 'error', error: data?.error?.message || 'Сервер вернул неожиданный ответ. Попробуйте позже.' });
     } else {
-      Object.assign(state, { status: 'done', result: data });
+      Object.assign(state, { status: 'done', result: { ...data, offers: data.offers.filter(o => listedOffer(o) && (q.destination || recommendable(o.city_code))) } });
     }
   } catch (error) {
     if (error.name === 'AbortError') return;
@@ -1474,11 +1486,11 @@ async function fetchAirports() {
   const response = await fetch('/api/v1/airports');
   if (!response.ok) throw new Error('airports');
   // Поиск принимает только трёхбуквенные латинские коды; в справочнике есть и местные кириллические.
-  state.airports = (await response.json()).filter((airport) => airport.timezone && /^[A-Z]{3}$/.test(airport.iata) && /^[A-Z]{3}$/.test(airport.city_code));
+  state.airports = (await response.json()).filter((airport) => listed(airport.iata) && listed(airport.city_code) && airport.timezone && /^[A-Z]{3}$/.test(airport.iata) && /^[A-Z]{3}$/.test(airport.city_code));
   state.cities = new Map();
   for (const airport of state.airports) {
     state.byIata.set(airport.iata, airport);
-    if (!state.cities.has(airport.city_code)) state.cities.set(airport.city_code, { id: airport.city_code, name: airport.city, country: airport.country, airports: [] });
+    if (!state.cities.has(airport.city_code)) state.cities.set(airport.city_code, { id: airport.city_code, name: airport.city, country: cityOnly(airport.city_code) ? null : airport.country, airports: [] });
     state.cities.get(airport.city_code).airports.push(airport);
   }
 }
@@ -1537,6 +1549,7 @@ function renderPicker() {
   } else {
     const scope = DESTINATION_SCOPES[origin ? 'any' : state.query.region];
     if (scope.countries.length) cities = cities.filter(city => scope.countries.includes(city.airports[0].country_code));
+    cities = cities.filter(c => recommendable(c.id) || c.id === currentCity);
     const eligible = new Map(cities.map(city => [city.id, city]));
     const order = [...new Set([currentCity, ...(scope.cities.length ? scope.cities : POPULAR)])];
     const popular = order.map(id => eligible.get(id)).filter(Boolean);
@@ -2043,7 +2056,8 @@ $('pairComparison').addEventListener('close', () => {
 });
 window.addEventListener('storage', (event) => {
   if (event.storageArea !== localStorage || ![null, 'aviator.favorites', choiceKey].includes(event.key)) return;
-  state.favs = readFavs();
+  savedTickets = readFavs();
+  state.favs = visibleFavs();
   favoriteChoice = readChoice();
   removedFavorite = null;
   if ($('favoritePicker').open) $('favoritePicker').close();

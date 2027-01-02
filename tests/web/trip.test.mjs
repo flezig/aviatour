@@ -34,3 +34,10 @@ test('подсказка однократная, сохранённый план
   assert.equal(savedTrips().length,1);
   assert.equal(savedTrips()[0].food,0);
 });
+
+test('Старые ссылки вне текущего каталога не открывают план', () => {
+  for (const patch of [{cityCode: 'IEV'}, {fromCode: 'KBP'}, {toCode: 'ECN'}]) {
+    const path = tripPath({ ...snapshot(offer), ...patch });
+    assert.equal(decodeTrip(path.slice(path.indexOf('#'))), null);
+  }
+});

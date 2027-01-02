@@ -33,6 +33,8 @@ def directory(catalog, photos, tags, today, period):
             row = dict(code=code, name=city.name, cc=cc, terms=sorted(city.terms),
                        path=f'/city/{city.slug}' if city.slug else f'/season/{code}?month={month}',
                        guide=city.guide, photo=code in photos, main=bool(city.slug))
+            if code in season.SEARCH_ONLY:
+                row['searchOnly'] = True
             if climate:
                 row.update(temp=normal['temperature'][month-1], climate=climate[month-1],
                            best=climate.index(max(climate)))
@@ -50,7 +52,7 @@ def directory(catalog, photos, tags, today, period):
             if popularity is not None:
                 row['pop'] = round(popularity, 2)
             interests = dimensions.themes(code, None, today)
-            if code in city_rating.SURVEY_CITIES or code in city_rating.EVIDENCE or code in weekend.factors.DAILY:
+            if code in city_rating.SURVEY_CITIES or code in city_rating.EVIDENCE or code in weekend.factors.DAILY or code in weekend.factors.estimates.RUB:
                 overview = weekend.overview(city_rating.report(code, month, year, today), today)
                 interests = overview['themes']
                 if overview['score'] is not None:
@@ -59,12 +61,25 @@ def directory(catalog, photos, tags, today, period):
                 if budget and budget['current']:
                     rates = budget['rates']
                     row['rub'] = round(2*rates['hotel'] + 4*rates['meal'] + 4*rates['bus'])
+                elif weekend.factors.estimates.source(code) and weekend.factors.daily_available(code, today, year, month):
+                    amount, anchor, _, _ = weekend.factors.estimates.estimate(code)
+                    if cc == 'RU':
+                        row.update(rub=2 * amount, referenceRub=2 * anchor)
+                    else:
+                        row.update(usd=2 * amount, referenceUsd=2 * anchor)
+                    row['estimateSource'] = weekend.factors.price_source(code)
                 elif weekend.factors.daily_available(code, today, year, month) and cc != 'RU':
                     row['usd'] = weekend.factors.DAILY[code][1] * 2
+                    if code in weekend.factors.GUIDE_RANGES:
+                        _, low, high = weekend.factors.GUIDE_RANGES[code]
+                        row.update(rangeUsd=[2 * low, 2 * high], referenceUsd=2 * weekend.factors.GUIDE_MOSCOW_USD)
             for key, theme in [('sea', 'beach'), ('mountains', 'mountains'), ('food', 'food')]:
                 if code in tags.get(key, []) and theme not in interests:
                     interests.append(theme)
             row['tags'] = interests
             cities.append(row)
-    return dict(period=period, cities=cities, countries=countries, months=city_pages.month_keys(today),
+    towns = [dict(code=c.code, name=c.name, terms=sorted(c.terms), tags=[], local=True,
+                  walk=city_pages.WALKS.get(c.name), searchOnly=c.name in city_pages.SEARCH_TOWNS)
+             for c in city_pages.local_towns()]
+    return dict(period=period, towns=towns, cities=cities, countries=countries, months=city_pages.month_keys(today),
                 observed=snapshot and snapshot['observed'], mfa=MFA, moscowUsd=2 * weekend.factors.DAILY['MOW'][1])

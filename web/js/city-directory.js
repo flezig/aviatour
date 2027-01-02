@@ -1,3 +1,4 @@
+import { listed, recommendable, cityOnly } from './lib/catalog.js';
 import './lib/measure.js';
 import { $, esc } from './lib/ui.js';
 import { originChoices, originPicker } from './lib/directory-origin.js';
@@ -30,7 +31,7 @@ const get = async url => {
 };
 
 function controls() {
-  const countries = Object.entries(data.countries).sort((a,b) => a[1].name.localeCompare(b[1].name, 'ru'));
+  const countries = Object.entries(data.countries).filter(([,c]) => c.name).sort((a,b) => a[1].name.localeCompare(b[1].name, 'ru'));
   const periods = Object.fromEntries(data.months.map(m => [m, months[+m.slice(5)-1] + ' ' + m.slice(0,4)]));
   form.querySelector('.directory-regions').remove();
   form.querySelector('.directory-guide').remove();
@@ -86,6 +87,8 @@ function sync() {
 }
 
 function card(c) {
+  if (c.local) return `<li><div class="destination-cover" data-city="${esc(c.code)}">
+    <strong>${esc(c.name)}</strong><span>${esc(c.walk || 'Нет аэропорта в каталоге')}</span></div></li>`;
   const country = c.group;
   const title = country ? data.countries[c.cc].name : c.name;
   const href = country ? url({country:c.cc,all:''}) : c.main ? c.path + '?month=' + period : c.path;
@@ -121,7 +124,10 @@ function card(c) {
   const meta = country ? count(country.length) : [data.countries[c.cc].name, c.temp != null && Math.round(c.temp) + ' °C', c.guide && 'Путеводитель'].filter(Boolean).join(', ');
   const details = [
     c.rub && 'Около ' + amount(c.rub) + ' ₽ за 2 ночи',
-    c.usd && 'Около ' + amount(c.usd) + ' $ за 2 дня',
+    c.rangeUsd && c.rangeUsd[0] !== c.rangeUsd[1]
+      ? c.rangeUsd.map(amount).join('–') + ' $ за 2 дня'
+      : c.usd && 'Около ' + amount(c.usd) + ' $ за 2 дня',
+    c.estimateSource === 'Hostelz' ? 'С ночёвкой в хостеле' : c.estimateSource,
     c.pop != null && params.get('sort') === 'pop' && 'Популярность ' + c.pop + '/10',
     c.fit && 'Вам подходит на ' + c.fit + '%',
     c.hits?.map(id => labels[id]).join(', '),
@@ -168,20 +174,22 @@ function countryInfo(cc, cities) {
 function cityRows() {
   const moscow = data.cities.find(c => c.code === 'MOW')?.rub;
   const term = normalize(query.value);
-  return data.cities.map(city => {
+  return data.cities.concat(data.towns || []).map(city => {
     const {percent,hits} = match(interests,city.tags);
     const rank = !term || city.terms.includes(term) ? 0 : city.terms.some(t=>t.startsWith(term)) ? 1 :
       city.terms.some(t=>t.includes(term)) ? 2 : 3;
     return {...city, photo:city.photo && city.code, fit:percent, hits, rank,
-      cost:city.rub ? city.rub / moscow : city.usd ? city.usd / data.moscowUsd : null,
+      cost:city.rub ? city.rub / (city.referenceRub || moscow) : city.usd ? city.usd / (city.referenceUsd || data.moscowUsd) : null,
       fare:prices.get(city.code), tourist:city.main || city.photo || city.tags.length || city.score != null};
   });
 }
 
 function accept(c, pick) {
   const field = form.elements;
-  const country = data.countries[c.cc];
+  const country = data.countries[c.cc] || {};
   const region = params.get('region');
+  if (!normalize(query.value) && (c.searchOnly || !recommendable(c.code))) return false;
+  if (c.local && region && region !== 'all') return false;
   if (c.rank === 3 || (field.country.value && c.cc !== field.country.value)) return false;
   if (region && region !== 'all' && (region === 'abroad' ? c.cc === 'RU' : country.area !== region.toUpperCase())) return false;
   if (field.guide.checked && !c.guide || field.free.checked && !country.free) return false;
@@ -207,6 +215,7 @@ function recommend(a,b) {
 function countries(cities) {
   const groups = new Map();
   for (const c of cities) {
+    if (!data.countries[c.cc]?.name) continue;
     if (!groups.has(c.cc)) groups.set(c.cc,[]);
     groups.get(c.cc).push(c);
   }
@@ -214,7 +223,7 @@ function countries(cities) {
     const fares = group.map(c => c.fare).filter(Boolean);
     return {code:cc,cc, group, photo:group.find(c=>c.photo)?.photo, fare:fares.length && Math.min(...fares),
       order:featured.includes(cc) ? featured.indexOf(cc) : 100};
-  }).sort((a,b) => a.order-b.order || Number(!!b.photo)-Number(!!a.photo) || b.group.length-a.group.length);
+  }).sort((a,b) => a.order-b.order || Number(!!b.photo)-Number(!!a.photo) || b.group.length-a.group.length).concat(cities.filter(c => !data.countries[c.cc]?.name));
 }
 function append(n) {
   const next = rows.slice(shown,shown+n);
@@ -244,7 +253,7 @@ function render(limit = 24) {
   const limited = !query.value && !params.has('all') && !field.sort.value && !field.direct.checked && !field.budget.value && tourist.length;
   rows = browsing ? countries(matches) : limited ? tourist : matches;
   const title = browsing ? 'Страны и территории' : (pick === 'warm' && period !== data.months[0] ? 'Где будет тепло' : picks[pick]) || (query.value ? 'Результаты поиска' : limited ? 'Популярные города' : 'Города');
-  const info = cc ? countryInfo(cc,all.filter(c=>c.cc===cc).sort(recommend)) : '';
+  const info = cc ? countryInfo(cc,all.filter(c=>c.cc===cc && !c.searchOnly && recommendable(c.code)).sort(recommend)) : '';
   const more = !browsing && matches.length > rows.length ?
     `<a data-nav href="${esc(url({all:1}))}">${cc ? 'Все города страны' : 'Все подходящие города'} (${matches.length})</a>` : '';
   const notes = {
@@ -261,8 +270,8 @@ function render(limit = 24) {
     ${sort === 'fit' && !interests.length ? '<p>Выберите интересы в фильтрах, чтобы увидеть совпадения.</p>' : ''}
     ${!browsing ? `<details class="dest-help"><summary>Как сравниваем направления</summary>
     Цены ориентировочные, на человека без перелёта. По России берём 2 ночи, 4 обеда и 4 поездки на автобусе по данным Росстата за ${esc(data.observed)}.
-    За рубежом — расходы за 2 дня с жильём по <a href="https://www.budgetyourtrip.com/">Budget Your Trip</a> за декабрь 2026.
-    Сравниваем доли от расходов в Москве в каждом источнике. Популярность учитывает сезонный турпоток и интерес к путеводителям.
+    За рубежом — расходы за 2 дня с жильём по <a href="https://www.budgetyourtrip.com/">Budget Your Trip</a> или оценка среднего бюджета по <a href="https://opentravelguide.com/">Open Travel Guide</a>. Также используем оценки HikersBay, Hostelz (с хостелом) и Things to Do in Asmara. Для двух городов России берём недорогой номер по Яндекс Путешествиям и дневные расходы по Voykit. Данные за декабрь 2026 и январь 2027.
+    Сравниваем доли от расходов в Москве в каждом источнике. Для Hostelz ориентир рассчитан по шести общим городам с HikersBay. Популярность учитывает сезонный турпоток и интерес к путеводителям.
     Общий балл требует актуальных цен, достаточного объёма данных и проверки предупреждений о поездках.
     Если данных мало, оценку помечаем как предварительную. Природу оцениваем отдельно в радиусе 40 км.
     Города без значения идут в конце. Температура — климатическая норма месяца.</details>` : ''}
@@ -344,7 +353,7 @@ async function refresh(restore) {
       try {
         const loaded = await get('/api/v1/destinations?month=' + period);
         if (id !== loadId) return;
-        data = loaded;
+        data = visibleDirectory(loaded);
       } catch {
         if (id === loadId) {
           currentMonth = data.period;
@@ -375,6 +384,11 @@ function navigate(path, replace = false) {
   history[replace ? 'replaceState' : 'pushState']({},'',path);
   refresh();
 }
+function visibleDirectory(directory) {
+  const cities = directory.cities.filter(c => listed(c.code));
+  for (const c of cities) if (cityOnly(c.code)) directory.countries[c.cc].name = '';
+  return { ...directory, cities };
+}
 async function init() {
   const requested = new URLSearchParams(location.search).get('month') || '';
   const [directory, defaults, airportsList] = await Promise.all([
@@ -382,11 +396,11 @@ async function init() {
     get('/data/origins.json'),
     get('/api/v1/airports').catch(() => []),
   ]);
-  data = directory;
+  data = visibleDirectory(directory);
   origins = defaults.cities;
   const preferred = storedOrigin();
   defaultOrigin = preferred || origins[0];
-  const choices = originChoices(airportsList, origins, data.cities);
+  const choices = originChoices(airportsList.filter(a => listed(a.iata) && listed(a.city_code)), origins, data.cities);
   origins = choices.length ? choices : origins.map(o=>({...o,keys:[o.name,o.code,o.iata].map(normalize),short:o.code}));
   controls();
   setDeparture = originPicker(form.querySelector('.directory-controls'), origins, o => {

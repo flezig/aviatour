@@ -730,3 +730,69 @@ for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   });
 }
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('В новой вкладке учитываем сохранённый бюджет из Москвы, ' + width, async t => {
+    const data = home(moscow);
+    data.rows[0].items = ['UFA', 'KUF', 'PEE'];
+    Object.assign(data.offers.UFA, { price_minor: 900000, transfers: 1 });
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({ viewport: { width, height: 580 } });
+    await context.route('**/api/v1/home?*', route => route.fulfill({ json: data }));
+    await context.addInitScript(city => {
+      localStorage.setItem('aviator.origin', JSON.stringify({ ...city, manual: true }));
+      Math.random = () => .5;
+    }, moscow);
+    const page = await context.newPage();
+    await page.goto(base);
+    const first = page.locator('[data-feed="hot"] [data-open]').first();
+    await first.waitFor();
+    assert.equal(await first.getAttribute('data-open'), 'UFA');
+    const saved = { ...data.offers.KUF, id: 'saved', city_code: 'OVB' };
+    await page.evaluate(ticket => localStorage.setItem('aviator.favorites', JSON.stringify([ticket])), saved);
+    const next = await context.newPage();
+    await next.goto(base);
+    const best = next.locator('[data-feed="hot"] [data-open]').first();
+    await best.waitFor();
+    assert.equal(await best.getAttribute('data-open'), 'KUF');
+  });
+}
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('Старые записи не возвращают недоступный город, ' + width, async t => {
+    const data = home(moscow);
+    const stale = { ...data.offers.UFA, city_code: 'IEV', city: 'Архивный город', destination_airport: 'IEV' };
+    data.offers.UFA = stale;
+    const page = await openPage(t, engine, width, moscow, () => data);
+    await page.evaluate(ticket => {
+      localStorage.setItem('aviator.favorites', JSON.stringify([ticket]));
+      localStorage.setItem('aviator.recent', JSON.stringify([{offer: ticket, price: ticket.price_minor, at: Date.now()}]));
+    }, stale);
+    await page.reload();
+    await page.locator('[data-feed="hot"] [data-open]').first().waitFor({timeout: 8000});
+    assert.equal(await page.locator('[data-open="UFA"]').count(), 0);
+    await page.goto(base + '/#fav');
+    await page.locator('#results').waitFor();
+    assert.doesNotMatch(await page.locator('body').innerText(), /Архивный город/);
+  });
+}
+
+for (const [engine, width] of [[chromium, 1360], [webkit, 390]]) {
+  test('Лимит избранного учитывает порядок скрытых билетов, ' + width, async t => {
+    const data = home(moscow);
+    const page = await openPage(t, engine, width, moscow, () => data);
+    const tickets = Array.from({length: 30}, (_, i) => ({
+      ...data.offers.UFA, id: 'old' + i,
+      ...(i === 29 ? {city_code: 'IEV', destination_airport: 'IEV'} : {}),
+    }));
+    await page.evaluate(rows => localStorage.setItem('aviator.favorites', JSON.stringify(rows)), tickets);
+    await page.reload();
+    await page.locator('[data-feed="hot"] [data-open]').first().click({timeout: 8000});
+    const save = page.locator('#detail[open] [data-fav]');
+    const id = await save.getAttribute('data-fav');
+    await save.click();
+    const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('aviator.favorites')).map(o => o.id));
+    assert.deepEqual(ids, [...tickets.slice(1).map(o => o.id), id]);
+  });
+}

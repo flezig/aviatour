@@ -4896,15 +4896,6 @@
     "timezone": "America/Winnipeg"
   },
   {
-    "iata": "VIN",
-    "city_code": "VIN",
-    "city": "Винница",
-    "name": "Винница",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
     "iata": "VII",
     "city_code": "VII",
     "city": "Винь",
@@ -5418,15 +5409,6 @@
     "timezone": "Asia/Shanghai"
   },
   {
-    "iata": "KHH",
-    "city_code": "KHH",
-    "city": "Гаосюн",
-    "name": "Гаосюн",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
     "iata": "GHA",
     "city_code": "GHA",
     "city": "Гардая",
@@ -5634,15 +5616,6 @@
     "timezone": "America/New_York"
   },
   {
-    "iata": "GIB",
-    "city_code": "GIB",
-    "city": "Гибралтар",
-    "name": "Норт-Фронт",
-    "country_code": "GI",
-    "country": "Гибралтар",
-    "timezone": "Europe/Gibraltar"
-  },
-  {
     "iata": "GZO",
     "city_code": "GZO",
     "city": "Гизо",
@@ -5650,15 +5623,6 @@
     "country_code": "SB",
     "country": "Соломоновы острова",
     "timezone": "Pacific/Guadalcanal"
-  },
-  {
-    "iata": "GIL",
-    "city_code": "GIL",
-    "city": "Гилгит",
-    "name": "Гилгит",
-    "country_code": "PK",
-    "country": "Пакистан",
-    "timezone": "Asia/Karachi"
   },
   {
     "iata": "YGX",
@@ -6687,15 +6651,6 @@
     "timezone": "America/Nome"
   },
   {
-    "iata": "VIL",
-    "city_code": "VIL",
-    "city": "Дахла",
-    "name": "Вилла-Сишнеро",
-    "country_code": "MA",
-    "country": "Марокко",
-    "timezone": "Africa/Casablanca"
-  },
-  {
     "iata": "DQA",
     "city_code": "DQA",
     "city": "Дацин",
@@ -7045,15 +7000,6 @@
     "country_code": "ID",
     "country": "Индонезия",
     "timezone": "Asia/Jakarta"
-  },
-  {
-    "iata": "IXJ",
-    "city_code": "IXJ",
-    "city": "Джамму",
-    "name": "Джамму",
-    "country_code": "IN",
-    "country": "Индия",
-    "timezone": "Asia/Kolkata"
   },
   {
     "iata": "JGA",
@@ -7594,15 +7540,6 @@
     "country_code": "TR",
     "country": "Турция",
     "timezone": "Europe/Istanbul"
-  },
-  {
-    "iata": "DNK",
-    "city_code": "DNK",
-    "city": "Днепр",
-    "name": "Днепр",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
   },
   {
     "iata": "DOB",
@@ -8406,15 +8343,6 @@
     "timezone": "Europe/Helsinki"
   },
   {
-    "iata": "IFO",
-    "city_code": "IFO",
-    "city": "Ивано-Франковск",
-    "name": "Ивано-Франковск",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
     "iata": "IWA",
     "city_code": "IWA",
     "city": "Иваново",
@@ -8971,15 +8899,6 @@
     "country_code": "IN",
     "country": "Индия",
     "timezone": "Asia/Kolkata"
-  },
-  {
-    "iata": "ITU",
-    "city_code": "ITU",
-    "city": "Итуруп",
-    "name": "Ясный",
-    "country_code": "RU",
-    "country": "Россия",
-    "timezone": "Asia/Sakhalin"
   },
   {
     "iata": "YIW",
@@ -10908,24 +10827,6 @@
     "timezone": "Africa/Dar_es_Salaam"
   },
   {
-    "iata": "IEV",
-    "city_code": "IEV",
-    "city": "Киев",
-    "name": "Жуляны",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
-    "iata": "KBP",
-    "city_code": "IEV",
-    "city": "Киев",
-    "name": "Борисполь",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
     "iata": "KIE",
     "city_code": "KIE",
     "city": "Киета",
@@ -12211,15 +12112,6 @@
     "country_code": "US",
     "country": "США",
     "timezone": "America/Los_Angeles"
-  },
-  {
-    "iata": "KWG",
-    "city_code": "KWG",
-    "city": "Кривой Рог",
-    "name": "Кривой Рог",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
   },
   {
     "iata": "KRS",
@@ -13662,15 +13554,6 @@
     "timezone": "America/Bogota"
   },
   {
-    "iata": "IXL",
-    "city_code": "IXL",
-    "city": "Лех",
-    "name": "Лех",
-    "country_code": "IN",
-    "country": "Индия",
-    "timezone": "Asia/Kolkata"
-  },
-  {
     "iata": "LDG",
     "city_code": "LDG",
     "city": "Лешуконское",
@@ -14490,15 +14373,6 @@
     "timezone": "Asia/Jakarta"
   },
   {
-    "iata": "LWO",
-    "city_code": "LWO",
-    "city": "Львов",
-    "name": "Львов",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
     "iata": "LGG",
     "city_code": "LGG",
     "city": "Льеж",
@@ -14686,15 +14560,6 @@
     "country_code": "RU",
     "country": "Россия",
     "timezone": "Asia/Yekaterinburg"
-  },
-  {
-    "iata": "MZG",
-    "city_code": "MZG",
-    "city": "Магун",
-    "name": "Магун",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
   },
   {
     "iata": "MAG",
@@ -15037,15 +14902,6 @@
     "country_code": "ID",
     "country": "Индонезия",
     "timezone": "Asia/Jayapura"
-  },
-  {
-    "iata": "DZA",
-    "city_code": "DZA",
-    "city": "Мамуцу",
-    "name": "Дзаудзи",
-    "country_code": "YT",
-    "country": "Майотта",
-    "timezone": "Indian/Mayotte"
   },
   {
     "iata": "MJC",
@@ -15723,15 +15579,6 @@
     "timezone": "Australia/Adelaide"
   },
   {
-    "iata": "MPN",
-    "city_code": "MPN",
-    "city": "Маунт-Плезант",
-    "name": "Маунт-Плезант",
-    "country_code": "FK",
-    "country": "Фолклендские острова",
-    "timezone": "Atlantic/Stanley"
-  },
-  {
     "iata": "HGU",
     "city_code": "HGU",
     "city": "Маунт-Хаген",
@@ -15793,15 +15640,6 @@
     "country_code": "RU",
     "country": "Россия",
     "timezone": "Europe/Moscow"
-  },
-  {
-    "iata": "MFK",
-    "city_code": "MFK",
-    "city": "Мацзу",
-    "name": "Матсу",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
   },
   {
     "iata": "MMJ",
@@ -17595,15 +17433,6 @@
     "timezone": "America/New_York"
   },
   {
-    "iata": "LZN",
-    "city_code": "LZN",
-    "city": "Наньгань",
-    "name": "Нанган",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
     "iata": "NNG",
     "city_code": "NNG",
     "city": "Наньнин",
@@ -18079,15 +17908,6 @@
     "country_code": "JP",
     "country": "Япония",
     "timezone": "Asia/Tokyo"
-  },
-  {
-    "iata": "NLV",
-    "city_code": "NLV",
-    "city": "Николаев",
-    "name": "Николаев",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
   },
   {
     "iata": "NLI",
@@ -18826,15 +18646,6 @@
     "country_code": "JP",
     "country": "Япония",
     "timezone": "Asia/Tokyo"
-  },
-  {
-    "iata": "ODS",
-    "city_code": "ODS",
-    "city": "Одесса",
-    "name": "Одесса",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
   },
   {
     "iata": "KEO",
@@ -20637,15 +20448,6 @@
     "timezone": "Africa/Johannesburg"
   },
   {
-    "iata": "PLV",
-    "city_code": "PLV",
-    "city": "Полтава",
-    "name": "Полтава",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
     "iata": "YIO",
     "city_code": "YIO",
     "city": "Понд-Инлет",
@@ -21173,7 +20975,7 @@
     "city": "Приштина",
     "name": "Приштина",
     "country_code": "XK",
-    "country": "Косово",
+    "country": "",
     "timezone": "Europe/Belgrade"
   },
   {
@@ -24692,7 +24494,7 @@
     "city": "Симферополь",
     "name": "Симферополь",
     "country_code": "KX",
-    "country": "Крым",
+    "country": "",
     "timezone": "Europe/Kyiv"
   },
   {
@@ -24937,15 +24739,6 @@
     "country_code": "US",
     "country": "США",
     "timezone": "America/Los_Angeles"
-  },
-  {
-    "iata": "KDU",
-    "city_code": "KDU",
-    "city": "Скарду",
-    "name": "Скарду",
-    "country_code": "PK",
-    "country": "Пакистан",
-    "timezone": "Asia/Karachi"
   },
   {
     "iata": "JSI",
@@ -25198,15 +24991,6 @@
     "country_code": "RU",
     "country": "Россия",
     "timezone": "Asia/Magadan"
-  },
-  {
-    "iata": "SXR",
-    "city_code": "SXR",
-    "city": "Сринагар",
-    "name": "Сринагар",
-    "country_code": "IN",
-    "country": "Индия",
-    "timezone": "Asia/Kolkata"
   },
   {
     "iata": "SVG",
@@ -25637,7 +25421,7 @@
     "city": "Сухум",
     "name": "Сухум",
     "country_code": "AB",
-    "country": "Абхазия",
+    "country": "",
     "timezone": "Asia/Tbilisi"
   },
   {
@@ -25929,33 +25713,6 @@
     "timezone": "America/Toronto"
   },
   {
-    "iata": "TPE",
-    "city_code": "TPE",
-    "city": "Тайбэй",
-    "name": "Таоюань",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
-    "iata": "TSA",
-    "city_code": "TPE",
-    "city": "Тайбэй",
-    "name": "Сун-Шан",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
-    "iata": "TTT",
-    "city_code": "TTT",
-    "city": "Тайдун",
-    "name": "Тайтунг",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
     "iata": "TYR",
     "city_code": "TYR",
     "city": "Тайлер",
@@ -25965,15 +25722,6 @@
     "timezone": "America/Chicago"
   },
   {
-    "iata": "TNN",
-    "city_code": "TNN",
-    "city": "Тайнань",
-    "name": "Тайнань",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
     "iata": "HYN",
     "city_code": "HYN",
     "city": "Тайчжоу",
@@ -25981,24 +25729,6 @@
     "country_code": "CN",
     "country": "Китай",
     "timezone": "Asia/Shanghai"
-  },
-  {
-    "iata": "RMQ",
-    "city_code": "RMQ",
-    "city": "Тайчжун",
-    "name": "Чингчуанканг",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
-    "iata": "TXG",
-    "city_code": "TXG",
-    "city": "Тайчжун",
-    "name": "Тайчунг",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
   },
   {
     "iata": "TYN",
@@ -27954,15 +27684,6 @@
     "timezone": "Asia/Bangkok"
   },
   {
-    "iata": "UDJ",
-    "city_code": "UDJ",
-    "city": "Ужгород",
-    "name": "Ужгород",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
-  },
-  {
     "iata": "WIC",
     "city_code": "WIC",
     "city": "Уик",
@@ -28852,15 +28573,6 @@
     "country_code": "FR",
     "country": "Франция",
     "timezone": "Europe/Paris"
-  },
-  {
-    "iata": "FZL",
-    "city_code": "FZL",
-    "city": "Физули",
-    "name": "Физули",
-    "country_code": "AZ",
-    "country": "Азербайджан",
-    "timezone": "Asia/Baku"
   },
   {
     "iata": "PHL",
@@ -29781,15 +29493,6 @@
     "timezone": "Australia/Brisbane"
   },
   {
-    "iata": "HGA",
-    "city_code": "HGA",
-    "city": "Харгейса",
-    "name": "Харгейса",
-    "country_code": "SO",
-    "country": "Сомали",
-    "timezone": "Africa/Mogadishu"
-  },
-  {
     "iata": "HRL",
     "city_code": "HRL",
     "city": "Харлинген",
@@ -29815,15 +29518,6 @@
     "country_code": "US",
     "country": "США",
     "timezone": "America/New_York"
-  },
-  {
-    "iata": "HRK",
-    "city_code": "HRK",
-    "city": "Харьков",
-    "name": "Харьков",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
   },
   {
     "iata": "HAA",
@@ -30285,15 +29979,6 @@
     "timezone": "Asia/Shanghai"
   },
   {
-    "iata": "HUN",
-    "city_code": "HUN",
-    "city": "Хуалянь",
-    "name": "Хуалянь",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
     "iata": "TXN",
     "city_code": "TXN",
     "city": "Хуаншань",
@@ -30582,15 +30267,6 @@
     "timezone": "Asia/Shanghai"
   },
   {
-    "iata": "KNH",
-    "city_code": "KNH",
-    "city": "Цзиньмэнь",
-    "name": "Кинмен",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
-  },
-  {
     "iata": "JIC",
     "city_code": "JIC",
     "city": "Цзиньчан",
@@ -30643,15 +30319,6 @@
     "country_code": "CN",
     "country": "Китай",
     "timezone": "Asia/Shanghai"
-  },
-  {
-    "iata": "CYI",
-    "city_code": "CYI",
-    "city": "Цзяи",
-    "name": "Цзяи",
-    "country_code": "TW",
-    "country": "Тайвань",
-    "timezone": "Asia/Taipei"
   },
   {
     "iata": "JMU",
@@ -31048,15 +30715,6 @@
     "country_code": "RU",
     "country": "Россия",
     "timezone": "Europe/Moscow"
-  },
-  {
-    "iata": "CWC",
-    "city_code": "CWC",
-    "city": "Черновцы",
-    "name": "Черновцы",
-    "country_code": "UA",
-    "country": "Украина",
-    "timezone": "Europe/Kyiv"
   },
   {
     "iata": "CYX",
@@ -32256,15 +31914,6 @@
     "timezone": "Asia/Dubai"
   },
   {
-    "iata": "EUN",
-    "city_code": "EUN",
-    "city": "Эль-Аюн",
-    "name": "Хассан",
-    "country_code": "EH",
-    "country": "Западная Сахара",
-    "timezone": "Africa/Casablanca"
-  },
-  {
     "iata": "EBG",
     "city_code": "EBG",
     "city": "Эль-Багре",
@@ -32616,15 +32265,6 @@
     "timezone": "Asia/Baghdad"
   },
   {
-    "iata": "ECN",
-    "city_code": "ECN",
-    "city": "Эрджан",
-    "name": "Эрджан",
-    "country_code": "NY",
-    "country": "Северный Кипр",
-    "timezone": "Asia/Famagusta"
-  },
-  {
     "iata": "ORB",
     "city_code": "ORB",
     "city": "Эребру",
@@ -32821,15 +32461,6 @@
     "country_code": "US",
     "country": "США",
     "timezone": "America/Los_Angeles"
-  },
-  {
-    "iata": "DEE",
-    "city_code": "DEE",
-    "city": "Южно-Курильск",
-    "name": "Менделеево",
-    "country_code": "RU",
-    "country": "Россия",
-    "timezone": "Asia/Sakhalin"
   },
   {
     "iata": "UUS",

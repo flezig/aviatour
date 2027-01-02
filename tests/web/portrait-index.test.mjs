@@ -38,7 +38,7 @@ test('фотокаталог связывает каждый зарубежны�
   assert.deepEqual(Object.keys(index).sort(), photos.slice().sort());
   for (const code of photos) {
     const city = cities.get(code);
-    if (!city || city.country_code === 'RU') {
+    if (!city?.country || city.country_code === 'RU') {
       assert.equal(index[code], null, code);
       continue;
     }

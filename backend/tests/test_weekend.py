@@ -322,7 +322,10 @@ def test_beach_calendar_uses_local_seasons():
 
 def test_january_budgets_are_dated_and_need_advice():
     today = date(2027, 1, 2)
-    for code in w.factors.JANUARY_DAILY:
+    daily = w.factors.JANUARY_DAILY
+    assert len({path.lower().strip('/') for path, _ in daily.values()}) == len(daily)
+    for code, (path, usd) in daily.items():
+        assert usd > 0 and path
         assert not w.factors.daily_available(code, date(2027, 1, 1), 2027, 1)
         assert not w.factors.daily_available(code, today, 2027, 4)
         assert not w.factors.daily_available(code, date(2027, 3, 30), 2027, 3)
@@ -330,7 +333,7 @@ def test_january_budgets_are_dated_and_need_advice():
         assert w.overview(report, today)['score'] is None
         assert w.overview(report, today, {'status': 'warning', 'alerts': ['avoid']})['score'] is None
         full = w.overview(report, today, {'status': 'published'})
-        assert full['score'] is not None and full['price_url'].startswith('https://www.budgetyourtrip.com/')
+        assert full['score'] is not None and full['price_url'] == 'https://www.budgetyourtrip.com/' + path
     with TestClient(create_app(now=lambda: datetime(2027, 1, 2, tzinfo=UTC))) as client:
         url = '/api/v1/city-rating-index?year=2027'
         assert client.get(url + '&badges=true').json()['ROM'][:4] == '2221'
@@ -340,3 +343,49 @@ def test_january_budgets_are_dated_and_need_advice():
 def test_reviews_balance_busy_and_little_reviewed_places():
     group = [{'count': 1, 'total': 10}, {'count': 100, 'total': 500}]
     assert 510 / 101 < w.dims.review_mean(group) < 7.5
+
+
+def test_guide_budgets_are_dated_and_attributed():
+    today = date(2027, 1, 2)
+    for code, (path, low, high) in w.factors.GUIDE_RANGES.items():
+        assert 0 < low <= high
+        assert code in w.season.CITIES
+        assert code not in w.factors.JANUARY_DAILY
+        assert not w.factors.daily_available(code, date(2027, 1, 1), 2027, 1)
+        assert not w.factors.daily_available(code, today, 2027, 4)
+        report = w.base.report(code, 1, 2027, today)
+        assert w.overview(report, today)['score'] is None
+        result = w.overview(report, today, {'status': 'published'})
+        assert result['price_source'] == 'Open Travel Guide'
+        assert result['price_url'] == f'https://opentravelguide.com/{path}/budget/'
+        assert str(low) in result['components'][1]['fact']
+        assert str(high) in result['components'][1]['fact']
+
+
+def test_shortlist_matches_sources_and_catalogue():
+    import runpy
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    builder = runpy.run_path(str(root / 'scripts/build_discovery.py'))
+    assert builder['render']() == (root / 'web/js/lib/discovery-data.js').read_text()
+    assert set(builder['shortlist']()).isdisjoint(w.season.SEARCH_ONLY)
+
+
+def test_daily_estimates_use_matching_baskets_and_expire():
+    f = w.factors
+    costs = {'score': None, 'fact': 'нет данных'}
+    cities = f.estimates.USD | f.estimates.RUB
+    assert len(cities) == 15
+    for code in cities:
+        amount, anchor, note, url = f.estimates.estimate(code)
+        assert amount > 0 and anchor > 0 and url.startswith('https://')
+        assert f.affordability(code, costs, date(2027, 1, 2), 2027, 1) == (
+            f.spending_score(amount, anchor), note, url)
+        assert not f.daily_available(code, date(2027, 1, 1), 2027, 1)
+        assert not f.daily_available(code, date(2027, 3, 30), 2027, 3)
+        assert not f.daily_available(code, date(2027, 1, 2), 2027, 4)
+    assert f.estimates.estimate('TGK')[:2] == (4450, 9845)
+    assert f.estimates.estimate('ALA')[:2] == (46, 62)
+    assert f.price_source('KSN') == 'Hostelz'
+    assert f.affordability('MRV', {'score': 5, 'fact': 'обследование'}, date(2027, 1, 2), 2027, 1) == (
+        6.5, 'обследование', None)

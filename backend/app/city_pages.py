@@ -420,7 +420,7 @@ def page(catalog, city, origin=None, parts=None, route=False, *, period=None, to
     <section class="city-hero">
       {portrait(city['code'], name, photo, eager=True)}
       <div class="city-head">
-        <p class="city-code"><b>{esc(city['code'])}</b>, {esc(city['country'])}{population(city)}</p>
+        <p class="city-code"><b>{esc(city['code'])}</b>{', ' + esc(city['country']) if city['country'] else ''}{population(city)}</p>
         <h1>{heading}</h1>
         {badge(city['code'], month, origin, year=year, today=today)}
         <div class="fares" id="fares" aria-live="polite">{parts['price']}</div>
@@ -465,6 +465,30 @@ class DirectoryCity:
     guide: bool
     places: tuple
     terms: frozenset
+    local: bool = False
+
+
+# These entries have no airport or flight data. Their slugs belong to the directory only.
+WALKS = {
+    'Бендеры': 'Бендерская крепость', 'Гагра': 'Колоннада и Приморский парк',
+    'Григориополь': 'Городской парк и летний театр', 'Гудаута': 'Набережная',
+    'Днестровск': 'Кучурганский лиман', 'Дубоссары': 'Днестровское водохранилище',
+    'Каменка': 'Парк Витгенштейна', 'Новый Афон': 'Приморский парк',
+    'Пицунда': 'Сосновая роща', 'Призрен': 'Каменный мост',
+    'Рыбница': 'Набережная Днестра', 'Слободзея': 'Парк молодожёнов',
+    'Тирасполь': 'Екатерининский парк',
+}
+SEARCH_TOWNS = (
+    'Алупка', 'Алушта', 'Армянск', 'Бахчисарай', 'Белогорск', 'Джанкой', 'Евпатория',
+    'Инкерман', 'Керчь', 'Красноперекопск', 'Саки', 'Севастополь', 'Старый Крым',
+    'Судак', 'Феодосия', 'Щёлкино', 'Ялта',
+)
+
+
+def local_towns():
+    for name in (*WALKS, *SEARCH_TOWNS):
+        key = slug(name)
+        yield DirectoryCity(name, key, '', False, '', False, (), frozenset((directory_term(name), key)), local=True)
 
 
 def build_directory(catalog):
@@ -520,31 +544,42 @@ def directory_url(query='', region='all', guide=False, page=1, country=''):
 
 
 def directory_row(city, show_places, photos):
+    if city.local:
+        detail = WALKS.get(city.name, 'Нет аэропорта в каталоге')
+        return (f'<li><div class="destination-cover" data-city="{esc(city.code)}">'
+                f'<strong>{esc(city.name)}</strong><span>{esc(detail)}</span></div></li>')
     url = f'/city/{city.slug}' if city.slug else f'/season/{city.code}'
     photo = portrait(city.code, city.name, city.code in photos, named=True)
     qualifier = 'погода по месяцам' if not city.slug else 'путеводитель' if city.guide else ''
     places = f'<span class="directory-places">{esc(", ".join(city.places))}</span>' if show_places and city.places else ''
     return f'''<li><a class="directory-city" data-city="{esc(city.code)}" href="{esc(url)}">{photo}
-    <span class="directory-meta"><small>{esc(city.country)}{', ' + qualifier if qualifier else ''}</small>{places}</span>
+    <span class="directory-meta"><small>{esc(', '.join(filter(None, (city.country, qualifier))))}</small>{places}</span>
     </a></li>'''
 
 
 def index_page(catalog, q='', region='all', guide=False, page=1, *, photos, country=''):
-    from .season_pages import CITIES
+    from .season_pages import CITIES, SEARCH_ONLY
     query = directory_term(q)
     cities, seasonal = catalog.directory
-    matches = directory_matches(cities + seasonal, query, region, guide)
+    local = []
+    if region == 'all' and not country and not guide:
+        local = [c for c in local_towns() if query or c.name in WALKS]
+    matches = directory_matches(cities + seasonal + local, query, region, guide)
+    if not query:
+        matches = [c for c in matches if c.code not in SEARCH_ONLY]
     if region not in REGIONS:
         from .destinations import COUNTRIES
         matches = [c for c in matches if COUNTRIES.get(CITIES[c.code]['country_code'], {}).get('area') == region]
     groups = {}
     for city in matches:
-        groups.setdefault(CITIES[city.code]['country_code'], []).append(city)
+        if city.country:
+            groups.setdefault(CITIES[city.code]['country_code'], []).append(city)
     if country:
         matches = groups.get(country, [])
     countries = not (query or guide or country or region == 'ru')
     if countries:
-        matches = sorted(groups, key=lambda cc: -sum(bool(c.slug) for c in groups[cc]))
+        individual = [c for c in matches if not c.country]
+        matches = sorted(groups, key=lambda cc: -sum(bool(c.slug) for c in groups[cc])) + individual
     size = 24 if countries else DIRECTORY_PAGE_SIZE
     pages = max(1, math.ceil(len(matches) / size))
     page = min(page, pages)
@@ -554,6 +589,9 @@ def index_page(catalog, q='', region='all', guide=False, page=1, *, photos, coun
         title = 'Страны и территории'
         rows = ''
         for cc in visible:
+            if isinstance(cc, DirectoryCity):
+                rows += directory_row(cc, guide, photos)
+                continue
             group = groups[cc]
             photo = next((c.code for c in group if c.code in photos), None)
             image = f'<img src="/photos/{photo}.jpg" alt="" loading="lazy">' if photo else ''

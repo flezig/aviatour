@@ -41,7 +41,7 @@ def write_portrait_index(cities):
     for city in cities:
         country = countries.get(city)
         flag = ROOT / 'web/flags' / (country[0].lower() + '.svg') if country else None
-        index[city] = country if flag and flag.is_file() and country[0] != 'RU' else None
+        index[city] = country if flag and flag.is_file() and country[1] and country[0] != 'RU' else None
     (ROOT / 'web/data/portrait-index.json').write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n')
 
 

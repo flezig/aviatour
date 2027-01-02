@@ -227,10 +227,10 @@ def overview(report, today, advice=None):
                  score=round(score, 1) if score is not None else None)
             for key, label, weight, fact, score in zip(dims.KEYS, dims.LABELS, data['weights'],
                                                          [*facts, *data['details']], data['scores'], strict=True)]
-    cheaper = bool(data['price_url'] and factors.DAILY[code][1] < factors.DAILY['PAR'][1])
+    cheaper = bool(data['price_url'] and factors.price_source(code) == "Budget Your Trip" and factors.DAILY[code][1] < factors.DAILY['PAR'][1])
     return dict(weatherMode=preference, cheaperParis=cheaper, themes=data['themes'], months=data['months'], budget=data['budget'],
                 price_sources=(data['price_example'] or {}).get('sources', []),
-                visitors=data['visitors'], recognition=data['recognition'], price_url=data['price_url'], score=data['score'], coverage=data['coverage'], components=rows,
+                visitors=data['visitors'], recognition=data['recognition'], price_url=data['price_url'], price_source=factors.price_source(code) if data['price_url'] else None, score=data['score'], coverage=data['coverage'], components=rows,
                 safety=data['safety'], note=message, explanation=data['explanation'],
                 url=f'/weekend/{code}?month={month}&year={year}')
 
@@ -238,6 +238,6 @@ def overview(report, today, advice=None):
 def domestic_score(code, month, year, today):
     if season.CITIES[code]['country_code'] != 'RU':
         return None
-    if code not in base.EVIDENCE and code not in base.SURVEY_CITIES:
+    if code not in base.EVIDENCE and code not in base.SURVEY_CITIES and code not in factors.estimates.RUB:
         return None
     return overview(base.report(code, month, year, today), today)['score']

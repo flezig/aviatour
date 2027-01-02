@@ -346,7 +346,6 @@ const fmtRub = (value) =>
     .replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
 const extraStays = {
   AAQ: 'https://101hotels.com/main/cities/anapa',
-  CRIMEA: 'https://101hotels.com/russia/region/krym',
 };
 const placeName = (c) => discover.names[c] || name(c);
 const nightNames = new Intl.PluralRules('ru');

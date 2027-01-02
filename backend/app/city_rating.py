@@ -388,9 +388,10 @@ def badge(code, month, origin=None, year=None, today=None, checked_report=None):
     if code not in season.CITIES:
         return ""
     today = today or date.today()
+    from .travel_estimates import RUB
     if checked_report and "weekend" in checked_report:
         view = checked_report["weekend"]
-    elif season.CITIES[code]["country_code"] == "RU" and (code in EVIDENCE or code in SURVEY_CITIES):
+    elif season.CITIES[code]["country_code"] == "RU" and (code in EVIDENCE or code in SURVEY_CITIES or code in RUB):
         from .weekend import overview
         view = overview(report(code, month, year, today), today)
     else:
@@ -469,7 +470,7 @@ def comparison_directory(query, page, today, region="all"):
                     label = "Проверить оценку"
             href = season.link(code, month, year=2026) + "#city-rating"
             cells.append(f'<td><a href="{esc(href)}">{esc(label)}</a></td>')
-        rows.append(f'<tr><th scope="row">{esc(city["city"])} <small>({esc(city["country"])}, {esc(code)})</small></th>{"".join(cells)}</tr>')
+        rows.append(f'<tr><th scope="row">{esc(city["city"])} <small>({esc(season.city_label(code))})</small></th>{"".join(cells)}</tr>')
     navigation = []
     for target, label in ((page - 1, "Назад"), (page + 1, "Дальше")):
         if 0 < target and (target - 1) * page_size < len(codes):
@@ -550,7 +551,7 @@ def report_html(data, today, origin, other_month, *, photo=False):
                  if total is not None else "Нет итога")
         note = view["note"]
         if view.get('price_url'):
-            attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным Budget Your Trip</a></p>'
+            attribution = f'<p><a href="{esc(view["price_url"])}">Расходы по данным {esc(view["price_source"])}</a></p>'
         personalize = f'<a class="btn-inline" href="{esc(view["url"])}">Настроить и проверить безопасность</a>'
     return ('<section class="season-method city-rating-report" id="city-rating">'
             f'<div class="rating-overview"><div class="rating-intro"><header class="rating-cover">{cover}<h2>Рейтинг города</h2>'

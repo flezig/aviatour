@@ -1,3 +1,4 @@
+import { cityOnly } from './catalog.js';
 import { esc } from './ui.js';
 import { fmtTime, formatter } from './format.js';
 
@@ -63,7 +64,7 @@ function departureMark(offer, { showName = false, action = '' }) {
 
 function countryBadge(code) {
   const country = photos?.get(code);
-  if (!country) return '';
+  if (!country || cityOnly(code)) return '';
   const [cc, label] = country;
   return `<span class="portrait-country"><img src="/flags/${esc(cc.toLowerCase())}.svg" alt="" loading="lazy"><span>${esc(label)}</span></span>`;
 }

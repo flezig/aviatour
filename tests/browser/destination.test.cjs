@@ -133,3 +133,24 @@ test('Таиланд и ОАЭ появляются по вводу, выбор 
     await input.press('Escape');
   }
 });
+
+test('Направление по запросу доступно в форме и передаётся при поиске', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  page.setDefaultTimeout(7500);
+  const base = process.env.AVIATOR_TEST_URL ?? 'http://127.0.0.1:8000';
+  await page.route('**/api/v1/search/web?*', r => r.fulfill({ json: { offers: [], warnings: [], incomplete: false } }));
+  await page.goto(base + '/?from=SVO&fc=MOW&budget=25000');
+  await page.locator('[data-field="destination"]').click();
+  const choice = page.locator('[data-iata="SIP"]');
+  assert.equal(await choice.count(), 0);
+  await page.locator('#pickerInput').fill('Симфер');
+  const request = page.waitForRequest(r => {
+    const url = new URL(r.url());
+    return url.pathname === '/api/v1/search/web' && url.searchParams.get('to') === 'SIP';
+  });
+  await choice.click();
+  await request;
+  assert.match(await page.locator('#lineTo').innerText(), /Симферополь/);
+});

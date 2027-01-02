@@ -1,6 +1,7 @@
+import { listed } from './catalog.js';
 // Сохраняем только явный выбор человека. Старые подсказки по IP не являются выбором.
 const KEY = 'aviator.origin';
-const code = value => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
+const code = value => typeof value === 'string' && /^[A-Z]{3}$/.test(value) && listed(value);
 
 export function validOrigin(value) {
   return Boolean(value && code(value.code) && code(value.iata) && typeof value.all === 'boolean' && typeof value.name === 'string' && value.name

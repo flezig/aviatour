@@ -15,6 +15,15 @@ NORMALS = json.loads((HERE / "season_normals.json").read_text())
 FLOW = json.loads((HERE / "season_flow.json").read_text())
 ADVICE = json.loads((HERE / "season_advice.json").read_text())
 CITIES = {a["city_code"]: a for a in AIRPORTS if a.get("city_code") and a.get("city")}
+_SEARCH_REGIONS = {FLOW['regions'][code] for code in ('EGO', 'URS')}
+SEARCH_ONLY = frozenset(code for code, city in CITIES.items()
+                        if city['country_code'] == 'KX' or FLOW['regions'].get(code) in _SEARCH_REGIONS)
+
+
+def city_label(code):
+    return ', '.join(filter(None, (CITIES[code]['country'], code)))
+
+
 SHORT = [
     "Янв",
     "Фев",
@@ -138,7 +147,7 @@ def city_search_terms():
 def matching_codes(query):
     needle = search_term(query)
     if not needle:
-        return list(CITIES)
+        return [code for code in CITIES if code not in SEARCH_ONLY]
     return [c for c, terms in city_search_terms().items() if needle in terms]
 
 
@@ -172,7 +181,7 @@ def directory(catalog, month, query, today, photos, full=False, page=1, checked=
         url = esc(link(code, month, year=year))
         photo = portrait(code, city["city"], code in photos, named=True)
         items.append(f'<article class="rating-tile"><h2><a class="rating-tile-city" href="{url}">{photo}</a></h2>'
-                     f'<p>{esc(city["country"])}, {esc(code)}</p>'
+                     f'<p>{esc(city_label(code))}</p>'
                      f'{badge(code, month, year=year, today=today, checked_report=checked.get(code))}</article>')
     params = {"month": month}
     if query:
@@ -319,7 +328,7 @@ def city_page(catalog, code, month, requested_mode, origin, rating, year, today,
         '<button type="button" class="btn-inline" data-origin-pick aria-haspopup="dialog">Выбрать город вылета</button>'
     )
     fare = f'<article><h2>Билеты туда и обратно</h2><strong id="seasonPrice" aria-live="polite"></strong><p id="seasonFareNote">{price_text}</p><small id="seasonFareLink"></small></article>'
-    body = f'''{tabs}<header class="season-heading"><div><p>{esc(city["country"])}, {code}</p><h1>{esc(title)}</h1>{badge(code, month, origin, rating["year"], checked_report=rating)}</div></header>
+    body = f'''{tabs}<header class="season-heading"><div><p>{esc(city_label(code))}</p><h1>{esc(title)}</h1>{badge(code, month, origin, rating["year"], checked_report=rating)}</div></header>
 <section class="season-panel" id="season" data-code="{code}" data-month="{month}" data-domestic="{int(cc == "RU")}" data-mode="{mode}" data-walk="{esc(json.dumps([walk_score(t, p) for t, p in zip(normal["temperature"], normal["precipitation"])] if normal else []))}" data-counts="{esc(json.dumps(counts or []))}" data-fcdo="{int(bool(advice.get("fcdo")) and cc != "RU")}" data-origin="{esc(origin['iata'] if origin else '')}" data-all="{esc(origin['code'] if origin and origin['all'] else '')}">
 {choice}<div class="season-summary"><div><p>{esc(mode_name)}, {MONTH_NAMES[idx].lower()}</p><h2 id="seasonVerdict" aria-live="polite">{"Проверяем цены и сведения по направлению…" if trip else esc(note)}</h2></div><strong id="seasonValue">{value}</strong></div>
 <nav class="season-months" aria-label="Сравнить месяцы">{chart}</nav></section>

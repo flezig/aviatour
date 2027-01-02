@@ -1,3 +1,4 @@
+import { listed } from './catalog.js';
 // The fragment carries only the itinerary and the traveller's budget. All outbound links come from our catalogue.
 import { groupSize, validPassengers } from './passengers.js';
 import { zoned, daysLabel, fmtRange } from './format.js';
@@ -24,8 +25,8 @@ function zone(value) {
   if (typeof value !== 'string' || value.length > 64) return false;
   try { new Intl.DateTimeFormat('ru', { timeZone: value }); return true; } catch { return false; }
 }
-function valid(p) {
-  return p?.v === 1 && /^[a-f0-9]{32}$/.test(p.id) && [p.cityCode, p.fromCode, p.toCode].every(code)
+function valid(p, checkCatalog = true) {
+  return p?.v === 1 && /^[a-f0-9]{32}$/.test(p.id) && [p.cityCode, p.fromCode, p.toCode].every(v => code(v) && (!checkCatalog || listed(v)))
     && [p.city, p.from].every(label) && [p.out, p.arrive, p.back, p.quoted].every(instant)
     && Date.parse(p.out) <= Date.parse(p.arrive) && Date.parse(p.arrive) <= Date.parse(p.back)
     && (p.flight == null || (typeof p.flight === 'string' && flightPattern.test(p.flight)))
@@ -65,7 +66,7 @@ export function decodeTrip(hash) {
 }
 export function savedTrips() {
   const list = read(savedKey);
-  return Array.isArray(list) ? list.filter(valid) : [];
+  return Array.isArray(list) ? list.filter(p => valid(p)) : [];
 }
 const changes = new EventTarget();
 
@@ -83,7 +84,9 @@ export function watchSavedTrips(update) {
 
 export function saveTrip(plan) {
   if (!valid(plan)) return false;
-  const stored = write(savedKey, [plan, ...savedTrips().filter(p => p.id !== plan.id)]);
+  const list = read(savedKey);
+  const others = Array.isArray(list) ? list.filter(p => valid(p, false) && p.id !== plan.id) : [];
+  const stored = write(savedKey, [plan, ...others]);
   if (stored) changes.dispatchEvent(new Event('save'));
   return stored;
 }

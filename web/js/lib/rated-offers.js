@@ -1,3 +1,4 @@
+import { recommendable } from './catalog.js';
 import { cityViews } from './portrait.js';
 import { esc, icon } from './ui.js';
 import { fmtMoney, zoned } from './format.js';
@@ -74,7 +75,7 @@ function ratedCard(item, origin, open) {
 }
 
 export function addCollections(section, offers, budget, open, fromNames) {
-  offers = offers.filter(offer => facts(offer).dep > Date.now());
+  offers = offers.filter(offer => recommendable(offer.city_code) && facts(offer).dep > Date.now());
   if (!offers.length) return;
   const first = offers[0];
   const singleOrigin = offers.every(o => o.origin_city === first.origin_city);

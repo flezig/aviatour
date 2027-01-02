@@ -154,6 +154,7 @@ def test_departures_before_city_choice_are_bounded_cached_and_keep_each_origin()
             item.update(origin=origin, origin_airport='SVO' if origin == 'MOW' else origin, link=item['link'].replace('MOW', origin))
             return item
         data = [ticket(cities[0], 3500), ticket(cities[0], 3000), ticket(cities[1], 3700), ticket('GOJ', 1500, 16)]
+        data.extend(ticket(code, 1100) for code in ('EGO', 'URS', 'SIP'))
         return httpx.Response(200, json={'success': True, 'data': data})
     with TestClient(create_app(Settings(token='fixture'), transport=httpx.MockTransport(handler), now=lambda: NOW)) as client:
         response = client.get('/api/v1/departures')
@@ -296,3 +297,20 @@ def test_scenario_pages_budget_weekend_holidays():
         assert client.get('/kuda/moskva/do-7000').status_code == 404 and client.get('/kuda/minsk/do-5000').status_code == 404
         assert client.get('/kuda/moskva', follow_redirects=False).headers['location'] == '/kuda/#moskva'
         assert 'Из Москвы' in client.get('/kuda/').text
+
+
+def test_explicit_destinations_do_not_enter_general_results():
+    def handler(request):
+        data = [row(code, '2026-11-20T08:00:00+03:00', '2026-11-23T12:00:00+03:00', 3500)
+                for code in ('SIP', 'EGO', 'URS', 'KZN', 'PRN', 'SUI')]
+        return httpx.Response(200, json={'success': True, 'data': data})
+
+    with TestClient(create_app(Settings(token='fixture'), transport=httpx.MockTransport(handler), now=lambda: NOW)) as client:
+        url = '/api/v1/search/web?from=SVO&fc=MOW&month=2026-11&weekend=0'
+        broad = client.get(url).json()['offers']
+        assert {o['city_code'] for o in broad} == {'KZN', 'PRN', 'SUI'}
+        for code in ('SIP', 'EGO', 'URS'):
+            offer, = client.get(url + '&to=' + code).json()['offers']
+            assert offer['city_code'] == code
+            if code == 'SIP':
+                assert not offer['country']

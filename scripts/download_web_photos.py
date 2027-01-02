@@ -14,16 +14,16 @@ OUT = ROOT / 'web/photos'
 CREDITS = OUT / 'credits-web.md'
 # Направления из выдачи сайта: 10 популярных городов вылета, ноябрь 2026 — январь 2027 (снято 26.10.2026), по частоте.
 CITIES = '''MOW SVX UFA TAS BKK AYT KUF NQZ BJS KJA OVB MCX KRR ALA DXB IKT SGC OMS BAX HKT CEK RGK MMK BEG BAK GOJ TOF NOZ TJM
-BUS CSY PEE ULY SHA KEJ CMB IJK BSZ SSH ARH GOI RTW DEL REN HRG SUI SKD NJC ASB ABA VOG ASF OGZ DYU CTU NBC UUD SIA SYX GRV KGF
+BUS CSY PEE ULY SHA KEJ CMB IJK BSZ SSH ARH GOI RTW DEL REN HRG SKD NJC ASB ABA VOG ASF OGZ DYU CTU NBC UUD SIA SYX GRV KGF
 NUX SGN UGC HAN FEG CAN SCW NMA LCA CMN BOM HTA NHA KHV ZRH VVO HMA OSW LWN NAL STW UKK MNL LBD MQF KVK BHK RMO KYZ PKV PQC DPS
 KVX OSS FRA BUD CIT CAI KUL IAR BQS MLE PEZ AUH AZN ZNZ TCI UTP BLR NCE SHJ ALC SEL TRV MCT GZP NNM NOJ CEE COV KBV GME BQT UCT
 KRO MUC YKS RMZ LYS BTS SIN NSK HKG CGQ GDZ BJV SKX TBW IWA BTK TGD LJU UUS KUT HAJ STR PKC TYO DAD RAK DUB KQT HAK SYD RAI IGT
 NYA NCU OVS HAM DUS SJJ PES SOF AGP MED ZAG FMM CPT HEL DOH GNJ KTM SEZ KWI BLQ CNX CCU MLA ESL AGA TIA KSQ SCO TMJ URJ DTM DIY
-USK BIO WAW HER LEJ VCE HGH PUS FLR ANU TIV SAO OPO DLM SZX AMD ANK ECN ALG ALY NER IZM LUX SLY JED NNG NBO DAR DMU AKL'''.split()
+USK BIO WAW HER LEJ VCE HGH PUS FLR ANU TIV SAO OPO DLM SZX AMD ANK ALG ALY NER IZM LUX SLY JED NNG NBO DAR DMU AKL'''.split()
 # Статья русской Википедии, когда название города в каталоге не совпадает с ней или неоднозначно.
 TITLES = {'NBC': 'Набережные Челны', 'DPS': 'Бали', 'KVK': 'Кировск (Мурманская область)', 'KQT': 'Бохтар', 'BJS': 'Пекин',
           'SEL': 'Сеул', 'TYO': 'Токио', 'GOI': 'Гоа', 'MLE': 'Мале', 'SEZ': 'Маэ', 'TRV': 'Тируванантапурам', 'RAI': 'Прая',
-          'OVS': 'Советский (Ханты-Мансийский автономный округ)', 'BQT': 'Брест (Белоруссия)', 'SUI': 'Сухум', 'TCI': 'Тенерифе',
+          'OVS': 'Советский (Ханты-Мансийский автономный округ)', 'BQT': 'Брест (Белоруссия)', 'TCI': 'Тенерифе',
           'NOJ': 'Ноябрьск', 'RGK': 'Горно-Алтайск', 'ZNZ': 'Занзибар (остров)', 'COV': 'Мерсин', 'GZP': 'Аланья', 'SSH': 'Шарм-эш-Шейх',
           'HRG': 'Хургада', 'PQC': 'Фукуок', 'HKT': 'Пхукет', 'KBV': 'Краби (город)', 'UTP': 'Паттайя', 'KWI': 'Эль-Кувейт',
           'MED': 'Медина', 'STW': 'Ставрополь', 'IGT': 'Магас', 'FMM': 'Мемминген', 'GME': 'Гомель', 'NYA': 'Нягань', 'HKG': 'Гонконг',
@@ -34,7 +34,7 @@ PICKS = {'SHA': 'Shanghai Pudong skyline from the Bund', 'DEL': 'India Gate New 
          'COV': 'File:MERSİN-9.jpg', 'LYS': 'Lyon Fourvière view from', 'DUS': 'Düsseldorf Medienhafen', 'CGQ': 'File:Changchun CBD viewed from the Cultural Square, 2024.jpg',
          'TRV': 'Thiruvananthapuram city', 'TCI': 'Tenerife Teide landscape', 'CEE': 'File:Дебаркадер в Череповце.jpg', 'HER': 'Heraklion Venetian harbour',
          'FLR': 'Florence Duomo panorama', 'ANU': 'Antigua English Harbour', 'ALG': 'Algiers bay panorama', 'LUX': 'Luxembourg City Grund',
-         'DIY': 'Diyarbakır city walls', 'ECN': 'Kyrenia harbour', 'DLM': 'Dalyan rock tombs'}
+         'DIY': 'Diyarbakır city walls', 'DLM': 'Dalyan rock tombs'}
 FREE = ('cc by', 'cc0', 'public domain', 'pd', 'fal')  # FAL: Free Art License, attribution only
 
 

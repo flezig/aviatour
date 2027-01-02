@@ -114,12 +114,15 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
 
     async def search(request: SearchRequest, check=None, pool=None, *, weekend_only=False, friday=None):
         result = await source(request, check)
+        trips = result.offers if request.destination else [
+            offer for offer in result.offers if offer.city_code not in season_pages.SEARCH_ONLY
+        ]
         if pool is not None:
             # Unfiltered trips of this search (any budget, length or transfers), for hints beyond the visitor's filters.
-            pool.extend(result.offers)
+            pool.extend(trips)
         # A valid cached response can become stale before TTL expires.
         offers = []
-        candidates_for_dates = showcase.weekend_trips(result.offers, friday) if weekend_only or friday else result.offers
+        candidates_for_dates = showcase.weekend_trips(trips, friday) if weekend_only or friday else trips
         for offer in candidates_for_dates:
             if not matches(offer, request, now()):
                 continue
@@ -276,7 +279,8 @@ def create_app(settings=None, transport=None, now=lambda: datetime.now(timezone.
     compact = {'outbound_segments', 'inbound_segments', 'trip_rating', 'partner_url', 'source', 'currency', 'availability'}
 
     def live_ticket(offer, moment):
-        return (offer.departure_at > moment and offer.availability != 'unavailable'
+        return (offer.city_code not in season_pages.SEARCH_ONLY
+                and offer.departure_at > moment and offer.availability != 'unavailable'
                 and (offer.expires_at is None or offer.expires_at > moment))
 
     def departure_row(items):

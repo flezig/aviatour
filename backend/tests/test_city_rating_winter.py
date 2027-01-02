@@ -26,8 +26,8 @@ def test_dates_and_coverage_across_year_end():
     with TestClient(create_app(now=lambda: datetime(2026, 12, 26, 12, tzinfo=UTC))) as client:
         dec = client.get("/api/v1/city-rating-index?year=2026").json()
         jan = client.get("/api/v1/city-rating-index?year=2027").json()
-        assert Counter(dec[c][11] for c in cities) == {"4": 25, "2": 68, "1": 150}
-        assert Counter(jan[c][0] for c in cities) == {"3": 4, "2": 21, "1": 218}
+        assert Counter(dec[c][11] for c in cities) == {"4": 25, "2": 68, "1": 148}
+        assert Counter(jan[c][0] for c in cities) == {"3": 4, "2": 21, "1": 216}
         assert {c for c in cities if jan[c][0] == "3"} == {*NEW_CITIES, "KZN"}
         for code, expected in (NEW_CITIES | RESTORED).items():
             data = client.get(f"/api/v1/city-rating/{code}?month=12&year=2026").json()

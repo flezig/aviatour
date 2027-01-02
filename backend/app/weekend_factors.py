@@ -3,7 +3,7 @@ from datetime import date
 from math import isfinite, log1p, log2
 from statistics import mean
 
-from . import city_rating as base
+from . import city_rating as base, travel_estimates as estimates
 
 INTEREST = base.load_snapshot('weekend_interest.json')['cities']
 GEO = base.load_snapshot('weekend_geo_reviews.json')
@@ -29,20 +29,163 @@ JANUARY_DAILY = {
     'AMS': ('netherlands/amsterdam', 225), 'PRG': ('czech-republic/prague', 133),
     'UTP': ('thailand/pattaya', 87), 'HRG': ('egypt/hurghada', 190),
     'SGN': ('vietnam/ho-chi-minh-city', 88), 'TYO': ('japan/tokyo', 174),
+    'VIE': ('austria/vienna', 189),
+    'BUD': ('hungary/budapest/', 119),
+    'ATH': ('greece/Athens', 168),
+    'BER': ('germany/berlin', 191),
+    'AUH': ('united-arab-emirates/abu-dhabi/', 197),
+    'HAN': ('vietnam/hanoi/', 58),
+    'KUL': ('Malaysia/Kuala-Lumpur', 85),
+    'BJS': ('china/beijing', 97),
+    'CNX': ('thailand/chiang-mai/', 57),
+    'MIL': ('Italy/Milan', 208),
+    'VCE': ('italy/venice', 295),
+    'MUC': ('germany/munich', 187),
+    'NCE': ('france/nice', 185),
+    'SVQ': ('spain/seville', 161),
+    'WAW': ('poland/warsaw', 109),
+    'KRK': ('poland/krakow', 75),
+    'KTM': ('nepal/kathmandu', 55),
+    'IZM': ('turkey/izmir', 77),
+    'DEL': ('india/delhi', 50),
+    'JKT': ('indonesia/jakarta', 66),
+    'HEL': ('finland/helsinki', 179),
+    'STO': ('sweden/stockholm', 209),
+    'CPH': ('denmark/copenhagen', 256),
+    'OSL': ('norway/oslo', 150),
+    'SHA': ('china/shanghai/', 141),
+    'CAN': ('china/guangzhou', 111),
+    'NHA': ('vietnam/nha-trang', 48),
+    'DAD': ('vietnam/da-nang/', 56),
+    'USM': ('thailand/koh-samui', 74),
+    'OSA': ('japan/osaka', 101),
+    'SIN': ('Singapore', 178),
+    'JOG': ('indonesia/yogyakarta/', 58),
+    'MNL': ('philippines/manila/', 94),
+    'ANK': ('turkey/ankara', 90),
+    'BJV': ('turkey/bodrum/', 72),
+    'CAI': ('egypt/cairo', 29),
+    'RAK': ('Morocco/marrakech', 92),
+    'CMN': ('morocco/casablanca/', 83),
+    'DOH': ('qatar/doha', 244),
+    'BOM': ('india/mumbai', 78),
+    'AGP': ('spain/malaga', 176),
+    'AKL': ('new-zealand/auckland/', 155),
+    'ANR': ('belgium/antwerp', 170),
+    'BLQ': ('italy/bologna', 201),
+    'BOD': ('france/bordeaux', 174),
+    'BRE': ('germany/bremen', 185),
+    'BRU': ('belgium/brussels/', 180),
+    'BTS': ('slovakia/bratislava', 166),
+    'BUE': ('argentina/buenos-aires', 51),
+    'BUH': ('romania/bucharest', 168),
+    'CGN': ('germany/cologne', 213),
+    'CHI': ('united-states-of-america/chicago', 323),
+    'CMB': ('sri-lanka/colombo', 79),
+    'CPT': ('south-africa/cape-town', 176),
+    'CTA': ('italy/catania', 160),
+    'CUN': ('mexico/cancun', 142),
+    'DBV': ('croatia/dubrovnik', 173),
+    'DLC': ('china/dalian', 133),
+    'DRS': ('germany/dresden', 169),
+    'DUB': ('ireland/dublin', 191),
+    'DUS': ('germany/dusseldorf', 257),
+    'EDI': ('united-kingdom/edinburgh', 226),
+    'FEZ': ('morocco/fez/', 84),
+    'FLR': ('italy/florence', 192),
+    'FNC': ('portugal/funchal', 127),
+    'FRA': ('germany/frankfurt', 162),
+    'GLA': ('united-kingdom/Glasgow', 230),
+    'GRX': ('Spain/Granada', 164),
+    'GVA': ('switzerland/geneva', 263),
+    'HAM': ('germany/hamburg', 155),
+    'HAV': ('cuba/havana', 82),
+    'HER': ('greece/heraklion', 213),
+    'HFA': ('israel/haifa/', 177),
+    'HKG': ('hong-kong/', 194),
+    'JAI': ('india/jaipur', 21),
+    'KBV': ('thailand/krabi', 69),
+    'LAX': ('united-states-of-america/los-angeles/', 299),
+    'LJU': ('slovenia/ljubljana', 105),
+    'LON': ('united-kingdom/london', 278),
+    'LYS': ('france/lyon', 166),
+    'MAN': ('united-kingdom/manchester', 287),
+    'MEL': ('australia/melbourne', 199),
+    'MEX': ('mexico/mexico-city', 197),
+    'MFM': ('macao/', 159),
+    'MIA': ('United-States-of-America/miami', 256),
+    'MRS': ('france/marseille', 196),
+    'MSQ': ('belarus/minsk/', 88),
+    'NAP': ('italy/naples', 169),
+    'NBO': ('kenya/nairobi', 67),
+    'NUE': ('germany/nuremberg', 137),
+    'NYC': ('united-states-of-america/new-york-city', 363),
+    'OPO': ('portugal/porto', 171),
+    'PQC': ('vietnam/phu-quoc', 55),
+    'PSA': ('italy/pisa', 267),
+    'PUJ': ('dominican-republic/punta-cana/', 174),
+    'RGN': ('myanmar/yangon', 70),
+    'RIO': ('brazil/rio-de-janeiro', 109),
+    'RIX': ('latvia/riga', 130),
+    'SBZ': ('romania/sibiu', 84),
+    'SEL': ('south-korea/seoul', 136),
+    'SFO': ('United-States-of-America/san-francisco', 251),
+    'SJJ': ('bosnia-and-herzegowina/sarajevo', 93),
+    'SKG': ('greece/thessaloniki/', 180),
+    'SOF': ('bulgaria/sofia', 78),
+    'SPU': ('croatia/split', 209),
+    'STR': ('germany/stuttgart', 209),
+    'SXB': ('france/strasbourg/', 182),
+    'SYD': ('australia/sydney', 205),
+    'SZG': ('austria/salzburg', 198),
+    'SZX': ('china/shenzhen', 149),
+    'TGD': ('montenegro/podgorica', 146),
+    'TKU': ('finland/turku', 170),
+    'TRN': ('italy/turin-torino', 205),
+    'UIO': ('ecuador/quito', 66),
+    'VAR': ('bulgaria/varna', 83),
+    'VNO': ('lithuania/vilnius/', 128),
+    'YMQ': ('canada/montreal', 226),
+    'YTO': ('canada/toronto', 241),
+    'YVR': ('canada/vancouver', 158),
+    'ZAG': ('croatia/zagreb', 95),
+    'ZRH': ('Switzerland/Zurich', 332),
 }
 DAILY.update(JANUARY_DAILY)
 
+# Open Travel Guide, daily mid-range budgets per person. Compare against
+# the same basket at https://opentravelguide.com/russia/moscow/budget/
+GUIDE_MOSCOW_USD = 120
+GUIDE_RANGES = {
+    'BAK': ('azerbaijan/baku', 147, 265),
+    'DYU': ('tajikistan/dushanbe', 53, 95),
+    'EVN': ('armenia/yerevan', 96, 192),
+    'SKD': ('uzbekistan/samarkand', 90, 90),
+    'TAS': ('uzbekistan/tashkent-city', 110, 110),
+}
+DAILY.update({code: (path, (low + high) // 2) for code, (path, low, high) in GUIDE_RANGES.items()})
+
+
+DAILY.update(estimates.USD)
+
+
+def price_source(code):
+    if source := estimates.source(code):
+        return source
+    return 'Open Travel Guide' if code in GUIDE_RANGES else 'Budget Your Trip'
+
+
 
 def daily_available(code, today, year, month):
-    checked = date(2027, 1, 2) if code in JANUARY_DAILY else date(2026, 12, 29)
-    return (code in DAILY and code != 'MOW' and checked <= today <= date(2027, 3, 29)
+    checked = date(2027, 1, 2) if code in JANUARY_DAILY or code in GUIDE_RANGES or code in estimates.USD or code in estimates.RUB else date(2026, 12, 29)
+    return ((code in DAILY or code in estimates.RUB) and code != 'MOW' and checked <= today <= date(2027, 3, 29)
             and (checked.year, checked.month) <= (year, month) <= (2027, 3))
 
 
 # Explicitly reviewed cities outside the areas named in a specific FCDO revision.
 REVIEWS = {
     'TR': ('2026-11-18T16:36:28+00:00', {'IST', 'AYT'}, 'полоса 10 км вдоль границы с Сирией'),
-    'GE': ('2026-12-21T10:46:01+00:00', {'TBS'}, 'Абхазия, Южная Осетия и прилегающие к линиям разграничения территории'),
+    'GE': ('2026-12-21T10:46:01+00:00', {'TBS'}, 'зоны ограничений и прилегающие к линиям разграничения территории'),
     'AM': ('2026-03-01T17:29:01+00:00', {'EVN'}, 'восточная граница с Азербайджаном и участок М16/H26 Иджеван — Ноемберян'),
 }
 SAFETY_WEIGHTS = {'violence': 30, 'theft': 25, 'country': 20, 'night': 15, 'scams': 10}
@@ -188,15 +331,30 @@ def transport(times, data):
     return .55 * walk + .45 * stops
 
 
+def spending_score(amount, anchor):
+    reference = anchor * 7286.28 / 11658.90
+    return max(0, min(10, 6.5 + 2 * log2(reference / amount)))
+
+
 def affordability(code, cost, today, year, month):
     # Median of the Russian survey maps to 6.5. Doubling a basket costs two points.
     if cost['score'] is not None:
         return 6.5 + .4 * (cost['score'] - 5), cost['fact'], None
     if daily_available(code, today, year, month):
+        if estimates.source(code):
+            amount, anchor, note, url = estimates.estimate(code)
+            return spending_score(amount, anchor), note, url
         path, amount = DAILY[code]
         # Moscow is present in both surveys. Calibrate relative spending, not exchange rates.
-        reference = DAILY['MOW'][1] * 7286.28 / 11658.90
-        score = max(0, min(10, 6.5 + 2 * log2(reference / amount)))
+        anchor = GUIDE_MOSCOW_USD if code in GUIDE_RANGES else DAILY['MOW'][1]
+        score = spending_score(amount, anchor)
+        if code in GUIDE_RANGES:
+            _, low, high = GUIDE_RANGES[code]
+            bounds = f'{low}–{high}' if low != high else str(low)
+            note = f'Оценка среднего бюджета с жильём — {bounds} $ на человека в день.'
+            if low != high:
+                note += f' Для расчёта берём середину диапазона, {amount} $.'
+            return score, note, f'https://opentravelguide.com/{path}/budget/'
         return (score, f'Ориентир — {amount} $ на человека в день с проживанием. Среднее по поездкам, без привязки к датам.',
                 'https://www.budgetyourtrip.com/' + path)
     return None, cost['fact'], None

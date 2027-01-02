@@ -142,7 +142,7 @@ def page(code, month, year, today, profile, preference, advice, catalog, photo=F
                         if data['events'] else 'Подтверждённой афиши пока нет.') + '</p>'
     cost = esc(data['cost'])
     if data['price_url']:
-        cost += f' <a href="{esc(data["price_url"])}">Budget Your Trip</a>'
+        cost += f' <a href="{esc(data["price_url"])}">{esc(weekend.factors.price_source(code))}</a>'
     if sample := data['price_example']:
         if data['scores'][1] is not None:
             cost += f'<p>{esc(sample["text"])}</p>'

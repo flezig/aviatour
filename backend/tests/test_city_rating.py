@@ -195,7 +195,8 @@ def test_new_complete_weekend_ratings(code, november, december):
 def test_world_directory_region_uses_catalogue_country():
     with TestClient(create_app(now=lambda: datetime(2026, 11, 18, tzinfo=UTC))) as client:
         page = client.get("/season/compare/?region=world").text
-        foreign_count = sum(city["country_code"] != "RU" for city in rating.season.CITIES.values())
+        foreign_count = sum(city["country_code"] != "RU" and code not in rating.season.SEARCH_ONLY
+                            for code, city in rating.season.CITIES.items())
         assert f"направлений: {foreign_count}" in page and "region=world" in page
         assert "Городов на этой странице нет" in client.get("/season/compare/?q=Казань&region=world").text
         assert client.get("/season/compare/?region=unknown").status_code == 422

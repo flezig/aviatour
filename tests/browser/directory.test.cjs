@@ -164,3 +164,36 @@ test('Лондон без общей оценки показывает клим�
   assert.equal(await card.locator('.destination-score').count(), 1);
   assert.match(await page.locator('a[href^="/weekend/LON"][href$="#outdoor"]').innerText(), /Как рассчитана оценка/);
 });
+
+for (const [engine,width] of [[chromium,1360],[require('playwright').webkit,390]]) {
+  test('Поиск по названию и смена месяца, ' + width, async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport:{width,height:800}});
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/api/v1/search/web?*',r=>r.fulfill({json:{offers:[]}}));
+    await page.route('**/api/v1/destinations/ratings?*',r=>r.fulfill({json:{}}));
+    await page.route('https://yandex.ru/**',r=>r.abort());
+    await page.goto(base+'/city/');
+    const field = page.locator('#citySearch [name=q]');
+    const month = page.locator('#citySearch [name=month]');
+    await month.waitFor();
+    assert.equal(await page.locator('[name=country] option:is([value=AB],[value=XK],[value=KX])').count(),0);
+    for (const [q,code] of [['Симферополь','SIP'],['Ялта','yalta'],['Старый Оскол','СОЛ'],
+      ['Сухум','SUI'],['Приштина','PRN'],['Тирасполь','tiraspol']]) {
+      await field.fill(q);
+      await page.locator('#cityResults [data-city="'+code+'"]').waitFor();
+    }
+    await field.fill('Ялта');
+    const changed = page.waitForResponse(r=>r.url().includes('/api/v1/destinations?month='));
+    await month.selectOption({index:1});
+    await changed;
+    await page.locator('#cityResults:not([aria-busy]) [data-city="yalta"]').waitFor();
+    await field.fill('');
+    await page.locator('#cityResults [data-country]').first().waitFor();
+    assert.equal(await page.locator('#cityResults [data-city="yalta"]').count(),0);
+    assert.deepEqual(errors,[]);
+  });
+}
