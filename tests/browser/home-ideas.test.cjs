@@ -38,7 +38,7 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     assert.equal(await page.locator('.city-rail span').evaluateAll(nodes =>
       nodes.every(label => label.offsetWidth <= label.parentNode.clientWidth)), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.deepEqual(await page.locator('[data-season-place]').evaluateAll(nodes => nodes.map(n => n.dataset.seasonPlace)), ['DPS', 'DXB', 'BKK', 'HKT']);
+    assert.deepEqual(await page.locator('[data-season-place]').evaluateAll(nodes => nodes.map(n => n.dataset.seasonPlace)), ['DPS', 'MLE', 'BKK', 'HKT']);
     await page.locator('[data-explore="MOW"]').click();
     assert.equal(await page.locator('#ideaTitle').textContent(), 'Москва');
     assert.equal(await page.locator('#ideaPlan option[value="MOW"]').count(), 0);
@@ -52,15 +52,11 @@ for (const [engine, width] of [[chromium, 1240], [webkit, 390]]) {
     assert.equal(flight.searchParams.get('u'), 'https://www.aviasales.ru/search/MOW1501DPS22011');
     await close();
     await page.selectOption('#weatherMonth', '2');
-    const temperature = page.getByRole('slider', { name: 'Температура днём' });
-    assert.equal(await temperature.inputValue(), '28');
-    await temperature.press('ArrowLeft');
-    assert.equal(await temperature.getAttribute('aria-valuetext'), '+27°C');
-    await temperature.press('Home');
-    assert.equal(await temperature.inputValue(), await temperature.getAttribute('min'));
-    assert.equal(await page.locator('.temperature strong').textContent(), '−2°');
-    await temperature.press('End');
-    assert.equal(await temperature.inputValue(), await temperature.getAttribute('max'));
+    const hot = page.getByRole('radio', { name: 'Жарко' });
+    assert.ok(await hot.isChecked());
+    await page.getByRole('radio', { name: 'Тепло' }).check();
+    await page.locator('[data-season-place="HRG"]').waitFor();
+    assert.equal(await hot.isChecked(), false);
     assert.equal(await page.locator('.month-word span').textContent(), 'марте');
     assert.equal(await page.locator('[data-season-place]').count(), 4);
     const cover = page.locator('#part-guide .story img');
@@ -143,26 +139,54 @@ test('Температура меняет города без пустых фо�
   await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
   let release;
   const slow = new Promise(resolve => { release = resolve; });
-  await page.route('**/photos/s/IKT.webp', async route => { await slow; await route.continue(); });
+  await page.route('**/photos/s/ARH.webp', async route => { await slow; await route.continue(); });
   await page.route('**/api/v1/home?*', route => route.fulfill({ status: 503, json: {} }));
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  const slider = page.locator('#weatherTemp');
-  await slider.scrollIntoViewIfNeeded();
+  const modes = page.getByRole('radiogroup', { name: 'Погода днём' });
+  await modes.scrollIntoViewIfNeeded();
   const codes = () => page.locator('[data-season-place]').evaluateAll(nodes => nodes.map(n => n.dataset.seasonPlace));
-  await slider.press('Home');
-  assert.equal(await slider.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
-  assert.deepEqual(await codes(), ['DPS', 'DXB', 'BKK', 'HKT']);
-  await slider.evaluate(el => {
-    for (const n of [10, 0, 27, -13, 19]) {
-      el.value = n;
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  });
+  await page.getByRole('radio', { name: 'Холодно' }).check();
+  assert.deepEqual(await codes(), ['DPS', 'MLE', 'BKK', 'HKT']);
+  await page.getByRole('radio', { name: 'Прохладно' }).check();
   await page.locator('[data-season-place="DLM"]').waitFor();
-  const loaded = page.waitForResponse('**/photos/s/IKT.webp');
+  const loaded = page.waitForResponse('**/photos/s/ARH.webp');
   release();
   await loaded;
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  assert.deepEqual(await codes(), ['DLM', 'AYT', 'LIS', 'BCN']);
+  assert.deepEqual(await codes(), ['AYT', 'LIS', 'BCN', 'DLM']);
   assert.ok(await page.locator('[data-season-place] img').evaluateAll(imgs => imgs.every(img => img.naturalWidth > 0)));
+});
+
+test('Погода на весь год без повторов и зимних фото в тепле', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  await page.route('**/api/v1/home?*', route => route.fulfill({ status: 503, json: {} }));
+  await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  const { weather, winterPhotos } = require('../../web/data/home-ideas.json');
+  for (let month = 0; month < 12; month++) {
+    await page.selectOption('#weatherMonth', String(month));
+    const seen = new Set();
+    const modes = page.locator('.weather-modes input');
+    assert.ok(await modes.count() >= 3);
+    for (const input of await modes.all()) {
+      await input.check();
+      const mode = Number(await input.inputValue());
+      await page.waitForFunction(({ month, mode, weather }) => {
+        const tiles = [...document.querySelectorAll('[data-season-place]')];
+        return tiles.length === 4 && tiles.every(tile => {
+          const value = Math.round(weather[tile.dataset.seasonPlace].t[month]);
+          return [6, 19, 27, Infinity].findIndex(x => value <= x) === mode &&
+            tile.querySelector('img').naturalWidth && parseInt(tile.querySelector('strong').textContent.replace('−', '-')) === value;
+        });
+      }, { month, mode, weather }, { timeout: 5000 });
+      const codes = await page.locator('[data-season-place]').evaluateAll(nodes => nodes.map(n => n.dataset.seasonPlace));
+      for (const code of codes) {
+        assert.ok(!seen.has(code), code);
+        assert.ok(mode === 0 || !winterPhotos.includes(code), code);
+        seen.add(code);
+      }
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
 });

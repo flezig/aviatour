@@ -7,7 +7,7 @@ const board = $('homeIdeas'),
   dialog = $('ideaPlan');
 let day = 0,
   route = 0,
-  targetTemp = 28,
+  weatherMode = 3,
   month,
   originCode = '';
 const favourites = new Set();
@@ -116,17 +116,34 @@ const trips = [
 ];
 const mapSearch = (id, q) => 'https://yandex.ru/maps/?text=' + encodeURIComponent(name(id) + ' ' + q);
 const external = ' target="_blank" rel="noopener noreferrer"';
-function climateCities() {
-  return discover.seasonal.filter(code => Number.isFinite(discover.weather[code].t[month]));
+// Границы применяем к тому же округлённому максимуму, который виден на карточке.
+const modesByHeat = [
+  { label: 'Холодно', max: 6, target: -5 },
+  { label: 'Прохладно', max: 19, target: 15 },
+  { label: 'Тепло', max: 27, target: 24 },
+  { label: 'Жарко', max: Infinity, target: 31 },
+];
+function climateGroups() {
+  const groups = modesByHeat.map(() => []);
+  for (const code of discover.seasonal) {
+    const value = discover.weather[code]?.t[month];
+    if (!Number.isFinite(value)) continue;
+    const mode = modesByHeat.findIndex(group => Math.round(value) <= group.max);
+    if (mode !== 0 && discover.winterPhotos.includes(code)) continue;
+    groups[mode].push(code);
+  }
+  return groups.map((codes, i) => {
+    const distance = code => Math.abs(discover.weather[code].t[month] - modesByHeat[i].target);
+    const winter = code => i === 0 && discover.winterPhotos.includes(code);
+    return codes.sort((a, b) => Number(winter(b)) - Number(winter(a)) || distance(a) - distance(b)).slice(0, 4);
+  });
 }
-function temperatureControl() {
-  const values = climateCities().map(code => Math.round(discover.weather[code].t[month]));
-  if (!values.length) return '';
-  const min = Math.min(...values), max = Math.max(...values);
-  targetTemp = Math.max(min, Math.min(max, targetTemp));
-  return `<label class="temperature">Днём около <strong>${degrees(targetTemp)}</strong>
-    <input id="weatherTemp" type="range" min="${min}" max="${max}" value="${targetTemp}"
-      aria-label="Температура днём" aria-valuetext="${degrees(targetTemp)}C"></label>`;
+function weatherControl() {
+  const groups = climateGroups();
+  if (!groups[weatherMode].length) weatherMode = Math.max(0, groups.findIndex(group => group.length));
+  return modesByHeat.map(({ label }, i) => groups[i].length ?
+    `<label><input type="radio" name="climateMode" value="${i}"${weatherMode === i ? ' checked' : ''}><span>${label}</span></label>`
+    : '').join('');
 }
 function climate() {
   const options = monthNames
@@ -139,16 +156,18 @@ function climate() {
     '<select id="weatherMonth" aria-label="Месяц поездки">' +
     options +
     '</select></label>';
-  const modes = '<div class="weather-modes">' + temperatureControl() + '</div>';
+  const modes = '<div class="weather-modes" role="radiogroup" aria-label="Погода днём">' + weatherControl() + '</div>';
   return (
     head(picker, modes) +
     '<div class="seasons" aria-live="polite">' +
-    '<div class="tiles"></div><p class="shortnote">Средний дневной максимум за 1991–2020 годы по данным WMO и Meteostat.</p></div>'
+    '<div class="tiles"></div><p class="shortnote">На карточках — средняя температура в самое тёплое время дня. По данным WMO и Meteostat за 1991–2020 годы.</p></div>'
   );
 }
 
 // Миниатюры остаются в памяти, пока открыта страница. У полной фотографии есть отдельная ссылка в плане.
 const climateCards = new Map();
+// Для Еревана используем площадь без заснеженных вершин.
+const climatePhoto = code => code === 'EVN' ? '/photos/views/EVN-square.webp' : cities[code].img;
 function climateCard(code) {
   if (!climateCards.has(code)) {
     const button = document.createElement('button');
@@ -157,7 +176,7 @@ function climateCard(code) {
     button.querySelector('b').textContent = name(code);
     const img = button.querySelector('img');
     img.fetchPriority = 'low';
-    img.src = '/photos/s/' + code + '.webp';
+    img.src = code === 'EVN' ? climatePhoto(code) : '/photos/s/' + code + '.webp';
     const ready = img.decode().catch(() => {
       img.src = cities[code].img;
       return img.decode().catch(() => { img.style.visibility = 'hidden'; });
@@ -169,17 +188,16 @@ function climateCard(code) {
 const warmClimate = new IntersectionObserver(entries => {
   if (!entries.some(entry => entry.isIntersecting)) return;
   warmClimate.disconnect();
-  discover.seasonal.forEach(climateCard);
+  climateGroups().flat().forEach(climateCard);
 }, { rootMargin: '360px' });
 
 let climateRevision = 0;
 async function updateClimate() {
   const revision = ++climateRevision;
   const tiles = board.querySelector('.seasons .tiles');
-  const distance = code => Math.abs(discover.weather[code].t[month] - targetTemp);
-  const codes = climateCities().sort((a, b) => distance(a) - distance(b)).slice(0, 4);
+  const codes = climateGroups()[weatherMode];
   const cards = codes.map(climateCard);
-  // При быстром движении ползунка показываем только последний выбор и не убираем старые фото до загрузки новых.
+  // При быстрой смене погоды показываем только последний выбор и не убираем старые фото до загрузки новых.
   if (tiles.childElementCount) {
     await Promise.all(cards.map(card => card.ready));
     if (revision !== climateRevision) return;
@@ -306,17 +324,14 @@ function weekends() {
   );
 }
 board.addEventListener('change', (e) => {
+  if (e.target.name === 'climateMode') {
+    weatherMode = Number(e.target.value);
+    return updateClimate();
+  }
   if (e.target.id !== 'weatherMonth') return;
   month = Number(e.target.value);
   board.querySelector('.month-word span').textContent = months[month];
-  board.querySelector('.weather-modes').innerHTML = temperatureControl();
-  updateClimate();
-});
-board.addEventListener('input', ({ target }) => {
-  if (target.id !== 'weatherTemp') return;
-  targetTemp = target.valueAsNumber;
-  target.setAttribute('aria-valuetext', degrees(targetTemp) + 'C');
-  board.querySelector('.temperature strong').textContent = degrees(targetTemp);
+  board.querySelector('.weather-modes').innerHTML = weatherControl();
   updateClimate();
 });
 const fmtRub = (value) =>
@@ -708,7 +723,7 @@ board.addEventListener('click', (e) => {
     window.open(extraStays[c], '_blank', 'noopener,noreferrer');
     return;
   }
-  if (b.dataset.seasonPlace) return intent({ code: c, img: cities[c].img, source: 'climate' });
+  if (b.dataset.seasonPlace) return intent({ code: c, img: climatePhoto(c), source: 'climate' });
   intent({ code: c, img: discover.img[c] });
 });
 window.addEventListener('pageshow', (event) => {
