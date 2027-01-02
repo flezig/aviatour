@@ -172,13 +172,13 @@ body { background: var(--card); }
 }
 
 .destination-cover .destination-score {
-  position:absolute; top:12px; right:12px; margin:0; border-radius:11px;
+  position:absolute; top:0; right:0; margin:0; border-radius:0 0 0 10px;
   padding:7px 10px; color:white; background:var(--rating-color);
   box-shadow:0 2px 8px #09142130; font:700 18px/1 var(--f-head);
   font-variant-numeric:tabular-nums;
 }
 @media(max-width:560px) {
-  .destination-cover .destination-score { top:8px; right:8px; padding:6px 8px; font-size:16px; }
+  .destination-cover .destination-score { padding:6px 8px; font-size:16px; }
   .destination-cover:has(.destination-score) em { top:8px; left:8px; font-size:12px; padding:6px 7px; }
 }
 @media(max-width:390px) {

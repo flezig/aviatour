@@ -9,7 +9,7 @@ const labels = {
   breakfast: 'Завтрак включён', cancel: 'Бесплатная отмена', sauna: 'Сауна', jacuzzi: 'Джакузи', pool: 'Бассейн'
 };
 // Одна цифра на фото. При равном расстоянии 4,45 остаётся ниже порога фильтра 4,5+.
-const badgeScore = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1, roundingMode: 'halfEven' });
+const badgeScore = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1, roundingMode: 'halfEven' });
 const distance = m => m >= 1000 ? (m / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '\u00a0км' : m + '\u00a0м';
 const hotelsLabel = n => n + ' ' + plural(n, 'отель', 'отеля', 'отелей');
 const outside = 'target="_blank" rel="noopener noreferrer"';
@@ -84,7 +84,7 @@ function guestRating({ hotel, flags }) {
   if (!(hotel.reviews > 0 && score > 0 && score <= 5)) return '<p class="caption">Пока нет оценок</p>';
   const level = flags.has('rating') ? 'excellent' : score >= 4 ? 'good' : score >= 3 ? 'fair' : 'low';
   const label = 'Оценка гостей ' + score.toLocaleString('ru-RU') + ' из 5';
-  return `<p class="stay-score"><b data-level="${level}" title="${label}"><span class="sr-only">${label}. </span><span aria-hidden="true">${badgeScore.format(score)}</span></b>
+  return `<p class="stay-score"><b data-level="${level}" title="${label}"><span class="sr-only">${label}. </span><span aria-hidden="true">${badgeScore.format(score)}/5</span></b>
     <span class="stay-reviews"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c4.2 0 7.2 2.8 7.2 6.5s-3 6.5-7.2 6.5c-1.3 0-2.5-.3-3.6-.8l-2.9.7c-.5.1-.8-.3-.6-.8l.9-2.6A6.2 6.2 0 0 1 .8 8C.8 4.3 3.8 1.5 8 1.5Z"/></svg>${hotel.reviews.toLocaleString('ru-RU')} ${plural(hotel.reviews, 'отзыв', 'отзыва', 'отзывов')}</span></p>`;
 }
 

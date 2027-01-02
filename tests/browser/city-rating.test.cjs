@@ -52,8 +52,8 @@ for (const mobile of [false, true]) {
     const withinPhoto = await photo.evaluate(el => {
       const photo = el.getBoundingClientRect();
       const badge = el.querySelector('.city-rating--photo').getBoundingClientRect();
-      return Math.abs(photo.bottom - badge.bottom) < 1 && Math.abs(photo.right - badge.right) < 1 &&
-        getComputedStyle(el).borderBottomRightRadius === '0px';
+      return Math.abs(photo.top - badge.top) < 1 && Math.abs(photo.right - badge.right) < 1 &&
+        getComputedStyle(el.querySelector('.city-rating-value')).color === 'rgb(255, 255, 255)';
     });
     assert.equal(withinPhoto, true);
     assert.equal(await card.getAttribute('data-rating-month'), '12');
@@ -111,15 +111,13 @@ for (const mobile of [false, true]) {
       const value = el.querySelector('.city-rating-value').getBoundingClientRect();
       const photo = el.parentElement.getBoundingClientRect();
       return {
-        corner: getComputedStyle(el.parentElement).borderBottomRightRadius,
+        corner: Math.abs(el.getBoundingClientRect().top - photo.top) < 1 && Math.abs(el.getBoundingClientRect().right - photo.right) < 1,
         textDecoration: getComputedStyle(el).textDecorationLine,
-        surface: getComputedStyle(el).backgroundColor,
+        surface: getComputedStyle(el).backgroundColor !== 'rgb(245, 246, 247)' && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)',
         fits: value.right < photo.right && value.bottom < photo.bottom,
       };
     });
-    const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(surface, 'rgb(245, 246, 247)');
-    const expected = { corner: '0px', textDecoration: 'none', surface, fits: true };
+    const expected = { corner: true, textDecoration: 'none', surface: true, fits: true };
     assert.deepEqual(await style(), expected);
     if (mobile) await resultBadge.tap(); else await resultBadge.hover();
     await panel.locator('tbody').waitFor();

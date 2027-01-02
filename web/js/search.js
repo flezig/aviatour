@@ -15,7 +15,7 @@ import { goal } from './lib/measure.js';
 import { saveOrigin, storedOrigin } from './lib/origin.js';
 import { leaveLine, priceChange } from './lib/levels.js';
 import { sticker, rowSticker } from './lib/stickers.js';
-import { favoriteList, favoriteOptions, hoursMinutes } from './lib/favorites.js';
+import { renderFavoriteList, favoriteOptions, hoursMinutes } from './lib/favorites.js';
 import { DESTINATION_SCOPES } from './lib/destination-scopes.js';
 
 const SCOPE_TERMS = {
@@ -478,7 +478,7 @@ function renderFavorites() {
     if (location.hash === '#fav/compare') history.replaceState(null, '', '#fav');
   }
   section.hidden = false;
-  section.innerHTML = favoriteList(offers, chosen, removedFavorite?.offer, recent, {
+  renderFavoriteList(section, offers, chosen, removedFavorite?.offer, recent, {
     detailed: state.favoriteDetails, airlineLabel, transferLabel, hourCost,
   });
   document.title = $('favoriteTitle').textContent + ' — Aviator';
